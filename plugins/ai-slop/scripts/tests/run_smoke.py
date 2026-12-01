@@ -947,7 +947,7 @@ def test_pi_package_manifest():
     directory under `pi.skills`, declares no extensions or prompts, and carries
     no version,
     because pi pins a git install to a release tag and the version callsites
-    stay at twelve (see AGENTS.md)."""
+    stay at thirteen (see AGENTS.md)."""
     import json
 
     plugin_root = SCRIPTS.parent           # plugins/ai-slop
@@ -978,7 +978,7 @@ def test_pi_package_manifest():
     names = sorted(p.parent.name for p in skills_dir.glob('*/SKILL.md'))
     assert names == sorted(['review', 'review-diff', 'review-repo', 'revise',
                             'ground', 'glossary', 'glossary-repo', 'writing',
-                            'init']), names
+                            'init', 'hooks']), names
 
 
 def test_skills_portable_for_pi():
@@ -1212,6 +1212,8 @@ def test_scan_repo_excludes_committed_vendor_dir():
         write(Path(d) / 'own.md', 'first-party prose\n')
         (Path(d) / '_vendor').mkdir()
         write(Path(d) / '_vendor' / 'lib.py', '# vendored upstream comment\n')
+        (Path(d) / '.ai-slop' / 'hooks').mkdir(parents=True)
+        write(Path(d) / '.ai-slop' / 'hooks' / 'prose_hook.py', '# copied hook comment\n')
         sp.run(['git', 'init', '-q'], cwd=d, check=True)
         sp.run(['git', 'add', '-A'], cwd=d, check=True)
         rc, out, err = run('scan_repo.py', d)
@@ -1219,6 +1221,7 @@ def test_scan_repo_excludes_committed_vendor_dir():
         paths = _scan_paths(out)
         assert 'own.md' in paths, f"first-party file missing: {paths!r}"
         assert not any('_vendor' in p for p in paths), f"committed vendor dir scanned: {paths!r}"
+        assert not any('.ai-slop' in p for p in paths), f"copy of the hooks scanned: {paths!r}"
 
 
 def test_scan_repo_not_a_directory_exits_2():
@@ -4332,6 +4335,7 @@ process.stdout.write(JSON.stringify(results));
 
 # ---------- prose hooks (check_prose.py, shell_line.py, setup_hooks.py, prose_hook.py) ----------
 
+SETUP_HOOKS = SCRIPTS / 'setup_hooks.py'
 PROSE_TEXT = '''# Notes
 
 The parser \u2014 and the lexer fail.
@@ -4523,6 +4527,375 @@ def test_shell_line_finds_the_directories_of_commits():
     }
     for line, expected in cases.items():
         assert shell_line.commit_dirs(line, cwd) == expected, (line, shell_line.commit_dirs(line, cwd))
+
+
+def _setup(project, *args):
+    return subprocess.run([PYTHON, str(SETUP_HOOKS), str(project), *args],
+                          capture_output=True, text=True, env=HOOK_ENV)
+
+
+def test_setup_hooks_writes_and_removes_the_configuration():
+    """setup_hooks.py copies the hook with its modules and the version,
+    writes hooks.toml once, merges its groups into the JSON files of Claude
+    Code and Codex without a duplicate on a second run, and copies the pi
+    extension. --clients limits the clients, a warning names a file that Git
+    ignores, and --off removes only what the script added."""
+    import ast
+    import json
+    with tempfile.TemporaryDirectory() as d:
+        project = Path(d)
+        _git(project, 'init', '-q')
+        write(project / '.gitignore', '.codex/\n')
+        (project / '.claude').mkdir()
+        other = {'matcher': 'Bash', 'hooks': [{'type': 'command', 'command': 'other.sh'}]}
+        write(project / '.claude' / 'settings.json',
+              json.dumps({'permissions': {'allow': ['Bash(ls)']}, 'hooks': {'PreToolUse': [other]}}))
+        result = _setup(project)
+        assert result.returncode == 0 and 'Git ignores .codex/hooks.json' in result.stderr, result.stderr
+        hooks = project / '.ai-slop' / 'hooks'
+        modules = sorted(p.name for p in hooks.glob('*.py'))
+        sys.path.insert(0, str(SCRIPTS))
+        import setup_hooks
+        assert modules == sorted(setup_hooks.MODULES), modules
+        version = json.loads((SCRIPTS.parent / '.claude-plugin' / 'plugin.json').read_text())['version']
+        assert (hooks / 'VERSION').read_text().strip() == version
+        for name in modules:
+            tree = ast.parse((hooks / name).read_text(encoding='utf-8'))
+            imported = {a.name.split('.')[0] for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+            imported |= {n.module.split('.')[0] for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module}
+            local = imported - set(sys.stdlib_module_names)
+            assert {f'{m}.py' for m in local} <= set(modules), (name, local)
+        write(project / '.ai-slop' / 'hooks.toml', '[texts]\nposts = false\n')
+        assert _setup(project).returncode == 0
+        assert (project / '.ai-slop' / 'hooks.toml').read_text() == '[texts]\nposts = false\n'
+        settings = json.loads((project / '.claude' / 'settings.json').read_text())
+        assert settings['permissions'] == {'allow': ['Bash(ls)']}
+        assert settings['hooks']['PreToolUse'][0] == other and len(settings['hooks']['PreToolUse']) == 2
+        assert sorted(settings['hooks']) == ['PostToolUse', 'PostToolUseFailure', 'PreToolUse',
+                                             'Stop', 'SubagentStop', 'UserPromptSubmit'], settings['hooks']
+        codex = json.loads((project / '.codex' / 'hooks.json').read_text())
+        assert sorted(codex['hooks']) == ['PostToolUse', 'PreToolUse', 'Stop', 'SubagentStop',
+                                          'UserPromptSubmit'], codex
+        assert all(len(groups) == 1 for groups in codex['hooks'].values()), codex
+        assert (project / '.pi' / 'extensions' / 'ai-slop-hooks.ts').read_bytes() == \
+            (SCRIPTS.parent / 'hooks' / 'pi-extension.ts').read_bytes()
+
+        result = _setup(project, '--off')
+        assert result.returncode == 0, result.stderr
+        assert json.loads((project / '.claude' / 'settings.json').read_text()) == {
+            'permissions': {'allow': ['Bash(ls)']}, 'hooks': {'PreToolUse': [other]}}
+        for gone in ('.codex/hooks.json', '.pi/extensions/ai-slop-hooks.ts', '.ai-slop'):
+            assert not (project / gone).exists(), gone
+
+        assert _setup(project, '--clients=claude').returncode == 0
+        assert (project / '.claude' / 'settings.json').exists() and not (project / '.codex').exists()
+        assert _setup(project, '--clients=vim').returncode == 2
+        assert _setup(project, '--bad').returncode == 2
+        (project / '.codex').mkdir()
+        write(project / '.codex' / 'hooks.json', '[1]')
+        assert _setup(project).returncode == 2
+
+
+def _hooked_project(d, config=None):
+    """A Git repository with a first commit and the hooks of ai-slop, and
+    the hooks.toml `config` when one is given."""
+    project = Path(d) / 'project'
+    project.mkdir()
+    _git(project, 'init', '-q')
+    _git(project, 'commit', '-q', '--allow-empty', '-m', 'Start')
+    result = _setup(project)
+    assert result.returncode == 0, result.stderr
+    if config is not None:
+        write(project / '.ai-slop' / 'hooks.toml', config)
+    return project
+
+
+def _client_hook(project, client, event, cwd=None):
+    """Run the hook of .claude/settings.json or .codex/hooks.json for the
+    event, from the group whose matcher matches the tool."""
+    import json
+    path = project / ('.claude/settings.json' if client == 'claude' else '.codex/hooks.json')
+    groups = json.loads(path.read_text(encoding='utf-8'))['hooks'].get(event['hook_event_name'], [])
+    tool = event.get('tool_name', '')
+    commands = [hook['command'] for group in groups
+                if 'matcher' not in group or re.fullmatch(group['matcher'], tool) for hook in group['hooks']]
+    if not commands:
+        return None
+    assert len(commands) == 1, commands
+    env = {**HOOK_ENV, 'CLAUDE_PROJECT_DIR': str(project)}
+    return subprocess.run(commands[0], shell=True, cwd=cwd or project, input=json.dumps(event),
+                          capture_output=True, text=True, env=env)
+
+
+def _output(result):
+    import json
+    return json.loads(result.stdout) if result.stdout.strip() else {}
+
+
+def _specific(result):
+    return _output(result).get('hookSpecificOutput', {})
+
+
+def test_claude_code_hooks_check_each_kind_of_text():
+    """With the configuration that setup_hooks.py writes, Claude Code checks
+    an edit, a commit, a post of gh and of a post tool, a brief of Agent and
+    SendMessage, a report of SubagentHandback and SubagentStop, and the last
+    reply, which comes back at the next prompt."""
+    config = '[[post-tools]]\nname = "mcp__chat__post_message"\nfields = ["text"]\n'
+    with tempfile.TemporaryDirectory() as d:
+        project = _hooked_project(d, config)
+        base = {'session_id': 's-claude', 'transcript_path': '/tmp/t.jsonl', 'cwd': str(project),
+                'permission_mode': 'default'}
+
+        def hook(name, **fields):
+            return _client_hook(project, 'claude', {**base, 'hook_event_name': name, **fields})
+
+        notes = project / 'notes.md'
+        write(notes, '# Notes\n\nOld \u2014 line.\nNew \u2014 line.\n')
+        result = hook('PostToolUse', tool_name='Edit', tool_input={
+            'file_path': str(notes), 'old_string': 'x', 'new_string': 'New \u2014 line.'})
+        assert result.returncode == 2 and 'notes.md:4:5: finding' in result.stderr \
+            and 'notes.md:3' not in result.stderr and 'G.em-dash-glyphs' in result.stderr, result
+        result = hook('PostToolUse', tool_name='MultiEdit', tool_input={
+            'file_path': str(notes), 'edits': [{'old_string': 'a', 'new_string': '# Notes'}]})
+        assert result.returncode == 0 and not result.stdout, result
+        write(notes, '# Notes\n\nThis shows the plan.\n')
+        result = hook('PostToolUse', tool_name='Write', tool_input={'file_path': str(notes), 'content': ''})
+        assert result.returncode == 0 and 'G.anchor-pronouns' in _specific(result)['additionalContext'], result
+
+        command = 'git commit -q -m "Add notes \u2014 all"'
+        assert hook('PreToolUse', tool_name='Bash', tool_input={'command': command}).returncode == 0
+        _git(project, 'commit', '-q', '--allow-empty', '-m', 'Add notes \u2014 all')
+        result = hook('PostToolUse', tool_name='Bash', tool_input={'command': command})
+        assert result.returncode == 2 and 'commit ' in result.stderr and '--amend' in result.stderr, result
+        assert hook('PreToolUse', tool_name='Bash', tool_input={'command': command}).returncode == 0
+        result = hook('PostToolUseFailure', tool_name='Bash', tool_input={'command': command})
+        assert result.returncode == 0 and not result.stderr, 'no new commit'
+
+        post = 'gh pr create --title "Hooks" --body "A \u2192 B."'
+        result = hook('PreToolUse', tool_name='Bash', tool_use_id='u1', tool_input={'command': post})
+        assert _specific(result)['permissionDecision'] == 'deny' \
+            and 'Unicode decoration' in _specific(result)['permissionDecisionReason'], result
+        result = hook('PreToolUse', tool_name='Bash', tool_use_id='u2', tool_input={'command': post})
+        assert 'permissionDecision' not in _specific(result) and 'let this post through' in \
+            _specific(result)['additionalContext'] and 'systemMessage' in _output(result), result
+        result = hook('PreToolUse', tool_name='mcp__chat__post_message', tool_input={'text': 'Hi \u2014 all.'})
+        assert _specific(result)['permissionDecision'] == 'deny', result
+        result = hook('PreToolUse', tool_name='mcp__chat__read', tool_input={'text': 'Hi \u2014 all.'})
+        assert result.returncode == 0 and not result.stdout, result
+
+        for tool, field in (('Agent', 'prompt'), ('SendMessage', 'message')):
+            result = hook('PreToolUse', tool_name=tool, tool_input={field: f'Review \u2014 {tool}.'})
+            assert _specific(result)['permissionDecision'] == 'deny' \
+                and 'refused this brief' in _specific(result)['permissionDecisionReason'], result
+        result = hook('PreToolUse', tool_name='SubagentHandback', agent_id='a1',
+                      tool_input={'message': 'Done \u2014 report.'})
+        assert 'refused this report' in _specific(result)['permissionDecisionReason'], result
+        result = hook('SubagentStop', agent_id='a1', stop_hook_active=False,
+                      last_assistant_message='Found \u2014 nothing.')
+        assert _output(result)['decision'] == 'block' and 'G.em-dash-glyphs' in _output(result)['reason'], result
+
+        assert hook('Stop', stop_hook_active=False, last_assistant_message='Done \u2014 yes.').stdout == ''
+        result = hook('UserPromptSubmit', prompt='Next')
+        context = _specific(result)['additionalContext']
+        assert 'previous reply has 1 finding' in context and 'reply:1:6' in context, result
+        assert hook('UserPromptSubmit', prompt='Again').stdout == '', 'the note comes once'
+
+
+def test_codex_hooks_check_each_kind_of_text():
+    """With .codex/hooks.json, which finds the hook from a subdirectory,
+    Codex checks the files of apply_patch, a commit, a post, the report of
+    SubagentStop, and the last reply. Its encrypted brief reaches no hook."""
+    with tempfile.TemporaryDirectory() as d:
+        project = _hooked_project(d)
+        (project / 'docs').mkdir()
+        cwd = project / 'docs'
+        base = {'session_id': 's-codex', 'turn_id': 't-1', 'transcript_path': None, 'cwd': str(cwd),
+                'model': 'gpt-5.5', 'permission_mode': 'default'}
+
+        def hook(name, **fields):
+            return _client_hook(project, 'codex', {**base, 'hook_event_name': name, **fields}, cwd=cwd)
+
+        write(cwd / 'a.md', '# A\n\nText \u2014 here.\n')
+        result = hook('PostToolUse', tool_name='apply_patch', tool_use_id='c1', tool_response='Success.',
+                      tool_input={'command': '*** Begin Patch\n*** Add File: a.md\n+# A\n+\n+Text \u2014 here.\n'
+                                             '*** End Patch\n'})
+        assert result.returncode == 2 and 'a.md:3:6: finding' in result.stderr, result
+        write(cwd / 'b.md', '# B\n\nOld \u2014 text.\nNew text.\n')
+        result = hook('PostToolUse', tool_name='apply_patch', tool_use_id='c2', tool_response='Success.',
+                      tool_input={'command': '*** Begin Patch\n*** Update File: old.md\n*** Move to: b.md\n'
+                                             '@@\n-Old.\n+New text.\n*** End Patch\n'})
+        assert result.returncode == 0 and not result.stdout, 'the glyph is on a line that the patch kept'
+        result = hook('PostToolUse', tool_name='apply_patch', tool_use_id='c3', tool_response='Success.',
+                      tool_input={'command': '*** Begin Patch\n*** Delete File: a.md\n*** End Patch\n'})
+        assert result.returncode == 0 and not result.stdout, result
+
+        command = 'git commit -q -m "Fix \u2014 it"'
+        assert hook('PreToolUse', tool_name='Bash', tool_use_id='c4', tool_input={'command': command}).stdout == ''
+        _git(project, 'commit', '-q', '--allow-empty', '-m', 'Fix \u2014 it')
+        result = hook('PostToolUse', tool_name='Bash', tool_use_id='c4', tool_response='exit code 0',
+                      tool_input={'command': command})
+        assert result.returncode == 2 and 'G.em-dash-glyphs' in result.stderr, result
+
+        post = "gh issue comment 3 --body 'Fixed \u2026'"
+        result = hook('PreToolUse', tool_name='Bash', tool_use_id='c5', tool_input={'command': post})
+        assert _specific(result)['permissionDecision'] == 'deny', result
+        assert hook('PreToolUse', tool_name='collaborationspawn_agent', tool_use_id='c6',
+                    tool_input={'message': 'gAAAA'}) is None
+
+        report = 'Report \u2014 done.'
+        result = hook('SubagentStop', stop_hook_active=False, agent_id='01a', agent_type='default',
+                      agent_transcript_path=None, last_assistant_message=report)
+        assert _output(result)['decision'] == 'block', result
+        result = hook('SubagentStop', stop_hook_active=True, agent_id='01a', agent_type='default',
+                      agent_transcript_path=None, last_assistant_message=report)
+        assert 'decision' not in _output(result) and 'went through' in _output(result)['systemMessage'], result
+
+        hook('Stop', stop_hook_active=False, last_assistant_message='All \u2192 done.')
+        result = hook('UserPromptSubmit', prompt='Next')
+        assert 'Unicode decoration' in _specific(result)['additionalContext'], result
+
+
+PI_DRIVER = '''
+import { execSync } from "node:child_process";
+const [, , extension, steps, cwd] = process.argv;
+const handlers = {};
+(await import(extension)).default({ on: (name, handler) => { handlers[name] = handler; } });
+const ctx = { cwd, hasUI: false, ui: { notify() {} }, signal: undefined,
+  sessionManager: { getSessionId: () => "s-pi" } };
+const results = [];
+for (const step of JSON.parse(steps)) {
+  if (step.exec) { execSync(step.exec, { cwd, env: { ...process.env, ...step.env } }); continue; }
+  results.push((await handlers[step.on](step.event, ctx)) ?? null);
+}
+process.stdout.write(JSON.stringify(results));
+'''
+
+
+def test_pi_extension_checks_each_kind_of_text():
+    """The pi extension that setup_hooks.py copies passes the events of pi
+    to the hook: it blocks a post and a brief, appends the findings of a
+    commit and an edit to the tool result, and gives the findings of the last
+    reply to the agent before the next run. The test loads the extension with
+    Node.js and skips without Node.js except in CI."""
+    import json
+    node = shutil.which('node')
+    if node is None:
+        assert not os.environ.get('CI'), 'CI needs Node.js for the pi extension test'
+        print('  (skipped: no Node.js)')
+        return
+    config = '[[post-tools]]\nname = "post_message"\n'
+    with tempfile.TemporaryDirectory() as d:
+        project = _hooked_project(d, config)
+        write(Path(d) / 'driver.mjs', PI_DRIVER)
+        write(project / 'glyph.md', '# G\n\nA \u2014 B.\n')
+        write(project / 'note.md', '# N\n\nThis shows it.\n')
+        output = [{'type': 'text', 'text': 'output'}]
+        git_env = {'GIT_AUTHOR_NAME': 'T', 'GIT_AUTHOR_EMAIL': 't@e.x', 'GIT_COMMITTER_NAME': 'T',
+                   'GIT_COMMITTER_EMAIL': 't@e.x'}
+        commit = 'git commit -q --allow-empty -m "Fix \u2014 it"'
+
+        def call(tool, call_id, **tool_input):
+            return {'on': 'tool_call', 'event': {'toolName': tool, 'toolCallId': call_id, 'input': tool_input}}
+
+        def result(tool, call_id, **tool_input):
+            return {'on': 'tool_result', 'event': {'toolName': tool, 'toolCallId': call_id, 'input': tool_input,
+                                                   'content': output, 'isError': False}}
+
+        steps = [
+            {'on': 'input', 'event': {'text': 'Go', 'source': 'interactive'}},
+            {'on': 'before_agent_start', 'event': {}},
+            call('bash', 'p1', command='gh pr comment 1 --body "A \u2192 B"'),
+            call('Agent', 'p2', prompt='Review \u2014 this.'),
+            call('post_message', 'p3', text='Hi \u2026'),
+            call('read', 'p4', path='glyph.md'),
+            call('bash', 'p5', command=commit),
+            {'exec': commit, 'env': git_env},
+            result('bash', 'p5', command=commit),
+            result('write', 'p6', path='glyph.md', content='# G\n\nA \u2014 B.\n'),
+            result('edit', 'p7', path='@note.md', edits=[{'oldText': 'x', 'newText': 'This shows it.'}]),
+            {'on': 'message_end', 'event': {'message': {'role': 'assistant',
+                                                        'content': [{'type': 'text', 'text': 'Done \u2014 yes.'}]}}},
+            {'on': 'agent_before_settle', 'event': {'outcome': 'completed', 'entries': []}},
+            {'on': 'input', 'event': {'text': 'Next', 'source': 'interactive'}},
+            {'on': 'before_agent_start', 'event': {}},
+        ]
+        ran = subprocess.run([node, '--no-warnings', str(Path(d) / 'driver.mjs'),
+                              str(project / '.pi' / 'extensions' / 'ai-slop-hooks.ts'), json.dumps(steps),
+                              str(project)], capture_output=True, text=True, env=HOOK_ENV)
+        assert ran.returncode == 0, ran.stderr
+        (_, first, post, brief, tool, read, before_commit, after_commit, write_result, edit_result,
+         _, settle, _, second) = json.loads(ran.stdout)
+        assert first is None and read is None and before_commit is None and settle is None
+        assert post['block'] and 'Unicode decoration' in post['reason'], post
+        assert brief['block'] and 'refused this brief' in brief['reason'], brief
+        assert tool['block'], tool
+        assert after_commit['isError'] and 'G.em-dash-glyphs' in after_commit['content'][1]['text'], after_commit
+        assert write_result['isError'] and 'glyph.md:3:3: finding' in write_result['content'][1]['text'], write_result
+        assert not edit_result['isError'] and 'G.anchor-pronouns' in edit_result['content'][1]['text'], edit_result
+        assert 'previous reply has 1 finding' in second['message']['content'], second
+
+
+def test_prose_hook_follows_the_configuration_and_the_limits():
+    """A kind set to false gets no check. A text with candidates only goes
+    through with a note, and so does a post that the hook cannot read. After
+    3 refusals of a kind, the texts of that kind go through until the next
+    prompt. `ste` can name kinds, the glossary gives candidates, `exclude`
+    skips files, and the hook skips ignored files and other repositories. A
+    project without hooks.toml gets no check, and a broken one fails with
+    exit code 1."""
+    import json
+    with tempfile.TemporaryDirectory() as d:
+        project = _hooked_project(d, '[texts]\nposts = false\n[scans]\nste = ["briefs"]\n'
+                                     'exclude = ["docs/*.md"]\n')
+        base = {'session_id': 's', 'cwd': str(project)}
+
+        def hook(name, **fields):
+            return _client_hook(project, 'claude', {**base, 'hook_event_name': name, **fields})
+
+        def post(body, call_id='u'):
+            command = f'gh pr comment 1 --body "{body}"'
+            return hook('PreToolUse', tool_name='Bash', tool_use_id=call_id, tool_input={'command': command})
+
+        assert post('A \u2192 B.').stdout == ''
+        long = 'The ' + ' '.join(['word'] * 36) + ' ends.'
+        result = hook('PreToolUse', tool_name='Agent', tool_input={'prompt': long})
+        assert 'T.short-sentences' in _specific(result)['permissionDecisionReason'], result
+        result = hook('PreToolUse', tool_name='SubagentHandback', tool_input={'message': long})
+        assert result.stdout == '', 'ste names briefs only'
+
+        (project / 'docs').mkdir()
+        write(project / 'docs' / 'glyphs.md', '# G\n\nA \u2014 B.\n')
+        write(project / '.gitignore', 'ignored.md\n')
+        write(project / 'ignored.md', '# G\n\nA \u2014 B.\n')
+        other = Path(d) / 'other'
+        other.mkdir()
+        _git(other, 'init', '-q')
+        write(other / 'x.md', '# G\n\nA \u2014 B.\n')
+        for path in (project / 'docs' / 'glyphs.md', project / 'ignored.md', other / 'x.md'):
+            result = hook('PostToolUse', tool_name='Write', tool_input={'file_path': str(path), 'content': ''})
+            assert result.returncode == 0 and not result.stdout and not result.stderr, (path, result)
+
+        write(project / '.ai-slop' / 'hooks.toml', '[scans]\nglossary = "GLOSSARY.md"\n')
+        write(project / 'GLOSSARY.md', '# Glossary\n\n| Avoid | Use instead |\n|---|---|\n| widget | part |\n')
+        result = post('The widget works.')
+        assert 'G.one-term' in _specific(result)['additionalContext'] \
+            and 'permissionDecision' not in _specific(result), result
+        result = hook('PreToolUse', tool_name='Bash', tool_input={'command': 'gh pr comment 1 --body "$BODY"'})
+        assert 'could not read' in _specific(result)['additionalContext'], result
+        for k in range(3):
+            assert _specific(post(f'Text {k} \u2192 B.'))['permissionDecision'] == 'deny'
+        assert 'permissionDecision' not in _specific(post('Text 3 \u2192 B.')), 'the limit of the turn'
+        hook('UserPromptSubmit', prompt='Next')
+        assert _specific(post('Text 4 \u2192 B.'))['permissionDecision'] == 'deny'
+
+        write(project / '.ai-slop' / 'hooks.toml', '[texts\n')
+        result = post('A.')
+        assert result.returncode == 1 and 'hooks.toml' in result.stderr, result
+        (project / '.ai-slop' / 'hooks.toml').unlink()
+        assert post('A \u2192 B.').stdout == ''
+        record = json.loads(next((project / '.ai-slop' / 'state').glob('session-*.json')).read_text())
+        assert 'Text' not in json.dumps(record), 'the record keeps no text'
 
 
 # ---------- Markdown limits (scripts/check_markdown_limits.py) ----------
@@ -4934,6 +5307,11 @@ TESTS = [
     test_check_prose_rules_name_the_rules_of_the_layers,
     test_shell_line_reads_the_texts_that_a_command_posts,
     test_shell_line_finds_the_directories_of_commits,
+    test_setup_hooks_writes_and_removes_the_configuration,
+    test_claude_code_hooks_check_each_kind_of_text,
+    test_codex_hooks_check_each_kind_of_text,
+    test_pi_extension_checks_each_kind_of_text,
+    test_prose_hook_follows_the_configuration_and_the_limits,
     test_markdown_limits_hold_in_the_repository,
     test_markdown_limits_report_each_violation,
     test_changelog_structure_rejects_each_violation,

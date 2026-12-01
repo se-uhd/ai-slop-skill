@@ -8,7 +8,7 @@ Stylistic checks require a problem in context and a replacement that preserves t
 
 ## Versioning
 
-The bundle uses CalVer with a per-month revision counter: `YYYY-MM` for the first release of a calendar month (the implicit `rev0`), then `YYYY-MM_rev1`, `YYYY-MM_rev2`, ... for subsequent releases that month. The version string appears at twelve callsites, and the smoke suite checks that they agree: `plugins/ai-slop/.claude-plugin/plugin.json` (canonical), `.claude-plugin/marketplace.json`, the `metadata.version` field of each of the nine `SKILL.md` files, and the `**Skill version:**` line in the report template `review/references/report-template.md`. `export_rules.py` and `build_writing.py` read the version from `plugin.json` when they write a file. Git tags follow the same scheme. The pi package manifest (`package.json`) has no version field, because pi pins a git install to a tag.
+The bundle uses CalVer with a per-month revision counter: `YYYY-MM` for the first release of a calendar month (the implicit `rev0`), then `YYYY-MM_rev1`, `YYYY-MM_rev2`, ... for subsequent releases that month. The version string appears at thirteen callsites, and the smoke suite checks that they agree: `plugins/ai-slop/.claude-plugin/plugin.json` (canonical), `.claude-plugin/marketplace.json`, the `metadata.version` field of each of the ten `SKILL.md` files, and the `**Skill version:**` line in the report template `review/references/report-template.md`. `export_rules.py` and `build_writing.py` read the version from `plugin.json` when they write a file. Git tags follow the same scheme. The pi package manifest (`package.json`) has no version field, because pi pins a git install to a tag.
 
 ## Dependencies
 
@@ -31,7 +31,7 @@ If the download fails, stderr reports the underlying cause, such as a DNS lookup
 /plugin install ai-slop
 ```
 
-Nine slash commands become available:
+Ten slash commands become available:
 
 | Command | What it does |
 |---|---|
@@ -44,6 +44,7 @@ Nine slash commands become available:
 | `/ai-slop:glossary-repo` | Creates or maintains `GLOSSARY.md` for a whole repository and checks its files for competing terms. |
 | `/ai-slop:writing` | Copies the rules into a project-local `WRITING.md` and references it from `AGENTS.md`. |
 | `/ai-slop:init` | Sets up the general rules for the current client across projects. |
+| `/ai-slop:hooks` | Turns on, updates, or turns off the hooks that check the prose that agents write in one project. |
 
 `review`, `review-diff`, and `writing` choose the rule layers by the table under [Rule layers](docs/rule-layers.md). `review-repo` loads the general layer, adds the scientific layer with `--scientific`, and never loads the LaTeX layer, since it reviews the prose and code comments of a repository rather than a single paper. `--ste` and `--economist` add their optional layers in `review`, `review-diff`, `review-repo`, `writing`, and `init`, and `--ste` also in `glossary` and `glossary-repo`.
 
@@ -67,13 +68,13 @@ codex plugin marketplace add se-uhd/ai-slop-skill
 codex plugin add ai-slop@ai-slop
 ```
 
-For a local checkout, pass its absolute path instead of `se-uhd/ai-slop-skill` to the marketplace command. In Codex, use `/skills` or type `$` to select one of the nine `ai-slop:` skills, then provide the path and flags. For example, select `ai-slop:review` and add `draft.md --ste`. The `/ai-slop:` examples throughout this README and the files under `docs/` are Claude Code slash commands. In Codex they refer to the corresponding skill. Natural-language requests can activate the skills in both clients.
+For a local checkout, pass its absolute path instead of `se-uhd/ai-slop-skill` to the marketplace command. In Codex, use `/skills` or type `$` to select one of the ten `ai-slop:` skills, then provide the path and flags. For example, select `ai-slop:review` and add `draft.md --ste`. The `/ai-slop:` examples throughout this README and the files under `docs/` are Claude Code slash commands. In Codex they refer to the corresponding skill. Natural-language requests can activate the skills in both clients.
 
 See the official [plugin installation guidance](https://developers.openai.com/plugins/build/plugins) and [Codex skill invocation guidance](https://learn.chatgpt.com/docs/build-skills). Python 3 and the network requirements listed above apply to both clients.
 
 ## Install in pi
 
-The repository root is a [pi package](https://pi.dev) whose `package.json` points pi at the nine skills. Install it from a release tag, replacing `<tag>` with a tag from the [tag list](https://github.com/se-uhd/ai-slop-skill/tags):
+The repository root is a [pi package](https://pi.dev) whose `package.json` points pi at the ten skills. Install it from a release tag, replacing `<tag>` with a tag from the [tag list](https://github.com/se-uhd/ai-slop-skill/tags):
 
 ```bash
 pi install git:github.com/se-uhd/ai-slop-skill@<tag>
@@ -89,9 +90,15 @@ If another installed package provides a skill with the same name, such as `revie
 
 ## Use in other Agent Skills clients
 
-The skills follow the [Agent Skills specification](https://agentskills.io/specification). The `plugins/ai-slop/` bundle contains nine workflows under `skills/`, with shared content in `shared/` and helper scripts in `scripts/`. Keep the whole bundle together. Copying a single skill directory omits its shared dependencies. Each workflow resolves bundled paths from the location of its own `SKILL.md` supplied by the client, and runs helpers by absolute path while keeping the user's project as the working directory. No Claude-specific environment variable is needed.
+The skills follow the [Agent Skills specification](https://agentskills.io/specification). The `plugins/ai-slop/` bundle contains ten workflows under `skills/`, with shared content in `shared/` and helper scripts in `scripts/`. Keep the whole bundle together. Copying a single skill directory omits its shared dependencies. Each workflow resolves bundled paths from the location of its own `SKILL.md` supplied by the client, and runs helpers by absolute path while keeping the user's project as the working directory. No Claude-specific environment variable is needed.
 
-For Claude Code, Codex, and pi, use the installation instructions above. For another client, register the nine skill directories while preserving their relative paths to `shared/` and `scripts/`. The [Agent Skills client list](https://agentskills.io/clients) links to each client's installation instructions.
+For Claude Code, Codex, and pi, use the installation instructions above. For another client, register the ten skill directories while preserving their relative paths to `shared/` and `scripts/`. The [Agent Skills client list](https://agentskills.io/clients) links to each client's installation instructions.
+
+## Hooks
+
+The hooks check the prose that an agent writes in one project while it works, in Claude Code, Codex, and pi. They apply the deterministic scans of the bundle to the files that the agent edits, its commit messages, the titles and bodies that it posts with `gh` or `glab`, the briefs and reports of subagents, and its replies. A finding, such as an em-dash or an arrow in prose, goes back to the agent with its rule and its line, and the hooks refuse a post, a brief, or a report with a finding once. A candidate that needs judgment is a note that never blocks.
+
+The hooks are off until a project turns them on. `/ai-slop:hooks` writes their configuration into the project (`.ai-slop/`, `.claude/settings.json`, `.codex/hooks.json`, and `.pi/extensions/ai-slop-hooks.ts`) and never into the global configuration of a client. To turn off one kind of text, set it to `false` in `.ai-slop/hooks.toml`. To turn off all hooks, run `/ai-slop:hooks --off`, which removes the hooks and their configuration from the project. [Hooks](docs/hooks.md) describes the events, the configuration, and the limits.
 
 ## Use as a system prompt
 
@@ -101,13 +108,14 @@ For chat UIs or LLM APIs without Agent Skills support, paste the contents of the
 
 - [Rule layers](docs/rule-layers.md) describes the five rule layers and the flags that select them.
 - [Skill workflows](docs/skill-workflows.md) describes the steps, options, and output of each skill.
+- [Hooks](docs/hooks.md) describes the hooks that check the prose that agents write, their configuration, and how to turn them off.
 - [Maintainer notes](docs/maintainer-notes.md) describes how to refresh the vendored linter, release, write commit messages, check the Markdown files, and validate the manifests.
 - [`AGENTS.md`](AGENTS.md) is the development guide for this repository, with the release protocol and the checks.
 - [`CHANGELOG.md`](CHANGELOG.md) lists the changes of each release.
 
 ## Repository layout
 
-The plugin is under `plugins/ai-slop/`: `skills/` holds the nine `SKILL.md` workflows (review, review-diff, review-repo, revise, ground, glossary, glossary-repo, writing, init), which Claude Code offers as the `/ai-slop:` slash commands, and `shared/` the five rule layers, the rationale doc, and the glossary format. `scripts/` holds the vendored Markdown linter under `_vendor/` and the stdlib Python helpers for scope and LaTeX root detection, repository prose extraction (`scan_repo.py`), the glossary scan (`scan_glossary.py`), the glyph, reference, repeat, and sentence scans (`scan_glyphs.py`, `scan_reference.py`, `scan_repeats.py`, `scan_sentences.py`), the trope catalog download, the export of the rules as one file (`export_rules.py`), the assembly of `WRITING.md` (`build_writing.py`), the citation, BibTeX, and reference checks, citation extraction, the grounding quote check, and grounding-comment insertion. The marketplace manifest is at `.claude-plugin/marketplace.json` and the plugin manifest at `plugins/ai-slop/.claude-plugin/plugin.json`. The root `package.json` is the pi package manifest, which lists `plugins/ai-slop/skills` under its `pi.skills` key.
+The plugin is under `plugins/ai-slop/`: `skills/` holds the ten `SKILL.md` workflows (review, review-diff, review-repo, revise, ground, glossary, glossary-repo, writing, init, hooks), which Claude Code offers as the `/ai-slop:` slash commands, `shared/` the five rule layers, the rationale doc, and the glossary format, and `hooks/` the pi extension that `/ai-slop:hooks` copies into a project. `scripts/` holds the vendored Markdown linter under `_vendor/` and the stdlib Python helpers for scope and LaTeX root detection, repository prose extraction (`scan_repo.py`), the glossary scan (`scan_glossary.py`), the glyph, reference, repeat, and sentence scans (`scan_glyphs.py`, `scan_reference.py`, `scan_repeats.py`, `scan_sentences.py`), the trope catalog download, the export of the rules as one file (`export_rules.py`), the assembly of `WRITING.md` (`build_writing.py`), the citation, BibTeX, and reference checks, citation extraction, the grounding quote check, grounding-comment insertion, and the hooks (`prose_hook.py` with `check_prose.py` and `shell_line.py`, set up by `setup_hooks.py`). The marketplace manifest is at `.claude-plugin/marketplace.json` and the plugin manifest at `plugins/ai-slop/.claude-plugin/plugin.json`. The root `package.json` is the pi package manifest, which lists `plugins/ai-slop/skills` under its `pi.skills` key.
 
 ## Acknowledgements
 

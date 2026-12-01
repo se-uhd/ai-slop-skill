@@ -221,12 +221,13 @@ SKIP_NAMES = {
 }
 
 # Directories skipped in both modes: pruned from the walk of a non-git tree and
-# filtered out of the `git ls-files` list (see in_denylisted_dir).
+# filtered out of the `git ls-files` list (see in_denylisted_dir). `.ai-slop`
+# holds the copy of the hooks of ai-slop that setup_hooks.py writes.
 DENY_DIRS = {
     '.git', 'node_modules', 'build', 'dist', 'out', 'target', '.gradle', '.idea',
     '.vscode', 'vendor', '__pycache__', '.venv', 'venv', '.next', '.angular',
     '.nuxt', 'coverage', 'bin', 'obj', '_vendor', '.mypy_cache', '.pytest_cache',
-    'fixtures', 'testdata',
+    'fixtures', 'testdata', '.ai-slop',
 }
 
 MAX_BYTES = 1_000_000  # skip a file larger than this (generated/vendored blobs)
