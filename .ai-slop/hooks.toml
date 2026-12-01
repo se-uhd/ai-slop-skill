@@ -1,0 +1,50 @@
+# The hooks of ai-slop check the prose that an agent writes in this repository
+# with the deterministic scans of ai-slop. A finding goes back to the agent
+# with its rule and its line, and a candidate that needs judgment is a note.
+# This repository runs plugins/ai-slop/scripts/prose_hook.py of its working
+# tree through scripts/agent_hook.py, not a copy in .ai-slop/hooks/, so do not
+# run /ai-slop:hooks here. AGENTS.md describes the setup. A change applies to
+# the next event.
+
+# The kinds of text to check. Set a kind to false to turn its check off.
+[texts]
+edits = true    # prose files and the comments of source files, after an edit
+commits = true  # the message of each new commit, after `git commit`
+posts = true    # titles, bodies, and comments of gh, glab, and git push, before the call
+briefs = true   # the brief to a subagent, before the call
+reports = true  # the report of a subagent, before it returns
+replies = true  # the findings in the last reply, as a note at the next prompt
+
+[scans]
+# The sentence scan of the STE layer: true for all kinds, or a list of kinds,
+# such as ["briefs", "reports"].
+ste = false
+# The glossary whose vocabulary to avoid gives candidates. "" turns it off.
+glossary = "GLOSSARY.md"
+# The files that the check of an edit skips, as shell patterns relative to the
+# root of the repository.
+exclude = [
+    # The rule layers and their rationale quote the glyphs and the tropes that
+    # the rules name, as examples.
+    "plugins/ai-slop/shared/rules-*.md",
+    # The docstring of the glyph scan lists each glyph that the scan finds.
+    "plugins/ai-slop/scripts/scan_glyphs.py",
+    # The smoke suite holds the test texts of the scans, which contain glyphs
+    # and tropes on purpose.
+    "plugins/ai-slop/scripts/tests/run_smoke.py",
+    # The upstream-owned files that AGENTS.md lists. The pymarkdown-skill
+    # repository syncs them, so a fix goes there.
+    "plugins/ai-slop/scripts/_vendor/*",
+    "plugins/ai-slop/scripts/bundled_licenses/*",
+    "plugins/ai-slop/scripts/lint_markdown.py",
+    "plugins/ai-slop/scripts/check_baseline.py",
+    "plugins/ai-slop/scripts/refresh_vendor.py",
+]
+
+# Each [[post-tools]] table names a tool that posts a text, such as the tool
+# of an MCP server that posts to a chat. `name` is a regular expression for
+# the whole name of the tool, and `fields` names the fields of its input that
+# hold the text (default ["text"]).
+# [[post-tools]]
+# name = "mcp__slack__slack_post_message"
+# fields = ["text"]

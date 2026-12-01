@@ -103,18 +103,20 @@ pushed tag that others can pull:
   print `.githooks`. The workflow `commit-messages.yml` checks the commits of
   a pull request and of a push to `main`. The check skips the commits up to
   the tag `2026-11_rev9`, since rule 3 keeps their released messages.
-- **`scripts/agent_hook.py` checks the work of an agent after a shell
-  command or an edit.** After a `git commit`, it checks the new message and names the Git
-  hook while it is off. After an edit of a Markdown file, it runs
-  `lint_markdown.py` and `check_markdown_limits.py` on the file, except on an
-  upstream-owned file. It returns each violation to the agent, and a row that
-  `check_prose.py` finds in the text that the edit wrote is a note that does
-  not block. It reads the command and the edit with `shell_line.py` and
-  `prose_hook.py` of the bundle. Claude Code runs the script through
-  `.claude/settings.json`. Codex runs it through `.codex/hooks.json` in a
-  trusted project, once you review the hook with `/hooks`. Pi runs it through `.pi/extensions/ai-slop-checks.ts`
-  when pi starts at the root of the repository and you trust the project. The
-  smoke suite tests the script and each entry point.
+- **`scripts/agent_hook.py` runs the hooks of this repository.** Claude Code
+  runs it through `.claude/settings.json`, Codex through `.codex/hooks.json`
+  in a trusted project after a review with `/hooks`, and pi through
+  `.pi/extensions/ai-slop-checks.ts` at the root of a trusted project. The
+  hook groups have the events and matchers of `setup_hooks.py`, which the
+  smoke suite checks. The script runs `prose_hook.py` of the working tree and
+  not a copy, so a change of the hook applies at once. `.ai-slop/hooks.toml`
+  turns on each kind of text and excludes the files that quote glyphs or
+  tropes on purpose. After a `git commit`, the script also checks the message
+  with `check_commit_message.py` and names the Git hook while it is off.
+  After an edit of a Markdown file, it runs `lint_markdown.py` and
+  `check_markdown_limits.py`, except on an upstream-owned file. It returns
+  these violations and the findings of `prose_hook.py` in one answer. Do not
+  run `/ai-slop:hooks` here, since it would add a copy of the hook.
 - **The hooks of the bundle are per project, never global.**
   `setup_hooks.py` copies `prose_hook.py` and the modules in its `MODULES`
   into `.ai-slop/hooks/` of a project and registers them there, and

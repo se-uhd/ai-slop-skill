@@ -4075,14 +4075,16 @@ def test_check_commit_message_usage_errors():
 
 
 AGENT_HOOK_FILES = ('scripts/check_commit_message.py', 'scripts/agent_hook.py', '.githooks/commit-msg',
-                    '.claude/settings.json', '.codex/hooks.json', '.pi/extensions/ai-slop-checks.ts')
+                    '.claude/settings.json', '.codex/hooks.json', '.pi/extensions/ai-slop-checks.ts',
+                    '.ai-slop/hooks.toml')
 
 
 def _repository_with_agent_hooks(d, markdown=False):
     """A repository with copies of the commit message checker, the agent hook,
-    the Git hook, and the configuration of Claude Code, Codex, and pi, links
-    to the bundle helpers, and the tag 2026-11_rev9 on its first commit. With
-    markdown, it also holds the Markdown checks, with the limits of
+    the Git hook, the configuration of Claude Code, Codex, and pi, and the
+    configuration of the prose hook, links to the bundle helpers and to the pi
+    extension of the bundle, and the tag 2026-11_rev9 on its first commit.
+    With markdown, it also holds the Markdown checks, with the limits of
     LIMITS_CONFIG."""
     files = AGENT_HOOK_FILES + (('scripts/check_markdown_limits.py',) if markdown else ())
     for relative in files:
@@ -4093,6 +4095,8 @@ def _repository_with_agent_hooks(d, markdown=False):
     for path in SCRIPTS.iterdir():
         if path.is_file():
             (helpers / path.name).symlink_to(path)
+    (helpers.parent / 'hooks').mkdir()
+    (helpers.parent / 'hooks' / 'pi-extension.ts').symlink_to(SCRIPTS.parent / 'hooks' / 'pi-extension.ts')
     if markdown:
         write(Path(d) / 'scripts' / 'markdown_limits.toml', LIMITS_CONFIG)
     _git(d, 'init', '-q')
@@ -4183,9 +4187,10 @@ def test_claude_hook_checks_the_commit_of_the_command():
 def test_agent_hook_checks_an_edited_markdown_file():
     """After an edit of a Markdown file of the repository, the hook runs the
     Markdown lint and the limits of the file and exits 2 on a violation. A
-    row of check_prose.py in the text that the edit wrote does not block: it
-    comes back as additionalContext. The hook skips upstream-owned files,
-    ignored files, other repositories, and files that are not Markdown."""
+    finding of prose_hook.py in the text that the edit wrote also gives exit
+    code 2, in the same answer. The Markdown checks skip upstream-owned
+    files, ignored files, other repositories, and files that are not
+    Markdown."""
     def edit(project, tool, path, **tool_input):
         return _agent_hook(project, {'hook_event_name': 'PostToolUse', 'tool_name': tool, 'cwd': str(project),
                                      'tool_input': {'file_path': str(path), **tool_input}})
@@ -4205,15 +4210,15 @@ def test_agent_hook_checks_an_edited_markdown_file():
 
         write(notes, '# Notes\n\nA — B.\n')
         result = edit(project, 'MultiEdit', notes, edits=[{'old_string': 'A', 'new_string': 'A — B.'}])
-        assert result.returncode == 0 and 'notes.md:3:3: finding' in _additional_context(result) \
-            and 'G.em-dash-glyphs' in _additional_context(result), result
+        assert result.returncode == 2 and 'notes.md:3:3: finding' in result.stderr \
+            and 'G.em-dash-glyphs' in result.stderr and not result.stdout, result
         result = edit(project, 'Edit', notes, old_string='A', new_string='A')
         assert result.returncode == 0 and not result.stdout, 'a glyph that the edit did not insert'
 
         write(project / 'README.md', '# R\n\n' + 'Line.\n' * 6 + 'Line.→\n')
         result = edit(project, 'Edit', project / 'README.md', new_string='Line.→')
         assert result.returncode == 2 and 'README.md: 9 lines, more than 8 (readme source)' in result.stderr \
-            and 'README.md:9:6: finding' in result.stderr, result
+            and result.stderr.count('README.md:9:6: finding') == 1, result
         write(project / 'AGENTS.md', '# Agents\n')
         write(project / 'CLAUDE.md', '# Claude\n\n@AGENTS.md\n\nText.\n')
         result = edit(project, 'Write', project / 'CLAUDE.md', content='')
@@ -4241,7 +4246,8 @@ def test_agent_hook_checks_an_edited_markdown_file():
 def test_codex_hooks_run_the_agent_hook():
     """.codex/hooks.json runs the agent hook after Bash and apply_patch, from
     the root of the worktree. The hook reads the files of a patch, including
-    the target of a move, and skips a deleted file."""
+    the target of a move, and skips a deleted file. A glyph that the patch
+    wrote is a finding of prose_hook.py."""
     import json
 
     config = json.loads((REPO / '.codex' / 'hooks.json').read_text(encoding='utf-8'))
@@ -4274,17 +4280,18 @@ def test_codex_hooks_run_the_agent_hook():
         write(project / 'docs' / 'b.md', '# B\n\nA — B.\n')
         result = codex('apply_patch', '*** Begin Patch\n*** Update File: docs/old.md\n*** Move to: docs/b.md\n'
                                       '@@\n-A.\n+A — B.\n*** End Patch\n')
-        assert result.returncode == 0 and 'docs/b.md:3:3: finding' in _additional_context(result), result
+        assert result.returncode == 2 and 'docs/b.md:3:3: finding' in result.stderr, result
         result = codex('apply_patch', '*** Begin Patch\n*** Delete File: docs/a.md\n*** End Patch\n')
         assert result.returncode == 0 and not result.stdout and not result.stderr, result
 
 
 def test_pi_extension_appends_the_findings():
-    """.pi/extensions/ai-slop-checks.ts runs the agent hook after bash, edit,
-    and write and appends its findings to the tool result: a violation marks
-    the result as an error, and a note of check_prose.py does not. The test
-    loads the extension with Node.js, which strips the TypeScript types, and
-    skips without Node.js except in CI."""
+    """.pi/extensions/ai-slop-checks.ts registers the handlers of the pi
+    extension of the bundle with the agent hook. It blocks a post with a
+    finding before the call. After bash, edit, and write, it appends the
+    violations of the repository checks and the findings of prose_hook.py to
+    the tool result and marks it as an error. The test loads the extension
+    with Node.js and skips without Node.js except in CI."""
     import json
 
     node = shutil.which('node')
@@ -4292,46 +4299,113 @@ def test_pi_extension_appends_the_findings():
         assert not os.environ.get('CI'), 'CI needs Node.js for the pi extension test'
         print('  (skipped: no Node.js)')
         return
-    driver = '''
-const [, , extension, events] = process.argv;
-const handlers = {};
-(await import(extension)).default({ on: (name, handler) => { handlers[name] = handler; } });
-const results = [];
-for (const event of JSON.parse(events)) {
-  const ctx = { cwd: event.cwd, hasUI: false, ui: { notify() {} } };
-  results.push((await handlers.tool_result(event, ctx)) ?? null);
-}
-process.stdout.write(JSON.stringify(results));
-'''
     with tempfile.TemporaryDirectory() as d:
         project = Path(d) / 'project'
         project.mkdir()
         _repository_with_agent_hooks(project, markdown=True)
         _git(project, 'config', 'core.hooksPath', '.githooks')
         _git(project, 'commit', '-q', '--allow-empty', '--no-verify', '-m', 'Add a note')
-        write(Path(d) / 'driver.mjs', driver)
+        write(Path(d) / 'driver.mjs', PI_DRIVER)
         write(project / 'bad.md', '# A\n\n# B\n')
-        write(project / 'glyph.md', '# A\n\nA — B.\n')
+        write(project / 'glyph.md', '# A\n\nA \u2014 B.\n')
         output = [{'type': 'text', 'text': 'output'}]
 
-        def event(tool, **tool_input):
-            return {'toolName': tool, 'toolCallId': 'c', 'input': tool_input, 'content': output,
-                    'isError': False, 'cwd': str(project)}
+        def result(tool, call_id, **tool_input):
+            return {'on': 'tool_result', 'event': {'toolName': tool, 'toolCallId': call_id, 'input': tool_input,
+                                                   'content': output, 'isError': False}}
 
-        events = [event('read', path='bad.md'), event('bash', command='git status'),
-                  event('bash', command='git commit -m "Add a note"'),
-                  event('edit', path='bad.md', edits=[{'oldText': 'A', 'newText': 'B'}]),
-                  event('write', path='glyph.md', content='# A\n\nA — B.\n')]
-        result = subprocess.run([node, '--no-warnings', str(Path(d) / 'driver.mjs'),
-                                 str(project / '.pi' / 'extensions' / 'ai-slop-checks.ts'), json.dumps(events)],
-                                capture_output=True, text=True, env=HOOK_ENV)
-        assert result.returncode == 0, result.stderr
-        read, status, commit, lint, glyph = json.loads(result.stdout)
+        steps = [result('read', 'c1', path='bad.md'), result('bash', 'c2', command='git status'),
+                 result('bash', 'c3', command='git commit -m "Add a note"'),
+                 result('edit', 'c4', path='bad.md', edits=[{'oldText': 'A', 'newText': 'B'}]),
+                 result('write', 'c5', path='glyph.md', content='# A\n\nA \u2014 B.\n'),
+                 {'on': 'tool_call', 'event': {'toolName': 'bash', 'toolCallId': 'c6',
+                                               'input': {'command': 'gh pr comment 1 --body "A \u2192 B"'}}}]
+        ran = subprocess.run([node, '--no-warnings', str(Path(d) / 'driver.mjs'),
+                              str(project / '.pi' / 'extensions' / 'ai-slop-checks.ts'), json.dumps(steps),
+                              str(project)], capture_output=True, text=True, env=HOOK_ENV)
+        assert ran.returncode == 0, ran.stderr
+        read, status, commit, lint, glyph, post = json.loads(ran.stdout)
         assert read is None and status is None, (read, status)
         assert commit['isError'] and commit['content'][0] == output[0] \
             and 'does not have the form' in commit['content'][1]['text'], commit
         assert lint['isError'] and 'bad.md:3' in lint['content'][1]['text'], lint
-        assert not glyph['isError'] and 'glyph.md:3:3: finding' in glyph['content'][1]['text'], glyph
+        assert glyph['isError'] and glyph['content'][1]['text'].count('glyph.md:3:3: finding') == 1, glyph
+        assert post['block'] and 'Unicode decoration' in post['reason'], post
+
+
+def test_agent_hook_runs_the_prose_hook_of_the_working_tree():
+    """The agent hook runs prose_hook.py of its checkout with the
+    .ai-slop/hooks.toml of the repository. It passes the refusal of a post, a
+    brief, or a report and the note about the last reply on unchanged. After
+    a commit or an edit of a Markdown file, it returns the violations of the
+    repository checks and the findings of prose_hook.py in one answer, each
+    once. An edit of a source file gets the check of its comments."""
+    with tempfile.TemporaryDirectory() as d:
+        project = Path(d) / 'project'
+        project.mkdir()
+        _repository_with_agent_hooks(project, markdown=True)
+        _git(project, 'config', 'core.hooksPath', '.githooks')
+        base = {'session_id': 's-agent', 'cwd': str(project)}
+
+        def hook(name, **fields):
+            return _agent_hook(project, {**base, 'hook_event_name': name, **fields})
+
+        post = 'gh pr create --title "Hooks" --body "A \u2192 B."'
+        result = hook('PreToolUse', tool_name='Bash', tool_input={'command': post})
+        assert _specific(result)['permissionDecision'] == 'deny', result
+        result = hook('PreToolUse', tool_name='Agent', tool_input={'prompt': 'Review \u2014 this.'})
+        assert 'refused this brief' in _specific(result)['permissionDecisionReason'], result
+        result = hook('SubagentStop', stop_hook_active=False, last_assistant_message='Done \u2014 yes.')
+        assert _output(result)['decision'] == 'block', result
+
+        command = 'git commit -q -m "Add notes \u2014 all"'
+        assert hook('PreToolUse', tool_name='Bash', tool_input={'command': command}).stdout == ''
+        _git(project, 'commit', '-q', '--allow-empty', '--no-verify', '-m', 'Add notes \u2014 all')
+        result = hook('PostToolUse', tool_name='Bash', tool_input={'command': command})
+        assert result.returncode == 2 and result.stderr.count('does not have the form') == 1 \
+            and result.stderr.count('G.em-dash-glyphs') == 1, result
+
+        notes = project / 'notes.md'
+        write(notes, '# Notes\n\nA \u2192 B.\n\n# Two\n')
+        result = hook('PostToolUse', tool_name='Write', tool_input={'file_path': str(notes), 'content': ''})
+        assert result.returncode == 2 and result.stderr.count('md025') == 1 \
+            and result.stderr.count('notes.md:3:3: finding') == 1, result
+        source = project / 'tool.py'
+        write(source, '# A comment \u2192 here.\n')
+        result = hook('PostToolUse', tool_name='Write', tool_input={'file_path': str(source), 'content': ''})
+        assert result.returncode == 2 and result.stderr.count('tool.py:1:13: finding') == 1, result
+
+        assert hook('Stop', stop_hook_active=False, last_assistant_message='All \u2192 done.').stdout == ''
+        result = hook('UserPromptSubmit', prompt='Next')
+        assert 'previous reply has 1 finding' in _specific(result)['additionalContext'], result
+
+
+def test_repository_hooks_match_setup_hooks():
+    """The hook groups of this repository in .claude/settings.json and
+    .codex/hooks.json have the events and matchers of CLAUDE_HOOKS and
+    CODEX_HOOKS in setup_hooks.py, and each group runs the agent hook. The pi
+    extension of the repository passes the events of pi to the same script.
+    .ai-slop/hooks.toml turns on each kind of text, and .ai-slop/hooks/ holds
+    no copy of the hook, since the agent hook runs the hook of the working
+    tree."""
+    import json
+    sys.path.insert(0, str(SCRIPTS))
+    import prose_hook
+    import setup_hooks
+    expected = {'.claude/settings.json': setup_hooks.CLAUDE_HOOKS,
+                '.codex/hooks.json': {event: matcher for event, (matcher, _) in setup_hooks.CODEX_HOOKS.items()}}
+    for path, matchers in expected.items():
+        hooks = json.loads((REPO / path).read_text(encoding='utf-8'))['hooks']
+        found = {event: [group.get('matcher') for group in groups] for event, groups in hooks.items()}
+        assert found == {event: [matcher] for event, matcher in matchers.items()}, (path, found)
+        commands = [hook['command'] for groups in hooks.values() for group in groups for hook in group['hooks']]
+        assert all('scripts/agent_hook.py' in c and '.ai-slop' not in c for c in commands), (path, commands)
+    extension = (REPO / '.pi' / 'extensions' / 'ai-slop-checks.ts').read_text(encoding='utf-8')
+    assert 'from "../../plugins/ai-slop/hooks/pi-extension.ts"' in extension \
+        and '"scripts", "agent_hook.py"' in extension, extension
+    config = prose_hook.Config(REPO)
+    assert sorted(config.on) == sorted(prose_hook.KINDS) and all(config.on.values()), config.on
+    assert not (REPO / '.ai-slop' / 'hooks').exists()
 
 
 # ---------- prose hooks (check_prose.py, shell_line.py, setup_hooks.py, prose_hook.py) ----------
@@ -5303,6 +5377,8 @@ TESTS = [
     test_agent_hook_checks_an_edited_markdown_file,
     test_codex_hooks_run_the_agent_hook,
     test_pi_extension_appends_the_findings,
+    test_agent_hook_runs_the_prose_hook_of_the_working_tree,
+    test_repository_hooks_match_setup_hooks,
     test_check_prose_sorts_rows_into_findings_and_candidates,
     test_check_prose_reads_latex_source_comments_and_the_optional_scans,
     test_check_prose_rules_name_the_rules_of_the_layers,

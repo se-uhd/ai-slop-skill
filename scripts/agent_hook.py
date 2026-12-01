@@ -1,39 +1,38 @@
 #!/usr/bin/env python3
-"""Hook that checks the result of a tool call of an agent in this repository.
+"""Hook that checks the work of an agent in this repository.
 
 Claude Code (.claude/settings.json) and Codex (.codex/hooks.json) run the
-script after a tool call (PostToolUse) and pass the event as JSON on stdin.
-The pi extension .pi/extensions/ai-slop-checks.ts passes an event of the same
-form. The script reads these fields:
+script for the events and tools of the hook groups that setup_hooks.py writes
+into a project (CLAUDE_HOOKS, CODEX_HOOKS), and pass the event as JSON on
+stdin. The pi extension .pi/extensions/ai-slop-checks.ts passes the events of
+pi in the same form.
 
-    cwd                   the working directory of the session
-    tool_name             Bash (Claude Code, Codex) or bash (pi); Edit,
-                          Write, or MultiEdit (Claude Code); apply_patch
-                          (Codex); edit or write (pi)
-    tool_input.command    the shell command, or the patch of apply_patch
-    tool_input.file_path  the edited file (Claude Code)
-    tool_input.path       the edited file (pi)
+The script runs prose_hook.py of the bundle in this checkout, not a copy in
+.ai-slop/hooks/, so that a change of the hook applies at once. prose_hook.py
+reads .ai-slop/hooks.toml of this repository and checks the edits, the commit
+messages, the posts, the briefs, the reports, and the replies of the agent.
+The script passes the answer of prose_hook.py on unchanged, except at
+PostToolUse, when it adds the checks of this repository:
 
-When a shell command runs `git commit` in this repository or in one of its
-worktrees, the script checks the commit at HEAD with check_commit_message.py.
-It finds the directory of the commit with shell_line.py of the bundle, which
-follows `cd <path>` and `git -C <path>` in the command. When the tool edits a
-Markdown file of this repository, the script runs lint_markdown.py and
-check_markdown_limits.py on the file. It skips a file in another repository,
-a file that git ignores, and the upstream-owned paths that AGENTS.md lists.
+  - When a shell command runs `git commit` in this repository or in one of
+    its worktrees, the script checks the commit at HEAD with
+    check_commit_message.py. It finds the directory of the commit with
+    shell_line.py of the bundle, which follows `cd <path>` and `git -C <path>`
+    in the command, and it names the Git hook in .githooks/ while the clone
+    has not enabled it.
+  - When the tool edits a Markdown file of this repository, the script runs
+    lint_markdown.py and check_markdown_limits.py on the file. It reads the
+    edited files with prose_hook.py and skips a file in another repository, a
+    file that git ignores, and the upstream-owned paths that AGENTS.md lists.
+
 These checks run with the scripts of the worktree that holds the commit or
-the file. The script reads the edited files and the text that an edit wrote
-with prose_hook.py of the bundle, and it checks that text with check_prose.py
-of the bundle.
-
-Exit code 2 returns the violations on stderr to the agent: Claude Code shows
-them to the model, Codex replaces the tool result with them, and the pi
-extension appends them to the tool result. The rows that check_prose.py finds
-in the text that an edit wrote do not block. Without a violation, the script
-prints them on stdout as `additionalContext` in the JSON that Claude Code and
-Codex read, and exits 0. So does a note after a commit in a clone that has
-not enabled the Git hook in .githooks/. Exit code 1 reports a failure of a
-check itself.
+the file. The script returns their violations and the findings of
+prose_hook.py in one answer, so that each comes back once. Exit code 2 returns
+them on stderr to the agent: Claude Code shows them to the model, Codex
+replaces the tool result with them, and the pi extension appends them to the
+tool result. Without a violation or a finding, the script prints the notes of
+both on stdout as `additionalContext` in the JSON that the clients read, and
+exits 0. Exit code 1 reports a failure of a check itself.
 """
 import json
 import os
@@ -42,10 +41,12 @@ import sys
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT / 'plugins' / 'ai-slop' / 'scripts'))
-from prose_hook import edit_rows, edited_files  # noqa: E402
+BUNDLE = PROJECT / 'plugins' / 'ai-slop' / 'scripts'
+sys.path.insert(0, str(BUNDLE))
+from prose_hook import edited_files  # noqa: E402
 from shell_line import commit_dirs  # noqa: E402
 
+PROSE_HOOK = BUNDLE / 'prose_hook.py'
 CHECKER = 'scripts/check_commit_message.py'
 LIMITS = 'scripts/check_markdown_limits.py'
 LINTER = 'plugins/ai-slop/scripts/lint_markdown.py'
@@ -54,7 +55,6 @@ LINTER = 'plugins/ai-slop/scripts/lint_markdown.py'
 UPSTREAM_OWNED = ('plugins/ai-slop/scripts/_vendor/', 'plugins/ai-slop/scripts/bundled_licenses/',
                   'plugins/ai-slop/scripts/lint_markdown.py', 'plugins/ai-slop/scripts/check_baseline.py',
                   'plugins/ai-slop/scripts/refresh_vendor.py')
-MAX_PROSE_ROWS = 10
 
 
 def git(directory, *args):
@@ -110,26 +110,17 @@ def check_commit(command, cwd):
     return violations, failures, notes
 
 
-def prose_notes(path, relative, chunks):
-    """Return the rows that check_prose.py finds in the text that an edit
-    wrote."""
-    rows = [row.format(relative) for row in edit_rows(path, chunks, {}) or []]
-    if len(rows) > MAX_PROSE_ROWS:
-        rows = rows[:MAX_PROSE_ROWS] + [f'{relative}: {len(rows) - MAX_PROSE_ROWS} more']
-    return rows
-
-
-def check_markdown(path, chunks):
-    """Return (violations, failures, notes) for an edited Markdown file."""
+def check_markdown(path):
+    """Return (violations, failures) for an edited Markdown file."""
     if path.suffix.lower() != '.md' or not path.is_file():
-        return [], [], []
+        return [], []
     root = in_project(path.parent)
     if root is None or not path.is_relative_to(root):
-        return [], [], []
+        return [], []
     relative = path.relative_to(root).as_posix()
     ignored = subprocess.run(['git', '-C', str(root), 'check-ignore', '-q', relative]).returncode == 0
     if relative.startswith(UPSTREAM_OWNED) or ignored:
-        return [], [], []
+        return [], []
     violations, failures = [], []
     lint = run(root, LINTER, relative)
     if lint.returncode == 1:
@@ -141,7 +132,24 @@ def check_markdown(path, chunks):
         violations.append(limits.stderr.rstrip())
     elif limits.returncode:
         failures.append(limits.stderr.rstrip())
-    return violations, failures, prose_notes(path, relative, chunks)
+    return violations, failures
+
+
+def prose_answer(result):
+    """Return (violations, failures, notes) for the answer of prose_hook.py
+    to a tool call: its findings on stderr with exit code 2, or its notes as
+    `additionalContext` with exit code 0."""
+    if result.returncode == 2:
+        return [result.stderr.rstrip()], [], []
+    if result.returncode:
+        return [], [result.stderr.rstrip() or f'prose_hook.py failed with exit code {result.returncode}'], []
+    if not result.stdout.strip():
+        return [], [], []
+    try:
+        note = json.loads(result.stdout)['hookSpecificOutput']['additionalContext']
+    except (ValueError, KeyError, TypeError):
+        return [], [f'prose_hook.py printed an answer that is not JSON: {result.stdout.strip()}'], []
+    return [], [], [note]
 
 
 def main():
@@ -149,23 +157,29 @@ def main():
         event = json.load(sys.stdin)
     except ValueError:
         return 0
-    tool_input = event.get('tool_input') if isinstance(event, dict) else None
-    if not isinstance(tool_input, dict):
+    if not isinstance(event, dict):
         return 0
+    prose = subprocess.run([sys.executable, str(PROSE_HOOK)], input=json.dumps(event),
+                           capture_output=True, text=True)
+    tool_input = event.get('tool_input')
+    if event.get('hook_event_name') != 'PostToolUse' or not isinstance(tool_input, dict):
+        sys.stdout.write(prose.stdout)
+        sys.stderr.write(prose.stderr)
+        return prose.returncode
     cwd = Path(event.get('cwd') or os.getcwd())
     command = tool_input.get('command')
-    violations, failures, notes, prose = [], [], [], []
+    violations, failures, notes = [], [], []
     if (event.get('tool_name') or '').lower() == 'bash' and isinstance(command, str):
         violations, failures, notes = check_commit(command, cwd)
     else:
-        for path, chunks in edited_files(event, cwd).items():
-            found = check_markdown(path, chunks)
+        for path in edited_files(event, cwd):
+            found = check_markdown(path)
             violations += found[0]
             failures += found[1]
-            prose += found[2]
-    if prose:
-        notes += ['check_prose.py found these rows in the text that the edit wrote. They do not block. '
-                  'Fix a finding in prose, and judge each candidate.'] + prose
+    found = prose_answer(prose)
+    violations += found[0]
+    failures += found[1]
+    notes += found[2]
 
     advice = '\n'.join(notes)
     if violations:
