@@ -13,7 +13,8 @@
  * - At the end of a run: Stop, with the last reply of the agent, which the hook checks for the next prompt.
  *
  * The hook exits 1 when it cannot check, such as without Python 3.11. Its stderr then goes to the user. Pi loads this
- * file from .pi/extensions/ once you trust the project.
+ * file from .pi/extensions/ once you trust the project. `register` passes the events to another hook script, such as
+ * scripts/agent_hook.py of the ai-slop repository, which runs the hook of its working tree.
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { spawn } from "node:child_process";
@@ -34,10 +35,10 @@ interface HookResult {
 	stderr: string;
 }
 
-function runHook(event: object, cwd: string, signal?: AbortSignal): Promise<HookResult> {
-	if (!existsSync(HOOK)) return Promise.resolve({ code: 0, stdout: "", stderr: "" });
+function runHook(hook: string, event: object, cwd: string, signal?: AbortSignal): Promise<HookResult> {
+	if (!existsSync(hook)) return Promise.resolve({ code: 0, stdout: "", stderr: "" });
 	return new Promise((resolve) => {
-		const child = spawn("python3", [HOOK], { cwd, signal });
+		const child = spawn("python3", [hook], { cwd, signal });
 		let stdout = "";
 		let stderr = "";
 		child.stdout.on("data", (chunk) => {
@@ -100,7 +101,8 @@ function context(result: HookResult): string {
 	return result.code === 0 && typeof value === "string" ? value.trim() : "";
 }
 
-export default function (pi: ExtensionAPI) {
+/** Registers the handlers that pass the events of pi to the hook script `hook`. */
+export function register(pi: ExtensionAPI, hook: string): void {
 	let lastReply: string | undefined;
 	let replyNote: string | undefined;
 	const notes = new Map<string, string>();
@@ -111,7 +113,7 @@ export default function (pi: ExtensionAPI) {
 			session_id: ctx.sessionManager.getSessionId(),
 			cwd: ctx.cwd,
 		};
-		const result = await runHook(hookEvent, ctx.cwd, ctx.signal);
+		const result = await runHook(hook, hookEvent, ctx.cwd, ctx.signal);
 		warnOnFailure(result, ctx);
 		replyNote = context(result) || undefined;
 		return { action: "continue" as const };
@@ -142,7 +144,7 @@ export default function (pi: ExtensionAPI) {
 			tool_use_id: event.toolCallId,
 			cwd: ctx.cwd,
 		};
-		const result = await runHook(hookEvent, ctx.cwd, ctx.signal);
+		const result = await runHook(hook, hookEvent, ctx.cwd, ctx.signal);
 		warnOnFailure(result, ctx);
 		const output = json(result.stdout);
 		const specific = output?.hookSpecificOutput;
@@ -169,7 +171,7 @@ export default function (pi: ExtensionAPI) {
 				tool_use_id: event.toolCallId,
 				cwd: ctx.cwd,
 			};
-			const result = await runHook(hookEvent, ctx.cwd, ctx.signal);
+			const result = await runHook(hook, hookEvent, ctx.cwd, ctx.signal);
 			warnOnFailure(result, ctx);
 			failed = result.code === 2;
 			after = failed ? result.stderr.trim() : context(result);
@@ -191,7 +193,11 @@ export default function (pi: ExtensionAPI) {
 			last_assistant_message: lastReply,
 			cwd: ctx.cwd,
 		};
-		warnOnFailure(await runHook(hookEvent, ctx.cwd, ctx.signal), ctx);
+		warnOnFailure(await runHook(hook, hookEvent, ctx.cwd, ctx.signal), ctx);
 		return undefined;
 	});
+}
+
+export default function (pi: ExtensionAPI) {
+	register(pi, HOOK);
 }
