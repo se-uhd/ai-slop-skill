@@ -4080,21 +4080,21 @@ AGENT_HOOK_FILES = ('scripts/check_commit_message.py', 'scripts/agent_hook.py', 
 
 def _repository_with_agent_hooks(d, markdown=False):
     """A repository with copies of the commit message checker, the agent hook,
-    the Git hook, and the configuration of Claude Code, Codex, and pi, and the
-    tag 2026-11_rev9 on its first commit. With markdown, it also holds the
-    Markdown checks, with the limits of LIMITS_CONFIG and links to the
-    bundle helpers."""
+    the Git hook, and the configuration of Claude Code, Codex, and pi, links
+    to the bundle helpers, and the tag 2026-11_rev9 on its first commit. With
+    markdown, it also holds the Markdown checks, with the limits of
+    LIMITS_CONFIG."""
     files = AGENT_HOOK_FILES + (('scripts/check_markdown_limits.py',) if markdown else ())
     for relative in files:
         (Path(d) / relative).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(REPO / relative, Path(d) / relative)
+    helpers = Path(d) / 'plugins' / 'ai-slop' / 'scripts'
+    helpers.mkdir(parents=True)
+    for path in SCRIPTS.iterdir():
+        if path.is_file():
+            (helpers / path.name).symlink_to(path)
     if markdown:
         write(Path(d) / 'scripts' / 'markdown_limits.toml', LIMITS_CONFIG)
-        helpers = Path(d) / 'plugins' / 'ai-slop' / 'scripts'
-        helpers.mkdir(parents=True)
-        for path in SCRIPTS.iterdir():
-            if path.is_file():
-                (helpers / path.name).symlink_to(path)
     _git(d, 'init', '-q')
     _git(d, 'commit', '-q', '--allow-empty', '-m', 'Released message')
     _git(d, 'tag', '2026-11_rev9')
@@ -4183,9 +4183,9 @@ def test_claude_hook_checks_the_commit_of_the_command():
 def test_agent_hook_checks_an_edited_markdown_file():
     """After an edit of a Markdown file of the repository, the hook runs the
     Markdown lint and the limits of the file and exits 2 on a violation. A
-    glyph that the edit inserted does not block: it comes back as
-    additionalContext. The hook skips upstream-owned files, ignored files,
-    other repositories, and files that are not Markdown."""
+    row of check_prose.py in the text that the edit wrote does not block: it
+    comes back as additionalContext. The hook skips upstream-owned files,
+    ignored files, other repositories, and files that are not Markdown."""
     def edit(project, tool, path, **tool_input):
         return _agent_hook(project, {'hook_event_name': 'PostToolUse', 'tool_name': tool, 'cwd': str(project),
                                      'tool_input': {'file_path': str(path), **tool_input}})
@@ -4205,14 +4205,15 @@ def test_agent_hook_checks_an_edited_markdown_file():
 
         write(notes, '# Notes\n\nA — B.\n')
         result = edit(project, 'MultiEdit', notes, edits=[{'old_string': 'A', 'new_string': 'A — B.'}])
-        assert result.returncode == 0 and 'notes.md: inserted em-dash' in _additional_context(result), result
+        assert result.returncode == 0 and 'notes.md:3:3: finding' in _additional_context(result) \
+            and 'G.em-dash-glyphs' in _additional_context(result), result
         result = edit(project, 'Edit', notes, old_string='A', new_string='A')
         assert result.returncode == 0 and not result.stdout, 'a glyph that the edit did not insert'
 
-        write(project / 'README.md', '# R\n\n' + 'Line.\n' * 7)
+        write(project / 'README.md', '# R\n\n' + 'Line.\n' * 6 + 'Line.→\n')
         result = edit(project, 'Edit', project / 'README.md', new_string='Line.→')
         assert result.returncode == 2 and 'README.md: 9 lines, more than 8 (readme source)' in result.stderr \
-            and 'inserted arrow' in result.stderr, result
+            and 'README.md:9:6: finding' in result.stderr, result
         write(project / 'AGENTS.md', '# Agents\n')
         write(project / 'CLAUDE.md', '# Claude\n\n@AGENTS.md\n\nText.\n')
         result = edit(project, 'Write', project / 'CLAUDE.md', content='')
@@ -4273,7 +4274,7 @@ def test_codex_hooks_run_the_agent_hook():
         write(project / 'docs' / 'b.md', '# B\n\nA — B.\n')
         result = codex('apply_patch', '*** Begin Patch\n*** Update File: docs/old.md\n*** Move to: docs/b.md\n'
                                       '@@\n-A.\n+A — B.\n*** End Patch\n')
-        assert result.returncode == 0 and 'docs/b.md: inserted em-dash' in _additional_context(result), result
+        assert result.returncode == 0 and 'docs/b.md:3:3: finding' in _additional_context(result), result
         result = codex('apply_patch', '*** Begin Patch\n*** Delete File: docs/a.md\n*** End Patch\n')
         assert result.returncode == 0 and not result.stdout and not result.stderr, result
 
@@ -4281,9 +4282,9 @@ def test_codex_hooks_run_the_agent_hook():
 def test_pi_extension_appends_the_findings():
     """.pi/extensions/ai-slop-checks.ts runs the agent hook after bash, edit,
     and write and appends its findings to the tool result: a violation marks
-    the result as an error, and a glyph note does not. The test loads the
-    extension with Node.js, which strips the TypeScript types, and skips
-    without Node.js except in CI."""
+    the result as an error, and a note of check_prose.py does not. The test
+    loads the extension with Node.js, which strips the TypeScript types, and
+    skips without Node.js except in CI."""
     import json
 
     node = shutil.which('node')
@@ -4330,7 +4331,7 @@ process.stdout.write(JSON.stringify(results));
         assert commit['isError'] and commit['content'][0] == output[0] \
             and 'does not have the form' in commit['content'][1]['text'], commit
         assert lint['isError'] and 'bad.md:3' in lint['content'][1]['text'], lint
-        assert not glyph['isError'] and 'glyph.md: inserted em-dash' in glyph['content'][1]['text'], glyph
+        assert not glyph['isError'] and 'glyph.md:3:3: finding' in glyph['content'][1]['text'], glyph
 
 
 # ---------- prose hooks (check_prose.py, shell_line.py, setup_hooks.py, prose_hook.py) ----------
