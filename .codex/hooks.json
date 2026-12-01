@@ -1,6 +1,30 @@
 {
-  "description": "Checks of the ai-slop repository. scripts/agent_hook.py checks the message of a new commit and an edited Markdown file.",
+  "description": "Checks of the ai-slop repository. scripts/agent_hook.py runs prose_hook.py of the working tree for the events of setup_hooks.py and checks new commit messages and edited Markdown files.",
   "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/scripts/agent_hook.py\"",
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/scripts/agent_hook.py\"",
+            "timeout": 120,
+            "statusMessage": "Checking the text that the call posts"
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Bash|apply_patch",
@@ -9,7 +33,30 @@
             "type": "command",
             "command": "python3 \"$(git rev-parse --show-toplevel)/scripts/agent_hook.py\"",
             "timeout": 120,
-            "statusMessage": "Checking the commit message or the Markdown file"
+            "statusMessage": "Checking the edited file or the new commit"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/scripts/agent_hook.py\"",
+            "timeout": 120,
+            "statusMessage": "Checking the report of the subagent"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/scripts/agent_hook.py\"",
+            "timeout": 120
           }
         ]
       }
