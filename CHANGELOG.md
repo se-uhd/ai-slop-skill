@@ -19,6 +19,7 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 - `scan_repo.py` skips the directory `.ai-slop/`, which holds the copy of the hooks, as it skips other vendored directories.
 - `scripts/agent_hook.py` reads the edited files and the directories of commits with `prose_hook.py` and `shell_line.py` of the bundle. After an edit of a Markdown file, its note lists the rows that `check_prose.py` finds in the text that the edit wrote. Before, the note listed each glyph that `scan_glyphs.py` found in the inserted text.
+- The pi extension of the bundle exports the function `register`, which takes the path of the hook script. The default export gives it `.ai-slop/hooks/prose_hook.py` of the project, as before.
 - The descriptions in `plugin.json` and `marketplace.json`, the README, `AGENTS.md`, `docs/skill-workflows.md`, and `docs/maintainer-notes.md` name hooks mode. With its `SKILL.md`, the version string has thirteen callsites.
 
 ## [2026-11_rev11] - 2026-11-28
