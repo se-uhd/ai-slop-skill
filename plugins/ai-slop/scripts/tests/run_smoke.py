@@ -4330,6 +4330,130 @@ process.stdout.write(JSON.stringify(results));
         assert not glyph['isError'] and 'glyph.md: inserted em-dash' in glyph['content'][1]['text'], glyph
 
 
+# ---------- prose hooks (check_prose.py, shell_line.py, setup_hooks.py, prose_hook.py) ----------
+
+PROSE_TEXT = '''# Notes
+
+The parser \u2014 and the lexer fail.
+He said "the parser \u2014 works" and left. Use `a \u2014 b` in code.
+
+> A quoted \u2014 line.
+
+```text
+code \u2014 here
+```
+
+Pages 12\u201318 differ, and A \u2013 B too. A -- B as well.
+The cache \u2192 store is \u201cstale\u201d\u2026 and\u00a0slow.
+This shows the plan.
+'''
+
+
+def _rows(out):
+    """Return (line, label, key, kind) for each row that check_prose.py prints."""
+    rows = []
+    for line in out.splitlines():
+        m = re.match(r'^.*?:(\d+):\d+: (finding|candidate): .*? \(([^()]+)\): ([\w-]+)', line)
+        if m:
+            rows.append((int(m.group(1)), m.group(2), m.group(3), m.group(4)))
+    return rows
+
+
+def test_check_prose_sorts_rows_into_findings_and_candidates():
+    """A glyph in prose is a finding, a glyph in a quotation or a block quote
+    is a candidate, and a glyph in code or an en-dash in a range is no row.
+    An ASCII dash, another en-dash, and the rows of the reference scan are
+    candidates. The exit code is 1 with a finding and 0 without."""
+    with tempfile.TemporaryDirectory() as d:
+        doc = Path(d) / 'notes.md'
+        write(doc, PROSE_TEXT)
+        rc, out, err = run('check_prose.py', str(doc))
+        rows = _rows(out)
+        assert rc == 1 and 'finding(s)' in err, (rc, err)
+        assert (3, 'finding', 'G.em-dash-glyphs', 'em-dash') in rows, rows
+        assert (4, 'candidate', 'G.em-dash-glyphs', 'em-dash') in rows, rows
+        assert (6, 'candidate', 'G.em-dash-glyphs', 'em-dash') in rows, rows
+        assert not [r for r in rows if r[0] in (9,)], 'a glyph in fenced code is no row'
+        assert len([r for r in rows if r[0] == 4]) == 1, 'a glyph in a code span is no row'
+        assert [r[3] for r in rows if r[0] == 12] == ['en-dash', 'ascii-dash'], rows
+        assert all(r[1] == 'candidate' and r[2] == 'G.em-dashes' for r in rows if r[0] == 12), rows
+        assert sorted(r[3] for r in rows if r[0] == 13) == ['arrow', 'curly-quote', 'curly-quote',
+                                                           'ellipsis', 'nbsp'], rows
+        assert all(r[1] == 'finding' and r[2] == 'tropes.fyi' for r in rows if r[0] == 13), rows
+        assert (14, 'candidate', 'G.anchor-pronouns', 'bare-demonstrative') in rows, rows
+
+        clean = Path(d) / 'clean.md'
+        write(clean, '# Clean\n\nThe parser fails.\n')
+        rc, out, err = run('check_prose.py', str(clean))
+        assert rc == 0 and not out, (rc, out)
+        assert run('check_prose.py')[0] == 2
+        assert run('check_prose.py', str(Path(d) / 'missing.md'))[0] == 2
+        assert run('check_prose.py', '--unknown', str(clean))[0] == 2
+
+
+def test_check_prose_reads_latex_source_comments_and_the_optional_scans():
+    """In LaTeX, a glyph in a verbatim environment or in \\verb is no row,
+    and a glyph in a quotation or a grounding comment is a candidate. In a
+    source file, only the comments count, at their column in the source.
+    --ste makes a sentence of more than 35 words a finding, and --glossary
+    lists the words that the glossary avoids as candidates."""
+    with tempfile.TemporaryDirectory() as d:
+        tex = Path(d) / 'paper.tex'
+        write(tex, '\\documentclass{article}\n\\begin{document}\n'
+                   'The parser \u2014 fails.\n'
+                   'He wrote ``a \u2014 b\'\' and \\verb|c \u2014 d|.\n'
+                   '% GROUNDING: key -- "quote \u2014 here"\n'
+                   '\\begin{verbatim}\nx \u2014 y\n\\end{verbatim}\n\\end{document}\n')
+        rc, out, _ = run('check_prose.py', str(tex))
+        rows = _rows(out)
+        assert rc == 1 and (3, 'finding', 'G.em-dash-glyphs', 'em-dash') in rows, rows
+        assert [r[1] for r in rows if r[0] == 4] == ['candidate'], rows
+        assert [r[1] for r in rows if r[0] == 5] == ['candidate'], rows
+        assert not [r for r in rows if r[0] == 7], rows
+
+        source = Path(d) / 'tool.py'
+        write(source, '# A comment \u2014 here.\nx = "a string \u2014 here"\n')
+        rc, out, _ = run('check_prose.py', str(source))
+        assert rc == 1 and out.splitlines()[0].startswith(f'{source}:1:13: finding'), out
+        assert len(out.splitlines()) == 1, 'a string literal is not scanned'
+
+        long = Path(d) / 'brief.md'
+        words = ' '.join(['word'] * 36)
+        write(long, f'# Brief\n\nThe {words} end.\n\nThe {" ".join(["word"] * 28)} end.\n')
+        assert run('check_prose.py', str(long))[0] == 0
+        rc, out, _ = run('check_prose.py', '--ste', str(long))
+        rows = _rows(out)
+        assert rc == 1 and [r for r in rows if r[2] == 'T.short-sentences'] == [
+            (3, 'finding', 'T.short-sentences', 'long-sentence'),
+            (5, 'candidate', 'T.short-sentences', 'long-sentence')], rows
+
+        glossary = Path(d) / 'GLOSSARY.md'
+        write(glossary, '# Glossary\n\n| Avoid | Use instead |\n|---|---|\n| widget | component |\n')
+        notes = Path(d) / 'notes.md'
+        write(notes, '# Notes\n\nThe widget fails.\n')
+        rc, out, _ = run('check_prose.py', f'--glossary={glossary}', str(notes))
+        assert rc == 0 and f'{notes}:3:1: candidate: Use one term for one concept (G.one-term): "widget"' in out, out
+
+
+def test_check_prose_rules_name_the_rules_of_the_layers():
+    """Each key of check_prose.RULES is the key of a rule in the layers, and
+    its name is the bold name of that rule, so that a finding names the rule
+    as a review does."""
+    sys.path.insert(0, str(SCRIPTS))
+    import check_prose
+    shared = SCRIPTS.parent / 'shared'
+    names = {}
+    for name in LAYERS:
+        text = (shared / name).read_text(encoding='utf-8')
+        rules = text[:SELF_CHECK_HEADING_RE.search(text).start()]
+        for m in KEY_DEF_RE.finditer(rules):
+            names[m.group('key')] = m.group('name')
+    for kind, (rule, key) in check_prose.RULES.items():
+        if key == 'tropes.fyi':
+            continue
+        assert names.get(key) == rule, (kind, key, rule, names.get(key))
+
+
 # ---------- Markdown limits (scripts/check_markdown_limits.py) ----------
 
 LIMITS_CHECKER = REPO / 'scripts' / 'check_markdown_limits.py'
@@ -4734,6 +4858,9 @@ TESTS = [
     test_agent_hook_checks_an_edited_markdown_file,
     test_codex_hooks_run_the_agent_hook,
     test_pi_extension_appends_the_findings,
+    test_check_prose_sorts_rows_into_findings_and_candidates,
+    test_check_prose_reads_latex_source_comments_and_the_optional_scans,
+    test_check_prose_rules_name_the_rules_of_the_layers,
     test_markdown_limits_hold_in_the_repository,
     test_markdown_limits_report_each_violation,
     test_changelog_structure_rejects_each_violation,

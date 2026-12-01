@@ -2,6 +2,12 @@
 
 Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-month revision counter (`YYYY-MM_revN`), described in the README "Versioning" section. Every release is also a git tag. Only the git tags record the releases before `2026-06_rev13`.
 
+## [Unreleased]
+
+### Added
+
+- `check_prose.py` runs the glyph, reference, and repeat scans, and on request the STE sentence scan and the glossary scan, and it sorts each row into a finding or a candidate. A row is a finding only when a script decides the rule, such as an em-dash or an arrow in prose, or a sentence of more than 35 words in STE mode. The hooks give every other row as a note that never blocks. The command line checks files in the same way, for example a brief before an agent sends it.
+
 ## [2026-11_rev11] - 2026-11-28
 
 ### Added
