@@ -107,11 +107,12 @@ pushed tag that others can pull:
   command or an edit.** After a `git commit`, it checks the new message and names the Git
   hook while it is off. After an edit of a Markdown file, it runs
   `lint_markdown.py` and `check_markdown_limits.py` on the file, except on an
-  upstream-owned file. It returns each violation to the agent, and a glyph
-  that `scan_glyphs.py` finds in the inserted text is a note that does not
-  block. Claude Code runs the script through `.claude/settings.json`. Codex
-  runs it through `.codex/hooks.json` in a trusted project, once you review
-  the hook with `/hooks`. Pi runs it through `.pi/extensions/ai-slop-checks.ts`
+  upstream-owned file. It returns each violation to the agent, and a row that
+  `check_prose.py` finds in the text that the edit wrote is a note that does
+  not block. It reads the command and the edit with `shell_line.py` and
+  `prose_hook.py` of the bundle. Claude Code runs the script through
+  `.claude/settings.json`. Codex runs it through `.codex/hooks.json` in a
+  trusted project, once you review the hook with `/hooks`. Pi runs it through `.pi/extensions/ai-slop-checks.ts`
   when pi starts at the root of the repository and you trust the project. The
   smoke suite tests the script and each entry point.
 - **The hooks of the bundle are per project, never global.**

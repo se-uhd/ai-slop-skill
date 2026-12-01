@@ -16,65 +16,45 @@ form. The script reads these fields:
 
 When a shell command runs `git commit` in this repository or in one of its
 worktrees, the script checks the commit at HEAD with check_commit_message.py.
-It finds the directory of the commit from the `cd <path>` and `git -C <path>`
-in the command, and otherwise uses the working directory of the event. When
-the tool edits a Markdown file of this repository, the script runs
-lint_markdown.py and check_markdown_limits.py on the file. It skips a file in
-another repository, a file that git ignores, and the upstream-owned paths
-that AGENTS.md lists. The checks run with the scripts of the worktree that
-holds the commit or the file.
+It finds the directory of the commit with shell_line.py of the bundle, which
+follows `cd <path>` and `git -C <path>` in the command. When the tool edits a
+Markdown file of this repository, the script runs lint_markdown.py and
+check_markdown_limits.py on the file. It skips a file in another repository,
+a file that git ignores, and the upstream-owned paths that AGENTS.md lists.
+These checks run with the scripts of the worktree that holds the commit or
+the file. The script reads the edited files and the text that an edit wrote
+with prose_hook.py of the bundle, and it checks that text with check_prose.py
+of the bundle.
 
 Exit code 2 returns the violations on stderr to the agent: Claude Code shows
 them to the model, Codex replaces the tool result with them, and the pi
-extension appends them to the tool result. The glyphs that scan_glyphs.py
-finds in the text that an edit inserted do not block. Without a violation, the
-script prints them on stdout as `additionalContext` in the JSON that Claude
-Code and Codex read, and exits 0. So does a note after a commit in a clone
-that has not enabled the Git hook in .githooks/. Exit code 1 reports a failure
-of a check itself.
+extension appends them to the tool result. The rows that check_prose.py finds
+in the text that an edit wrote do not block. Without a violation, the script
+prints them on stdout as `additionalContext` in the JSON that Claude Code and
+Codex read, and exits 0. So does a note after a commit in a clone that has
+not enabled the Git hook in .githooks/. Exit code 1 reports a failure of a
+check itself.
 """
 import json
 import os
-import re
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT / 'plugins' / 'ai-slop' / 'scripts'))
+from prose_hook import edit_rows, edited_files  # noqa: E402
+from shell_line import commit_dirs  # noqa: E402
+
 CHECKER = 'scripts/check_commit_message.py'
 LIMITS = 'scripts/check_markdown_limits.py'
 LINTER = 'plugins/ai-slop/scripts/lint_markdown.py'
-GLYPHS = 'plugins/ai-slop/scripts/scan_glyphs.py'
 # The upstream-owned paths of AGENTS.md, which the pymarkdown-skill repository
 # syncs into plugins/ai-slop/scripts/.
 UPSTREAM_OWNED = ('plugins/ai-slop/scripts/_vendor/', 'plugins/ai-slop/scripts/bundled_licenses/',
                   'plugins/ai-slop/scripts/lint_markdown.py', 'plugins/ai-slop/scripts/check_baseline.py',
                   'plugins/ai-slop/scripts/refresh_vendor.py')
-MAX_GLYPH_ROWS = 10
-
-ARGUMENT = r'''(?:"[^"]*"|'[^']*'|[^\s;&|()]+)'''
-GIT_COMMIT = re.compile(
-    rf'(?<![\w.-])git((?:\s+(?:-[Cc]\s+{ARGUMENT}|-[-\w]+(?:={ARGUMENT})?))*)\s+commit(?![\w-])')
-DIRECTORY_OPTION = re.compile(rf'-C\s+({ARGUMENT})')
-CD = re.compile(rf'(?:^|[;&|(\n])\s*cd\s+({ARGUMENT})')
-PATCH_FILE = re.compile(r'^\*\*\* (Add File|Update File|Delete File|Move to): (.+?)\s*$')
-
-
-def unquote(argument):
-    if len(argument) > 1 and argument[0] in '"\'' and argument[-1] == argument[0]:
-        return argument[1:-1]
-    return argument
-
-
-def directory_of(command, match, cwd):
-    """Return the directory in which the matched `git commit` runs."""
-    directory = cwd
-    for cd in CD.finditer(command, 0, match.start()):
-        directory = directory / os.path.expanduser(unquote(cd.group(1)))
-    for option in DIRECTORY_OPTION.finditer(match.group(1)):
-        directory = directory / os.path.expanduser(unquote(option.group(1)))
-    return directory if directory.is_dir() else cwd
+MAX_PROSE_ROWS = 10
 
 
 def git(directory, *args):
@@ -109,80 +89,37 @@ def run(root, relative, *args, cwd=None):
 
 
 def check_commit(command, cwd):
-    """Return (violations, failures, notes) for a `git commit` in the
-    command. A note names the Git hook while the clone has not enabled it."""
-    match = GIT_COMMIT.search(command)
-    if not match:
-        return [], [], []
-    directory = directory_of(command, match, cwd)
-    root = in_project(directory)
-    if root is None:
-        return [], [], []
-    notes = [] if git(directory, 'config', 'core.hooksPath') == '.githooks' else [
-        'The Git hook of this repository is off in this clone. Enable it with '
-        '`git config core.hooksPath .githooks`, so that git checks each message before the commit.']
-    result = run(root, CHECKER, '--range', 'HEAD^!', cwd=directory)
-    if result.returncode == 1:
-        return [result.stderr.rstrip() + '\nRewrite the message with git commit --amend '
-                'before the commit is pushed.'], [], notes
-    return [], [result.stderr.rstrip()] if result.returncode else [], notes
+    """Return (violations, failures, notes) for each `git commit` of the
+    command in a worktree of this repository. A note names the Git hook while
+    the clone has not enabled it."""
+    violations, failures, notes = [], [], []
+    for directory in commit_dirs(command, cwd):
+        if not directory.is_dir() or in_project(directory) is None:
+            continue
+        root = in_project(directory)
+        if git(directory, 'config', 'core.hooksPath') != '.githooks' and not notes:
+            notes.append('The Git hook of this repository is off in this clone. Enable it with '
+                         '`git config core.hooksPath .githooks`, so that git checks each message before '
+                         'the commit.')
+        result = run(root, CHECKER, '--range', 'HEAD^!', cwd=directory)
+        if result.returncode == 1:
+            violations.append(result.stderr.rstrip() + '\nRewrite the message with git commit --amend '
+                              'before the commit is pushed.')
+        elif result.returncode:
+            failures.append(result.stderr.rstrip())
+    return violations, failures, notes
 
 
-def patch_edits(patch, cwd):
-    """Return {path: inserted text} for the files that an apply_patch patch
-    adds, updates, or moves to."""
-    edits, current = {}, None
-    for line in patch.split('\n'):
-        match = PATCH_FILE.match(line)
-        if match:
-            kind, name = match.groups()
-            path = (cwd / os.path.expanduser(name)).resolve()
-            if kind == 'Delete File':
-                edits.pop(path, None)
-                current = None
-                continue
-            if kind == 'Move to' and current is not None:
-                edits[path] = edits.pop(current, '')
-            current = path
-            edits.setdefault(current, '')
-        elif current is not None and line.startswith('+'):
-            edits[current] += line[1:] + '\n'
-    return edits
+def prose_notes(path, relative, chunks):
+    """Return the rows that check_prose.py finds in the text that an edit
+    wrote."""
+    rows = [row.format(relative) for row in edit_rows(path, chunks, {}) or []]
+    if len(rows) > MAX_PROSE_ROWS:
+        rows = rows[:MAX_PROSE_ROWS] + [f'{relative}: {len(rows) - MAX_PROSE_ROWS} more']
+    return rows
 
 
-def edited_files(event, cwd):
-    """Return {path: inserted text} for the files that the tool call edited."""
-    tool = (event.get('tool_name') or '').lower()
-    tool_input = event.get('tool_input') or {}
-    if tool == 'apply_patch':
-        return patch_edits(tool_input.get('command') or '', cwd)
-    name = tool_input.get('file_path') or tool_input.get('path')
-    if tool not in ('edit', 'write', 'multiedit') or not isinstance(name, str):
-        return {}
-    name = name[1:] if name.startswith('@') else name
-    edits = tool_input.get('edits') or []
-    inserted = [tool_input.get('content'), tool_input.get('new_string')]
-    inserted += [edit.get('new_string') or edit.get('newText') for edit in edits if isinstance(edit, dict)]
-    path = (cwd / os.path.expanduser(name)).resolve()
-    return {path: '\n'.join(text for text in inserted if isinstance(text, str))}
-
-
-def glyph_notes(root, relative, inserted):
-    """Return the glyphs that scan_glyphs.py finds in the inserted text."""
-    if not inserted.strip():
-        return []
-    with tempfile.TemporaryDirectory() as directory:
-        sample = Path(directory) / ('inserted' + Path(relative).suffix)
-        sample.write_text(inserted, encoding='utf-8')
-        result = run(root, GLYPHS, str(sample), cwd=directory)
-    rows = [row.split('\t', 2) for row in result.stdout.splitlines() if row.count('\t') >= 2]
-    notes = [f'{relative}: inserted {kind}: {context}' for _, kind, context in rows]
-    if len(notes) > MAX_GLYPH_ROWS:
-        notes = notes[:MAX_GLYPH_ROWS] + [f'{relative}: {len(rows) - MAX_GLYPH_ROWS} more']
-    return notes
-
-
-def check_markdown(path, inserted):
+def check_markdown(path, chunks):
     """Return (violations, failures, notes) for an edited Markdown file."""
     if path.suffix.lower() != '.md' or not path.is_file():
         return [], [], []
@@ -204,7 +141,7 @@ def check_markdown(path, inserted):
         violations.append(limits.stderr.rstrip())
     elif limits.returncode:
         failures.append(limits.stderr.rstrip())
-    return violations, failures, glyph_notes(root, relative, inserted)
+    return violations, failures, prose_notes(path, relative, chunks)
 
 
 def main():
@@ -217,18 +154,18 @@ def main():
         return 0
     cwd = Path(event.get('cwd') or os.getcwd())
     command = tool_input.get('command')
-    violations, failures, notes, glyphs = [], [], [], []
+    violations, failures, notes, prose = [], [], [], []
     if (event.get('tool_name') or '').lower() == 'bash' and isinstance(command, str):
         violations, failures, notes = check_commit(command, cwd)
     else:
-        for path, inserted in edited_files(event, cwd).items():
-            found = check_markdown(path, inserted)
+        for path, chunks in edited_files(event, cwd).items():
+            found = check_markdown(path, chunks)
             violations += found[0]
             failures += found[1]
-            glyphs += found[2]
-    if glyphs:
-        notes += ['scan_glyphs.py found these glyphs in the inserted text. They do not block. '
-                  'Keep a glyph in a quotation or an example, and replace it in prose.'] + glyphs
+            prose += found[2]
+    if prose:
+        notes += ['check_prose.py found these rows in the text that the edit wrote. They do not block. '
+                  'Fix a finding in prose, and judge each candidate.'] + prose
 
     advice = '\n'.join(notes)
     if violations:
