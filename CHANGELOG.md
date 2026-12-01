@@ -4,6 +4,8 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ## [Unreleased]
 
+## [2026-12] - 2026-12-01
+
 ### Added
 
 - The new skill `/ai-slop:hooks` turns on the hooks of ai-slop in one project, updates them, or turns them off with `--off`. It never writes into the global configuration of a client.
