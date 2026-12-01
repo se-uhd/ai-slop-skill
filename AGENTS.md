@@ -41,7 +41,7 @@ pushed tag that others can pull:
    forced branch push alone leaves every tag on a commit that the branch no
    longer reaches. Record the repair in the CHANGELOG entry of the release that
    includes it, as the 2026-09_rev15 entry does.
-4. **Keep the 12 version callsites in sync.** The version string is in
+4. **Keep the 13 version callsites in sync.** The version string is in
    `plugins/ai-slop/.claude-plugin/plugin.json` (canonical),
    `.claude-plugin/marketplace.json`, the `metadata.version` frontmatter of
    each `SKILL.md`, and the `**Skill version:**` line in the report template
@@ -114,6 +114,13 @@ pushed tag that others can pull:
   the hook with `/hooks`. Pi runs it through `.pi/extensions/ai-slop-checks.ts`
   when pi starts at the root of the repository and you trust the project. The
   smoke suite tests the script and each entry point.
+- **The hooks of the bundle are per project, never global.**
+  `setup_hooks.py` copies `prose_hook.py` and the modules in its `MODULES`
+  into `.ai-slop/hooks/` of a project and registers them there, and
+  `docs/hooks.md` describes them. A module that the hook imports goes into
+  `MODULES`, and `test_setup_hooks_writes_and_removes_the_configuration`
+  fails without it. The hooks apply only rows that a script decides as
+  findings (`check_prose.py`), and every other row is a note.
 - **Commit messages also follow the general layer.** They are prose, and
   `/ai-slop:review-repo` scans them with every other file. Correcting a pushed
   message means rewriting history, which rule 3 above allows only as a
@@ -161,7 +168,7 @@ pushed tag that others can pull:
   a README section goes into `docs/`. The smoke suite runs the check.
 - **The root `package.json` is the pi package manifest and has no `version`
   field on purpose.** Do not add one. Pi pins a git install to a release tag,
-  so the tag carries the version and the version callsites stay at twelve.
+  so the tag carries the version and the version callsites stay at thirteen.
   The manifest lists `./plugins/ai-slop/skills` under `pi.skills`, so pi picks
   up a new skill directory without a manifest change.
   `test_pi_package_manifest` in the smoke suite enforces this.

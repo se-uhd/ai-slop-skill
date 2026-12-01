@@ -6,8 +6,19 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ### Added
 
+- The new skill `/ai-slop:hooks` turns on the hooks of ai-slop in one project, updates them, or turns them off with `--off`. It never writes into the global configuration of a client.
+- `setup_hooks.py` writes the configuration of the hooks for `/ai-slop:hooks`. It copies the hook and the scans that the hook imports into `.ai-slop/hooks/` and the pi extension to `.pi/extensions/ai-slop-hooks.ts`. It merges its hook groups into `.claude/settings.json` and `.codex/hooks.json` and keeps all other entries. With `--off`, it removes its groups, the pi extension, and `.ai-slop/`.
+- `.ai-slop/hooks.toml` configures the hooks of a project. `[texts]` turns each kind of text on or off, and `[scans]` sets the STE scan, the glossary, and the files to skip. `[[post-tools]]` names the tools that post a text, such as the tool of an MCP server that posts to a chat. `setup_hooks.py` writes the file only when it does not exist.
+- `prose_hook.py` checks the edits, the new commit messages, the posts, the briefs and reports of subagents, and the replies of an agent in Claude Code, Codex, and pi. A finding goes back to the agent with its rule and its line, and the hook refuses a post, a brief, or a report with a finding once. The identical text goes through the second time with a note, because a finding can be wrong, such as a glyph in a quotation. A reply never blocks, and the hook gives its findings to the agent at the next prompt.
 - `check_prose.py` runs the glyph, reference, and repeat scans, and on request the STE sentence scan and the glossary scan, and it sorts each row into a finding or a candidate. A row is a finding only when a script decides the rule, such as an em-dash or an arrow in prose, or a sentence of more than 35 words in STE mode. The hooks give every other row as a note that never blocks. The command line checks files in the same way, for example a brief before an agent sends it.
 - `shell_line.py` parses a shell command without running it. It finds the titles, bodies, and comments that the command posts with `gh`, `glab`, or `git push`, and the directories in which it runs `git commit`. It reads quotes, heredocs, the output of `cat`, `echo`, and `printf`, files that the command writes first, pipes, `cd`, and wrappers such as `env`.
+- `docs/hooks.md` describes the kinds of text that the hooks check in each client, the findings and candidates, the configuration, and how to turn the hooks off. The new section on the hooks in the README tells the user how to turn them off too.
+- The smoke suite tests the hooks with the events of Claude Code, Codex, and pi for each kind of text, and it loads the pi extension with Node.js. It also tests `check_prose.py`, `shell_line.py`, and `setup_hooks.py`, and it checks that the copy of the hook holds every module that the hook imports.
+
+### Changed
+
+- `scan_repo.py` skips the directory `.ai-slop/`, which holds the copy of the hooks, as it skips other vendored directories.
+- The descriptions in `plugin.json` and `marketplace.json`, the README, `AGENTS.md`, `docs/skill-workflows.md`, and `docs/maintainer-notes.md` name hooks mode. With its `SKILL.md`, the version string has thirteen callsites.
 
 ## [2026-11_rev11] - 2026-11-28
 

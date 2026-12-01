@@ -170,3 +170,7 @@ In pi, the default output is `<pi-agent-dir>/ai-slop.md`, with `PI_CODING_AGENT_
 An explicit output path exports the file without changing the global instructions of Codex or pi. Run init in each client to set it up there, or name the target client in the request. The skill does not change the global configuration of any other client.
 
 `/ai-slop:writing` writes a `WRITING.md` into one project, with the layers that the project calls for, for co-authors to read, edit, and commit. `/ai-slop:init` writes one file for every session and replaces it on each run.
+
+## `/ai-slop:hooks`
+
+Hooks mode turns on the hooks that check the prose that agents write in one project, or turns them off with `--off`. `scripts/setup_hooks.py` copies the hook and the scans that it imports into `.ai-slop/hooks/`, writes `.ai-slop/hooks.toml` once, merges the hook groups of ai-slop into `.claude/settings.json` and `.codex/hooks.json`, and copies the pi extension to `.pi/extensions/ai-slop-hooks.ts`. It keeps every other entry of these files and writes nothing into the global configuration of a client. `--clients=<list>` limits the clients to some of `claude`, `codex`, and `pi`. A later run replaces the copy with the scripts of the installed release and keeps the configuration. The skill edits `.ai-slop/hooks.toml` when the user asks for another setting, and it reports the files that the helper wrote and each file that Git ignores. [Hooks](hooks.md) describes the kinds of text, the findings and candidates, and the configuration.

@@ -31,6 +31,6 @@ claude plugin validate plugins/ai-slop
 claude plugin validate .claude-plugin/marketplace.json
 ```
 
-To check the pi manifest, run `pi -e .` from the repository root. Pi lists the nine skills at startup and reports any skill warnings.
+To check the pi manifest, run `pi -e .` from the repository root. Pi lists the ten skills at startup and reports any skill warnings.
 
 If a user reports `Failed to install: This plugin uses a source type your Claude Code version does not support`, do not assume that the problem is the `source` field. Claude Code emits that same message for any unrecognized key in either manifest. Run `claude plugin validate` first. The validator reports the real error.
