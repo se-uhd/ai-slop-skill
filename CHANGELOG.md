@@ -7,6 +7,7 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 ### Added
 
 - `check_prose.py` runs the glyph, reference, and repeat scans, and on request the STE sentence scan and the glossary scan, and it sorts each row into a finding or a candidate. A row is a finding only when a script decides the rule, such as an em-dash or an arrow in prose, or a sentence of more than 35 words in STE mode. The hooks give every other row as a note that never blocks. The command line checks files in the same way, for example a brief before an agent sends it.
+- `shell_line.py` parses a shell command without running it. It finds the titles, bodies, and comments that the command posts with `gh`, `glab`, or `git push`, and the directories in which it runs `git commit`. It reads quotes, heredocs, the output of `cat`, `echo`, and `printf`, files that the command writes first, pipes, `cd`, and wrappers such as `env`.
 
 ## [2026-11_rev11] - 2026-11-28
 

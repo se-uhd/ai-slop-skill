@@ -4454,6 +4454,77 @@ def test_check_prose_rules_name_the_rules_of_the_layers():
         assert names.get(key) == rule, (kind, key, rule, names.get(key))
 
 
+def _posts(line, cwd):
+    sys.path.insert(0, str(SCRIPTS))
+    import shell_line
+    return shell_line.posts(line, cwd)
+
+
+def test_shell_line_reads_the_texts_that_a_command_posts():
+    """The parser finds the title and the body of gh, glab, gh api, and git
+    push options: in quotes, in a heredoc of a command substitution, in a
+    file that the line writes first, on the standard input, after wrappers,
+    and in the string of bash -c. A body that is only an expansion, and a
+    body file that does not exist, are unreadable."""
+    with tempfile.TemporaryDirectory() as d:
+        write(Path(d) / 'body.md', 'From a file.\n')
+        cases = {
+            'gh pr create --title "T" --body "$(cat <<\'EOF\'\nLine one.\nEOF\n)"':
+                [('gh pr create --title', 'T'), ('gh pr create --body', 'Line one.')],
+            "cd sub && gh pr comment 5 -b 'Done' && cd .. && gh issue comment 1 -F body.md":
+                [('gh pr comment --body', 'Done'), ('gh issue comment --body-file', 'From a file.\n')],
+            "cat > /tmp/x.md <<'EOF'\nWritten.\nEOF\ngh pr create -t T --body-file /tmp/x.md":
+                [('gh pr create --title', 'T'), ('gh pr create --body-file', 'Written.\n')],
+            'echo "Piped." | gh issue comment 3 --body-file -':
+                [('gh issue comment --body-file', 'Piped.\n')],
+            'gh pr edit 1 --body-file - <<EOF\nHome is $HOME.\nEOF':
+                [('gh pr edit --body-file', 'Home is .\n')],
+            'PR=$(gh pr create --title T --body "B and $X.")':
+                [('gh pr create --title', 'T'), ('gh pr create --body', 'B and .')],
+            'timeout 60 env A=1 gh pr review 3 --comment -b "Fine."': [('gh pr review --body', 'Fine.')],
+            'gh pr close 3 -c "Closed."': [('gh pr close --comment', 'Closed.')],
+            'bash -c "gh pr comment 1 --body \'Inner.\'"': [('gh pr comment --body', 'Inner.')],
+            'glab mr note 4 -m "Note." && glab mr create -t T -d "Desc."':
+                [('glab mr note --message', 'Note.'), ('glab mr create --title', 'T'),
+                 ('glab mr create --description', 'Desc.')],
+            "gh api repos/o/r/issues/1/comments -f body='Api.'":
+                [('gh api repos/o/r/issues/1/comments body', 'Api.')],
+            'git push -o merge_request.title="Title." origin HEAD':
+                [('git push -o merge_request.title', 'Title.')],
+            'gh api repos/o/r/pulls/1': [],
+            'gh api graphql -f query=\'mutation { x(body: "a") }\'': [],
+            'gh pr merge 1 --body "Merged."': [],
+            'gh pr view 1 && echo "gh pr create --body x"': [],
+        }
+        for line, expected in cases.items():
+            found = _posts(line, d)
+            assert found.texts == expected and not found.unreadable, (line, found.texts, found.unreadable)
+        for line in ('gh pr create --title "$TITLE" --body "$BODY"', 'gh pr create --body-file gone.md',
+                     'gh pr create --title "open'):
+            found = _posts(line, d)
+            assert found.unreadable and not found.texts, (line, found.texts, found.unreadable)
+
+
+def test_shell_line_finds_the_directories_of_commits():
+    """`git commit` counts after `cd`, with `-C`, in a group, in a command
+    substitution, and after wrappers, and not as an argument of another
+    command."""
+    sys.path.insert(0, str(SCRIPTS))
+    import shell_line
+    cwd = Path('/work')
+    cases = {
+        'git commit -m x': [cwd],
+        'cd sub && git commit -m x': [cwd / 'sub'],
+        'git -C /other commit -m x; (cd a; git commit); git commit -q': [Path('/other'), cwd / 'a', cwd],
+        'out=$(git -c user.name=x commit -m y)': [cwd],
+        'nohup git commit -m x': [cwd],
+        'git log --grep commit; echo "git commit"': [],
+        'git commit -m "open': [],
+    }
+    for line, expected in cases.items():
+        assert shell_line.commit_dirs(line, cwd) == expected, (line, shell_line.commit_dirs(line, cwd))
+
+
 # ---------- Markdown limits (scripts/check_markdown_limits.py) ----------
 
 LIMITS_CHECKER = REPO / 'scripts' / 'check_markdown_limits.py'
@@ -4861,6 +4932,8 @@ TESTS = [
     test_check_prose_sorts_rows_into_findings_and_candidates,
     test_check_prose_reads_latex_source_comments_and_the_optional_scans,
     test_check_prose_rules_name_the_rules_of_the_layers,
+    test_shell_line_reads_the_texts_that_a_command_posts,
+    test_shell_line_finds_the_directories_of_commits,
     test_markdown_limits_hold_in_the_repository,
     test_markdown_limits_report_each_violation,
     test_changelog_structure_rejects_each_violation,
