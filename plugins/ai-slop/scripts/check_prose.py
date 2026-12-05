@@ -23,8 +23,9 @@ The scans and their rows:
     a LaTeX verbatim environment, or in `\\verb` is no row, and neither is an
     en-dash between digits, as in a range. Any other en-dash and an ASCII dash
     are candidates for the per-mark judgment of **Em-dashes** (`G.em-dashes`).
-  - scan_reference.py: every row is a candidate for the **Reference** rule of
-    its kind.
+  - scan_reference.py: every row is a candidate for the rule of its kind, a
+    **Reference** rule or, for a no-noun row, **Restate *no* + noun phrase as
+    a negated clause** (`G.no-plus-noun`).
   - scan_repeats.py: every row is a candidate for **Refer back instead of
     repeating** (`G.refer-back`).
   - scan_sentences.py, with `--ste`: a sentence of more than 35 words is a
@@ -65,6 +66,7 @@ RULES = {
     'such-noun': ('A summarizing noun must name something that the text has listed',
                   'G.summarizing-nouns'),
     'stand-in': ('Keep stand-in references clear', 'G.stand-ins'),
+    'no-noun': ('Restate *no* + noun phrase as a negated clause', 'G.no-plus-noun'),
     'repeat': ('Refer back instead of repeating', 'G.refer-back'),
     'long-sentence': ('Keep most sentences short', 'T.short-sentences'),
     'uniform-run': ('Vary sentence length', 'T.vary-length'),

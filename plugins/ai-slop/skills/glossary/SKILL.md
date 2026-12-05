@@ -98,7 +98,7 @@ Identify the concepts that readers need to distinguish, including the object of
 study, populations, units of analysis, methods, measures, and named artifacts
 where relevant. For each concept, collect the terms and abbreviations used for
 it, the passages that establish its meaning, and any relevant scope conditions.
-Ordinary words need no glossary entry unless the document assigns them a
+Ordinary words do not need a glossary entry unless the document assigns them a
 special meaning or their use creates ambiguity.
 
 Compare meanings before grouping names. A sampling frame and a sample, a label

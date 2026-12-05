@@ -88,7 +88,7 @@ When both LaTeX source and PDF are available for the same paper, prefer the LaTe
 
 5. **Cross-cutting metrics.** Compute and record the metrics for the layers in scope (when only the general layer is loaded, skip the scientific metrics: verb-tense compliance and the "significant" audit). Read `references/metrics.md` before you start. It gives the command, the output format, and the test that turns a row into a finding for each scan, and the target of each metric. Run the deterministic scans first, instead of counting by eye, because the per-section reading pass undercounts glyphs, reference candidates, and sentence lengths:
    - Glyph and dash tells, from `scan_glyphs.py` over the paper file(s).
-   - Reference candidates, from `scan_reference.py` over the paper file(s).
+   - Reference and *no* + noun candidates, from `scan_reference.py` over the paper file(s).
    - Repeated sentences, from `scan_repeats.py` over the paper file(s), or over the text of a PDF saved as a `.txt` file.
    - Cross-reference candidates (LaTeX only), from `scan_crossrefs.py` over the LaTeX root.
    - Sentence candidates (STE mode only), from `scan_sentences.py` over the paper file(s), or over the text of a PDF saved as a `.txt` file.

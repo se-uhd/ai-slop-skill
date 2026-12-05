@@ -2808,6 +2808,33 @@ def test_scan_reference_lists_bare_quantifiers():
         assert 'bare-quantifier=6' in err, f"quantifier: summary wrong: {err!r}"
 
 
+def test_scan_reference_lists_no_before_a_noun_phrase():
+    # "no" + noun after have, need, require, a light verb, "there" and a form
+    # of be, or "with" is a no-noun row at the column of "no". A word that is
+    # not a noun after "no", the forms that G.no-plus-noun keeps, and a
+    # sentence-initial "No" are not listed. A listed "no such" is not a
+    # such-noun row as well, and check_prose.py gives each row as a candidate.
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / 'doc.md'
+        write(p, 'The fix has no effect on the results. The repository needs no change.\n'
+                 "There is no way to verify it. There will be no release. There's no reason to wait.\n"
+                 'It compresses the index with no loss. Markdown has no such mechanism.\n'
+                 'No key appears twice. It is no longer slow. There is no evidence that it helps.\n'
+                 'We found no significant difference. The test had no one to ask. It is no different.\n'
+                 'In the form with no is the claim. It has no or few tests.\n'
+                 '```\ncode has no effect here\n```\n')
+        rc, out, err = run('scan_reference.py', str(p))
+        assert rc == 0, f"no-noun: rc={rc} err={err!r}"
+        rows = [l for l in out.split('\n') if '\tno-noun\t' in l]
+        where = [tuple(int(x) for x in r.split('\t')[0].split(':')[-2:]) for r in rows]
+        assert where == [(1, 13), (1, 60), (2, 10), (2, 45), (2, 65), (3, 30), (3, 52)], f"no-noun: {rows!r}"
+        assert 'such-noun=0' in err and 'no-noun=7' in err, f"no-noun: summary wrong: {err!r}"
+    sys.path.insert(0, str(SCRIPTS))
+    import check_prose
+    rows = check_prose.check_text('The tool needs no change.\n')
+    assert [(r.key, r.finding) for r in rows] == [('G.no-plus-noun', False)], [r.format('t') for r in rows]
+
+
 # ---------- scan_sentences.py ----------
 
 SENTENCE_LENGTH_FIXTURE = (
@@ -5188,6 +5215,7 @@ TESTS = [
     test_scan_reference_partial_read_exits_0,
     test_scan_reference_lists_stand_ins,
     test_scan_reference_lists_bare_quantifiers,
+    test_scan_reference_lists_no_before_a_noun_phrase,
     test_scan_sentences_counts_long_sentences_and_uniform_runs,
     test_scan_sentences_lists_passives_and_nominalizations,
     test_scan_sentences_skips_non_prose,

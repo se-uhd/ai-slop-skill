@@ -8,8 +8,8 @@ This file records the *why* behind the rules in the rule layers
 calls for, plus the trope catalog, which `fetch_tropes.py` fetches from
 tropes.fyi.
 `ai-slop:revise` and `ai-slop:ground` reference only
-the layers (revise applies a finished report, so it needs no trope source, and
-ground reads the grounding convention of the LaTeX layer). `ai-slop:glossary` reads
+the layers (revise applies a finished report, so it does not need the trope
+catalog, and ground reads the grounding convention of the LaTeX layer). `ai-slop:glossary` reads
 the general terminology rules and the project glossary without the trope
 catalog. None of them read this file. Keeping the
 justification here lets the layers carry only the operative directive, example,

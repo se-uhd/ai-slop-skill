@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """scan_reference.py <file> [<file> ...]
 
-Recall aid for the **Reference** rules in the general layer. The per-section review
-pass is an LLM reading prose, and it misses unanchored references the same way
-it undercounts Unicode glyphs. A sentence-initial "This shows that ..." reads
-fluently, so the reviewer does not stop on it. This scan lists every candidate
-so the reviewer applies the test of its rule to each one. It prints one
-tab-separated line per candidate to stdout:
+Recall aid for the **Reference** rules and for **Restate *no* + noun phrase as
+a negated clause** in the general layer. The per-section review pass is an LLM
+reading prose, and it misses unanchored references the same way it undercounts
+Unicode glyphs. A sentence-initial "This shows that ..." reads fluently, so the
+reviewer does not stop on it, and the same holds for "has no effect on". This
+scan lists every candidate so the reviewer applies the test of its rule to each
+one. It prints one tab-separated line per candidate to stdout:
 
     <file>:<line>:<col>\\t<kind>\\t<context>
 
-`<col>` is the 1-based character column of the pronoun or of "such", so two
-candidates on one line are two rows. `<context>` is the whole line, whitespace
-collapsed and capped at 120 characters.
+`<col>` is the 1-based character column of the pronoun, of "such", of the
+stand-in, or of "no", so two candidates on one line are two rows. `<context>`
+is the whole line, whitespace collapsed and capped at 120 characters.
 
 Kinds:
 
@@ -51,6 +52,21 @@ Kinds:
                         that / which / with). "one" is not scanned, because
                         the numeral and the generic "one" would outnumber the
                         real stand-ins.
+  - no-noun:            "no" + noun phrase after a verb that takes it as its
+                        object (a form of have, need, require, make, give,
+                        take, provide, offer, or show), after "there" and a
+                        form of be ("there is", "there will be"), or after
+                        "with": "has no effect on", "there is no way to",
+                        "with no loss of precision". Whether the noun phrase
+                        was built from the predicate is the reviewer's
+                        judgment under `G.no-plus-noun`. "no" before a word in
+                        NOT_NOUNS ("no longer", "no one", "no different") is
+                        not listed, and neither are "no evidence" and "no
+                        significant", which the rule keeps. A sentence-initial
+                        "No" quantifies over a set ("No key appears twice")
+                        and is not listed. A "no such" that this kind lists is
+                        not listed as such-noun as well, since the fix of the
+                        rule names the category that "such" points back to.
 
 This scan is a CANDIDATE finder, not a verdict, exactly like scan_glyphs.py. The
 caller applies the test and exceptions in the rule before reporting. Skipped up
@@ -63,7 +79,7 @@ connectives, not references, and are skipped too.
 
 A one-line summary is always printed to stderr:
 
-    scanned 1 file(s); 6 reference candidate(s) [bare-demonstrative=3 bare-quantifier=1 such-noun=1 stand-in=1]
+    scanned 1 file(s); 7 reference candidate(s) [bare-demonstrative=3 bare-quantifier=1 such-noun=1 stand-in=1 no-noun=1]
 
 Exits 0 when at least one input file was read, whether or not candidates were
 found. Exits 2 on a usage error: no arguments, or none of the given paths could
@@ -83,6 +99,10 @@ Known limitations:
   - First-mention definite articles (the third Reference rule) are not scanned.
     Telling a first mention from an anaphoric "the" needs discourse tracking, and
     "the + noun + to/that" alone is too noisy to list.
+  - A no-noun candidate is found within one line, so "has" at the end of a
+    hard-wrapped line and "no" at the start of the next is not listed. "no"
+    before the absent thing itself ("has no tests") is listed, and the reviewer
+    keeps it under the exception of the rule.
 """
 import re
 import sys
@@ -91,7 +111,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from scan_io import FenceTracker, report_unreadable  # noqa: E402
 
-KINDS = ('bare-demonstrative', 'bare-quantifier', 'such-noun', 'stand-in')
+KINDS = ('bare-demonstrative', 'bare-quantifier', 'such-noun', 'stand-in', 'no-noun')
 
 # Quantifiers that work as a pronoun at the start of a sentence. The singular
 # ones take the verb test of This, the plural ones that of These, and None
@@ -182,6 +202,26 @@ SUCH_RE = re.compile(r'\b(?P<such>[Ss]uch)\s+(?:an?\s+)?(?!as\b|that\b)[A-Za-z][
 STAND_IN_RE = re.compile(
     r'\b(?P<standin>[Oo]nes|[Tt]he former|[Tt]he latter|[Rr]espectively|(?:[Dd]o|[Dd]oes|[Dd]id|[Dd]oing|[Dd]one) so'
     r'|[Tt]hose (?:of|that|which|with))\b'
+)
+
+# The words before "no" of a no-noun candidate. NO_NOUN_RE adds "there" and a
+# form of be, with up to two words between them.
+NO_VERBS = (
+    'has have had having needs need needed requires require required makes make made '
+    'gives give gave given takes take took taken provides provide provided offers offer '
+    'offered shows show showed shown with'
+).split()
+# Words after "no" that do not start a noun phrase, including those after a
+# mention of the word ("the form with no is shorter"), and the forms that
+# G.no-plus-noun keeps ("there is no evidence that", "no significant difference").
+NOT_NOUNS = frozenset("""
+longer more less matter sooner later one different better worse fewer
+is are was were be and or but nor than as to in on at by for of if
+evidence significant
+""".split())
+NO_NOUN_RE = re.compile(
+    r"(?i:\b(?:" + '|'.join(NO_VERBS) + r"|there(?:['\u2019]s|\s+(?:\w+\s+){0,2}?(?:is|are|was|were|be|been)))\s+)"
+    r"(?P<no>no)\s+(?P<word>[A-Za-z][\w-]*)"
 )
 
 LATEX_SKIP_ENVS = ('verbatim', 'lstlisting', 'minted', 'comment')
@@ -277,8 +317,15 @@ def scan_file(path, stats):
                 continue
             kind = 'bare-quantifier' if pron in QUANTIFIERS else 'bare-demonstrative'
             rows.append((m.start('pron'), kind))
+        listed_such = set()
+        for m in NO_NOUN_RE.finditer(prose):
+            if m.group('word').lower() in NOT_NOUNS:
+                continue
+            rows.append((m.start('no'), 'no-noun'))
+            listed_such.add(m.start('word'))
         for m in SUCH_RE.finditer(prose):
-            rows.append((m.start('such'), 'such-noun'))
+            if m.start('such') not in listed_such:
+                rows.append((m.start('such'), 'such-noun'))
         for m in STAND_IN_RE.finditer(prose):
             rows.append((m.start('standin'), 'stand-in'))
         if not rows:

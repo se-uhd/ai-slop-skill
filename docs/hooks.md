@@ -40,7 +40,7 @@ An edit counts for a prose file, such as Markdown, plain text, or LaTeX, and for
 | Scan | Finding | Candidate |
 |---|---|---|
 | `scan_glyphs.py` | An em-dash (`G.em-dash-glyphs`), an arrow, a curly quote, an ellipsis, or a non-breaking space ("Unicode decoration" of the trope catalog) in prose | The same glyph in a quotation, a block quote, or a `% GROUNDING` comment, an en-dash outside a range, and an ASCII dash (`G.em-dashes`) |
-| `scan_reference.py` | None | Every row, under the **Reference** rule of its kind |
+| `scan_reference.py` | None | Every row, under the **Reference** rule of its kind, or under `G.no-plus-noun` for *no* + noun after a verb such as *has* or *needs*, after *there is*, or after *with* |
 | `scan_repeats.py` | None | Every row (`G.refer-back`) |
 | `scan_sentences.py`, with `ste` | A sentence of more than 35 words (`T.short-sentences`) | The other rows of the STE layer |
 | `scan_glossary.py`, with a glossary | None | Each use of a word that the glossary avoids (`G.one-term`) |

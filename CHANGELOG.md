@@ -4,8 +4,20 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ## [Unreleased]
 
+### Added
+
+- `scan_reference.py` lists a new kind of candidate, `no-noun`. A row is *no* and a noun after a form of *have*, *need*, *require*, *make*, *give*, *take*, *provide*, *offer*, or *show*, after *there* and a form of *be*, or after *with*, as in "has no effect on" and "there is no way to". The scan does not list *no* before a word that is not a noun, such as "no longer", before the forms that `G.no-plus-noun` keeps, or at the start of a sentence.
+
+### Changed
+
+- `check_prose.py` gives each `no-noun` row as a candidate for `G.no-plus-noun`, so the hooks show the row as a note that does not block. `docs/hooks.md` names the rule.
+- `scan_reference.py` does not list "no such" as a `such-noun` row when it lists the same words as a `no-noun` row. The fix of `G.no-plus-noun` names the category that *such* refers to, so one row is sufficient.
+- `/ai-slop:review`, `/ai-slop:review-diff`, and `/ai-slop:review-repo` test each `no-noun` row against `G.no-plus-noun`. `references/metrics.md` of the review skill gives the test.
+
 ### Fixed
 
+- The example of `G.no-prose-listicle` gave "The service offers no API with scoped access." as the rewrite, which is a form that `G.no-plus-noun` rewrites. The example is now "The service does not offer an API with scoped access."
+- The new scan found *no* before a noun phrase in the prose of the bundle. `AGENTS.md`, `rules-rationale.md`, the docstring of `prose_hook.py`, the description of `/ai-slop:ground`, and `/ai-slop:glossary` now negate the verb, as in "does not need a sweep".
 - The rationale for `G.no-plus-noun` gave "has no effect on" against "does not affect" as an example of the length pressure, but the form with *no* is the longer form. The rationale now cites corpus studies, which find that *be* and *have* take *no*-negation more often than lexical verbs do, and it explains the light-verb forms with this result. The length pressure explains only the forms in which *no* is shorter, such as "systems that have no public code". The skills do not load the rationale, so the rules and the skills do not change.
 
 ## [2026-12] - 2026-12-01

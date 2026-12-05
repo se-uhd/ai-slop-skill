@@ -22,8 +22,9 @@ judgment is a note that never blocks. The kinds of text and their events:
   - commit: before a shell command that runs `git commit` (PreToolUse), the
     hook records HEAD of each directory of a commit. Afterward (PostToolUse
     and PostToolUseFailure), it checks the message of each new commit of the
-    repository of the project in the same way as an edit. A command that
-    makes no commit, or makes one in another repository, gets no check.
+    repository of the project in the same way as an edit. The hook does
+    not check a command that commits nothing or commits in another
+    repository.
   - post: before a shell command that posts a title, a body, or a comment
     with `gh`, `glab`, or `git push` (shell_line.py), and before a call of a
     tool that `[[post-tools]]` names, such as the tool of an MCP server that

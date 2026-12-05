@@ -69,7 +69,7 @@ The skill scans the repository rooted at the current working directory by defaul
 
 6. **Cross-cutting metrics, repo-wide.** Compute the following metrics over the extracted text and report raw counts with locations, since per-page densities do not apply to a repository:
    - Dashes, from `python3 "<skill-dir>/../../scripts/scan_glyphs.py"` run over the Markdown, plain-text, and LaTeX files that the scan listed. Take the counts from the scan, and treat the rows as `../review/references/metrics.md` describes.
-   - Reference candidates, from `python3 "<skill-dir>/../../scripts/scan_reference.py"` run over the same Markdown, plain-text, and LaTeX files, with the rows tested per the **Reference** rules as `../review/references/metrics.md` describes.
+   - Reference candidates, from `python3 "<skill-dir>/../../scripts/scan_reference.py"` run over the same Markdown, plain-text, and LaTeX files, with the rows tested per the **Reference** rules and `G.no-plus-noun` as `../review/references/metrics.md` describes.
    - American-vs-British spelling, a frequent source of drift in code comments.
    - Restricted-word occurrences.
    - The "significant" audit and verb tense, when the scientific layer is in scope.

@@ -142,7 +142,7 @@ pushed tag that others can pull:
   the prose of the repository itself for the pattern in the same rev: the
   Markdown files, the skill files, and the Python docstrings and
   comments. The opt-in STE layer is an exception. Only the changelog follows
-  it, so an STE rule change needs no sweep. Between sweeps,
+  it, so a change to an STE rule does not need a sweep. Between sweeps,
   `test_first_party_prose_avoids_the_plain_words_seeds` runs `scan_repo.py` over
   the repository and fails when "lives in", "shape", or "cut" before a release,
   tag, branch, or reference appears outside a quoted example, and
