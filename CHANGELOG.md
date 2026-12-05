@@ -4,6 +4,8 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ## [Unreleased]
 
+## [2026-12_rev1] - 2026-12-05
+
 ### Added
 
 - `scan_reference.py` lists a new kind of candidate, `no-noun`. A row is *no* and a noun after a form of *have*, *need*, *require*, *make*, *give*, *take*, *provide*, *offer*, or *show*, after *there* and a form of *be*, or after *with*, as in "has no effect on" and "there is no way to". The scan does not list *no* before a word that is not a noun, such as "no longer", before the forms that `G.no-plus-noun` keeps, or at the start of a sentence.
