@@ -4,6 +4,10 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ## [Unreleased]
 
+### Fixed
+
+- The rationale for `G.no-plus-noun` gave "has no effect on" against "does not affect" as an example of the length pressure, but the form with *no* is the longer form. The rationale now cites corpus studies, which find that *be* and *have* take *no*-negation more often than lexical verbs do, and it explains the light-verb forms with this result. The length pressure explains only the forms in which *no* is shorter, such as "systems that have no public code". The skills do not load the rationale, so the rules and the skills do not change.
+
 ## [2026-12] - 2026-12-01
 
 ### Added

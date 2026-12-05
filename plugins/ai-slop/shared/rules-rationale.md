@@ -247,12 +247,24 @@ benefit, and a generator tuned for fluency and concision strips redundancy.
   through the object, so *no* lands on the noun phrase and the predicate that the
   author meant ("is not publicly available") is compressed into an adjective in
   front of the noun. The entries for *whose* and the stand-in word above describe
-  the same mechanism. The negative determiner is also shorter than the negated
-  verb ("has no effect on" against "does not affect"), so the length pressure of
-  post-training described under `G.keep-that` points the same way, and "there is
-  no", "has no", "with no", and "no such" are frames that the model can continue
-  with any noun. For the reader, "no public code" does not say whether the code
-  exists, and "there is no way to" does not say who cannot. The tropes.fyi
+  the same mechanism. The choice between the two forms of negation also depends
+  on the verb. Corpus studies of the alternation find that *no*-negation ("I have
+  no money") is favored after *be* and *have*, and *not*-negation ("I don't have
+  any money") after lexical verbs (Tottie, *Negation in English Speech and
+  Writing*, 1991; see the summary in Childs, "Integrating syntactic theory and
+  variationist analysis", *Glossa*, 2017). A model that states a claim with
+  *have* and a nominalization ("has an effect on") instead of a lexical verb
+  ("affects") writes "has no effect on" where the plain form is "does not
+  affect". Much of the excess of *no* is a consequence of the light verb. The
+  length pressure of post-training described under `G.keep-that` explains the
+  forms in which *no* is shorter than the clause, such as "systems that have no
+  public code" against "systems for which the code is not publicly available".
+  It does not explain the light-verb forms or *there is no*, since "has no effect
+  on" is longer than "does not affect" and "there is no way to verify the quote"
+  is longer than "the quote cannot be verified". "There is no", "has no", "with
+  no", and "no such" are also frames that the model can continue with any noun.
+  For the reader, "no public code" does not say whether the code exists, and
+  "there is no way to" does not say who cannot. The tropes.fyi
   catalog lists "a planning tool with no fixed unit" among its quotable
   one-liners, where the compression lets a claim read as a definition. Usage
   guides accept *no* + noun, and "there is no evidence that" is the standard form
