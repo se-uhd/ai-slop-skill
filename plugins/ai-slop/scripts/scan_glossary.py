@@ -73,7 +73,7 @@ Definitions:
     The lines are candidates. An opposite concept can have a negative
     definition (ISO 704:2009, 6.5.4), and two definitions can name each other
     without a circle when each also states its own delimiting characteristics.
-    The caller applies the substitution test to each definition and judges
+    The caller must apply the substitution test to each definition and judge
     each candidate. A summary with the count of each kind goes to stderr.
 
 Input:
@@ -131,7 +131,7 @@ Matching:
 
     Matching ignores the part of speech. "event store" also matches the verb
     in "a DELETE event stores its id", and "log in" matches the noun and the
-    preposition in "replays the log in order". The caller drops such a
+    preposition in "replays the log in order". The caller must drop such a
     candidate as it drops a use in another sense.
 
     A use of a glossary term that contains an avoided word, such as "login
@@ -151,8 +151,8 @@ Exit codes:
 
 This scan is a candidate finder, not a verdict. A word that the glossary avoids
 in one sense can be correct in another, and quotations, identifiers, and
-records that keep the terms of their date stay as written. The caller reads
-each candidate in context and applies the scope column of its row.
+records that keep the terms of their date must stay as written. The caller
+must read each candidate in context and apply the scope column of its row.
 """
 import bisect
 import fnmatch

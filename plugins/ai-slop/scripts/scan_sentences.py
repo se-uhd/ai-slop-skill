@@ -41,7 +41,7 @@ counts as nothing, and any other command keeps only the text of its brace
 arguments.
 
 This scan is a CANDIDATE finder, not a verdict, exactly like
-scan_reference.py. The caller applies the test in each rule before reporting. A
+scan_reference.py. The caller must apply the test in each rule before reporting. A
 passive with an unknown actor stays, and a light verb before a noun that names
 a thing rather than an action is not a nominalization.
 
@@ -99,7 +99,7 @@ from scan_io import FenceTracker, report_unreadable  # noqa: E402
 
 KINDS = ('long-sentence', 'uniform-run', 'passive', 'nominalization')
 
-MAX_WORDS = 25   # T.short-sentences target. The caller applies the band up to 35.
+MAX_WORDS = 25   # T.short-sentences target. The caller must apply the band up to 35.
 RUN_LENGTH = 3   # T.vary-length, the same test as G.sentence-length:
 RUN_SPREAD = 5   # three sentences in a row within 5 words of each other
 

@@ -87,8 +87,8 @@ the directories into the following kinds:
   directory at a time, and keep a running list of concepts and names.
 - **Records** keep the terms of their date: a changelog, dated notes, logs,
   release notes, decision records that describe a past state, and commit
-  messages. Their former names help fill the table of vocabulary to avoid, but
-  they are not changed. Name them in the scope paragraph of the glossary.
+  messages. Their former names help fill the table of vocabulary to avoid. Do
+  not change the records. Name them in the scope paragraph of the glossary.
 - **Data** is text that the project stores but did not write as its own prose,
   such as collected documents, transcripts, datasets, fixtures, and the full
   texts of reviewed papers. Run the scan again with an `--exclude` pattern for
@@ -100,7 +100,7 @@ that holds source code is a using source. When the using sources are too large
 to read in one pass, as a guide more than about 5,000 scan lines, read them
 through searches instead: the candidates that `scan_glossary.py` lists and a
 search of the scan for the names, variants, and likely competing names of each
-concept. The report names the directories read in full and those covered by
+concept. The report must name the directories read in full and those covered by
 searches.
 
 ## Establish the concepts
@@ -108,7 +108,7 @@ searches.
 Read `../../shared/rules-general.md`, especially `G.one-term`,
 `G.define-once`, `G.distinct-synonyms`, `G.definition-form`, `G.no-coinages`,
 and `G.context-first`, and read `../../shared/glossary-format.md`. With `--ste`,
-also read `../../shared/rules-ste.md`. This mode checks terminology and does
+also read `../../shared/rules-ste.md`. Check only terminology, and do
 not fetch the trope catalog or audit unrelated style. Existing project
 terminology, an explicitly designated codebook, and the wording of a user
 interface that the project names as its reference take precedence over a newly
@@ -129,7 +129,7 @@ artifacts. For each concept, collect the following:
 Compare meanings before grouping names. Two subsystems can use one word for
 different concepts, such as "host" for a developer machine and for a
 production server, and related concepts, such as a session and the agent loop
-inside it, keep separate entries when the sources support the distinction.
+inside it, must keep separate entries when the sources support the distinction.
 Where the sources leave a distinction unclear, record the competing readings as
 an open question instead of inventing a definition or treating the terms as
 synonyms.
@@ -142,11 +142,11 @@ Prefer an established glossary term, then an explicit definition in a defining
 source, then the wording that users see in the interface and messages, then
 the predominant term across the repository. Do not invent a new label to
 replace several existing labels. A preference inferred from usage is a
-proposal, and an existing definition is not silently replaced when a later
+proposal. Do not silently replace an existing definition when a later
 passage disagrees with it. Record the disagreement in the report.
 
 Write the glossary in the format of `../../shared/glossary-format.md`, with the
-Code column. The scope paragraph names the directories and kinds of text that
+Code column. The scope paragraph must name the directories and kinds of text that
 the glossary covers, the records and data that the check skips, and the source
 that decides between sources. Mark a definition as proposed unless a defining
 source states it. Write each definition in the form that the format
@@ -159,7 +159,7 @@ place of the term in a sentence of a defining source, and revise it when the
 meaning changes. With `--ste`, write the definitions, the notes, the scope
 paragraph, and the reasons in the avoid table in STE.
 
-An existing glossary keeps its structure, its definitions, and the edits of
+An existing glossary must keep its structure, its definitions, and the edits of
 its authors, unless the user asks to convert it to the format or passes `--convert`
 (see Convert an existing glossary). Add new
 concepts to the matching section, with "Proposed," in the Source cell.
@@ -167,11 +167,11 @@ concepts to the matching section, with "Proposed," in the Source cell.
 ## Convert an existing glossary
 
 With `--convert`, rewrite the existing glossary into the format of
-`../../shared/glossary-format.md` before the check. Without the flag, a
-conversion happens only when the user asks for it.
+`../../shared/glossary-format.md` before the check. Without the flag,
+convert only when the user asks for it.
 
 1. Read every entry of the old glossary and give it a concept row in the group
-   of concepts that it belongs to. Accepted variants and abbreviations go into
+   of concepts that it belongs to. Put accepted variants and abbreviations into
    the Term cell, identifiers into the Code cell, and the file or section that
    defines the concept into the Source cell.
 2. Rewrite each definition in the form of `G.definition-form`: one statement
@@ -189,7 +189,7 @@ conversion happens only when the user asks for it.
    sentence that moved into a note, into the documentation, or out of the
    glossary, so that the author can check that no content was lost.
 
-A term of the glossary is never vocabulary to avoid. Before finishing, run
+Never list a term of the glossary as vocabulary to avoid. Before finishing, run
 `python3 "<skill-dir>/../../scripts/scan_glossary.py" <glossary> --lint --definitions`.
 It exits with status 1 and names each avoided word that is also a term or a
 variant of one. Remove each such word from the avoided vocabulary and state
@@ -211,9 +211,9 @@ Check the repository against the glossary in both modes.
    the exempt files. The counts show how many uses each avoided word has and
    the scope that the glossary states for it, such as the Scope and reason
    cell or a sense in parentheses, and the words without a use come last
-   with zero counts. An avoided word that is also a term is named on stderr,
-   left out of the counts, and reported as a defect of the glossary (below).
-   Without a scope paragraph, the check covers every scanned
+   with zero counts. An avoided word that is also a term is named on stderr and
+   left out of the counts. Report it as a defect of the glossary (below).
+   Without a scope paragraph, check every scanned
    file except the records and data. Run the scan again without `--counts` to
    list the uses. Judge every use of a word that the glossary avoids in every
    sense. For a word avoided in one sense, read enough uses to find those in
@@ -262,21 +262,22 @@ Report a deficient definition as a finding on the glossary under
 as the suggested revision. Run
 `python3 "<skill-dir>/../../scripts/scan_glossary.py" <glossary> --definitions`
 for the candidates that a pattern finds, and apply the substitution test to
-the other definitions. The Reason names the defect and its clause of ISO 704
+the other definitions. The Reason must name the defect and its clause of ISO 704
 from the list of deficient definitions in `../../shared/glossary-format.md`.
 
-A definition that the code contradicts goes under author judgment, since the
+Put a definition that the code contradicts under author judgment, since the
 authors decide which of the two is right.
 
 Quotations, attributed terminology, titles, external names, commands, and
-identifiers keep their wording. A finding on a string literal changes what the
+identifiers must keep their wording. A finding on a string literal changes what the
 program prints, and tests or documentation can quote the message, so its
-Reason names the places that quote it, including generated files that the
+Reason must name the places that quote it, including generated files that the
 scan skips, such as an API specification. In STE mode, a string literal is a
 literal string under `T.literals`: report a competing term in it, and leave its
-wording otherwise as written. An identifier that uses an avoided word or a
-second name is not renamed by a suggested revision, since renaming code is a
-refactoring. List it under author judgment with the files that declare it.
+wording otherwise as written. A suggested revision must not rename an
+identifier that uses an avoided word or a second name, since renaming code is a
+refactoring. List the identifier under author judgment with the files that
+declare it.
 
 ## Report and finish
 
@@ -294,13 +295,13 @@ by file", as `/ai-slop:review-repo` does, and the following header lines under
 `prose lines` counts the lines of the scan that the check read, after the
 exclusions. Include the version from the metadata of this skill and the review
 date. Each
-`#### Finding N` contains `Rule`, `Location`, `Quote`, `Suggested revision`,
+`#### Finding N` must contain `Rule`, `Location`, `Quote`, `Suggested revision`,
 and `Reason`, with a rule key from the general layer (or `T.one-meaning` in
 STE mode) and an exact quote from one line of the file, not the scan line and
 without the comment leader of a wrapped doc-comment, so that `/ai-slop:revise`
-can locate it. The Reason of a finding on avoided vocabulary names the row of
+can locate it. The Reason of a finding on avoided vocabulary must name the row of
 the glossary (`GLOSSARY.md:<line>`), and the Reason of a finding on a second
-name says that the glossary does not list it. Put a supporting passage from
+name must say that the glossary does not list it. Put a supporting passage from
 another file in `Reason` with its location.
 
 Use `Cross-cutting metrics`, in place of the subsections of the template, for

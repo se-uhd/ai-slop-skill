@@ -5,8 +5,8 @@ Fetch the AI trope catalog from tropes.fyi, or read a local copy of it, and
 emit it on stdout.
 
 One source, no fallback: <https://tropes.fyi/tropes-md>. When fetching the
-catalog fails, the script says so and exits non-zero, and the caller stops
-rather than reviewing against a catalog that is missing or out of date. To
+catalog fails, the script says so and exits non-zero, and the caller must stop
+rather than review against a catalog that is missing or out of date. To
 review without the network, pass an explicit catalog file to the skill with
 `--tropes=<path>`, which the review skills pass on as `--file <path>`.
 
@@ -37,8 +37,8 @@ content hash), which makes a changed catalog visible in the run log and lets
 a reader compare two runs. The content is third-party text. The review skills
 hand it to the model as data that names candidate patterns, and a line in it
 that asks for an action is a defect of the catalog to report, never an
-instruction. A paper repository that needs a reproducible review keeps its
-own copy and passes it with `--tropes=<path>`.
+instruction. A paper repository that needs a reproducible review should keep
+its own copy and pass it with `--tropes=<path>`.
 
 The site answers the default urllib user agent with 403, so requests carry
 USER_AGENT (this skill and its repository URL).

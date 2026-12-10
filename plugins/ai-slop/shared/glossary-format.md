@@ -10,14 +10,14 @@ the terminology report (`ai-slop-report.md`), which a later check writes again.
 ## Principles
 
 1. State each fact once. A variant, an identifier, or a decision belongs to the
-   entry of its concept. A distinction between two concepts goes in a note of
-   the entry of the term that readers confuse with the other, and other entries
-   use the defined term without explaining it again.
+   entry of its concept. Put a distinction between two concepts in a note of
+   the entry of the term that readers confuse with the other, and use the
+   defined term in other entries without explaining it again.
 2. Define each concept by its kind and by what sets it apart. A definition
-   names the superordinate concept, that is, the broader kind of thing, and the
-   delimiting characteristics that distinguish the concept from the other
-   concepts of that kind (ISO 704:2022, 3.3). It gives the minimum that keeps
-   readers from confusing the concept with related concepts, not a full
+   must name the superordinate concept, that is, the broader kind of thing, and
+   the delimiting characteristics that distinguish the concept from the other
+   concepts of that kind (ISO 704:2022, 3.3). It should give the minimum that
+   keeps readers from confusing the concept with related concepts, not a full
    account of it (ISO 704:2009, 6.2). Notes add what readers also need.
    Behavior, procedures, defaults, file layouts, counts, and history belong in
    the documentation that the Source cell names.
@@ -30,8 +30,8 @@ the terminology report (`ai-slop-report.md`), which a later check writes again.
 
 ## Structure
 
-A glossary has a scope paragraph, one section for each group of concepts, a
-table of vocabulary to avoid, and a list of open questions:
+A glossary must have a scope paragraph, one section for each group of
+concepts, a table of vocabulary to avoid, and a list of open questions:
 
 ```markdown
 # Glossary
@@ -57,14 +57,14 @@ table of vocabulary to avoid, and a list of open questions:
 - <Question>
 ```
 
-The format has no separate tables for accepted variants, abbreviations,
-identifiers, decisions, or the status of a definition, and no column of
-locations where a word is used. Each of these belongs in a cell of a concept
-row or in the report.
+Do not add separate tables for accepted variants, abbreviations, identifiers,
+decisions, or the status of a definition, or a column of locations where a
+word is used. Each of these belongs in a cell of a concept row or in the
+report.
 
 ### Scope paragraph
 
-One paragraph under the title, without a heading, states the following:
+One paragraph under the title, without a heading, must state the following:
 
 - The documents, directories, and kinds of text that the glossary covers, such
   as the documentation, the code comments, and the messages that users see.
@@ -79,8 +79,9 @@ One paragraph under the title, without a heading, states the following:
 
 ### Groups of concepts
 
-Each group of concepts is a `##` section named with a noun phrase in sentence
-case, such as "Builds and releases", "Populations", or "Coding and checks".
+Each group of concepts must be a `##` section named with a noun phrase in
+sentence case, such as "Builds and releases", "Populations", or "Coding and
+checks".
 Order the sections, and the rows within a section, so that a term is defined
 before an entry uses it and a superordinate concept comes before the concepts
 of its kind (ISO 704:2009, 6.3.5). When the rows of a section stand in one relation,
@@ -91,41 +92,41 @@ two subsystems or holds more than about 15 rows.
 
 ### Concept table
 
-The columns are Term, Definition, Code, and Source. Leave out the Code column
-when no code names the concepts, as in the glossary of a paper.
+The columns must be Term, Definition, Code, and Source. Leave out the Code
+column when no code names the concepts, as in the glossary of a paper.
 
 - **Term.** The preferred term as it appears in running text, lowercase unless
-  it is a proper noun. Accepted variants follow in parentheses, such as an
-  abbreviation or a short form for later mentions: `Global South (GS)`,
-  `release tag (the tag)`. A note states a condition on a variant. An
-  abbreviation and its full form both designate the concept, so the full form
-  is a variant in the Term cell and never the definition (ISO 704:2009, 6.1).
-  Two terms that differ only in one qualifier, such as a read lock and a write
-  lock, can share a row.
+  it is a proper noun. List accepted variants, such as an abbreviation or a
+  short form for later mentions, in parentheses after the term:
+  `Global South (GS)`, `release tag (the tag)`. State a condition on a variant
+  in a note. An abbreviation and its full form both designate the concept, so
+  the full form must be a variant in the Term cell and never the definition
+  (ISO 704:2009, 6.1). Two terms that differ only in one qualifier, such as a
+  read lock and a write lock, can share a row.
 - **Definition.** The definition, followed by notes where readers need them.
-  The definition is one statement that does not form a complete sentence. It
-  begins with the superordinate concept, without an article, and continues
-  with the delimiting characteristics, as in "archive that the server
-  installs" for *bundle* (ISO 704:2009, 6.3.2). A term for an action begins
-  with a verb, and a term for a property with a phrase such as "having" or
-  "of". The definition can replace the term in a sentence of the sources
-  without a loss or change of meaning, which is the substitution test (ISO
-  704:2009, 6.3.4). Its superordinate concept is a term defined in an earlier
-  row or a word that a general dictionary defines (ISO 704:2009, 6.3.5). Each
-  note begins with "Note:" and gives supplementary information (ISO 704:2009,
-  6.4), such as the distinction from a concept that readers confuse with this
-  one, a condition on a variant, or an optional part. The definition and each
-  note end with a period and use the other terms of the glossary as they are
-  defined.
+  Write the definition as one statement that does not form a complete
+  sentence. Begin it with the superordinate concept, without an article, and
+  continue with the delimiting characteristics, as in "archive that the server
+  installs" for *bundle* (ISO 704:2009, 6.3.2). Begin the definition of a term
+  for an action with a verb, and the definition of a term for a property with
+  a phrase such as "having" or "of". The definition must be able to replace the
+  term in a sentence of the sources without a loss or change of meaning, which
+  is the substitution test (ISO 704:2009, 6.3.4). Its superordinate concept
+  must be a term defined in an earlier row or a word that a general dictionary
+  defines (ISO 704:2009, 6.3.5). Begin each note with "Note:" and give
+  supplementary information (ISO 704:2009, 6.4), such as the distinction from
+  a concept that readers confuse with this one, a condition on a variant, or
+  an optional part. End the definition and each note with a period, and use
+  the other terms of the glossary as they are defined.
 - **Code.** The main identifiers that name the concept, each in a code span,
   such as a type, a module, a file, a configuration key, a command, or a route.
-  An identifier that keeps an avoided word carries the reason in parentheses,
-  as in `` `items` (the name in the API response) ``.
+  An identifier that keeps an avoided word must carry the reason in
+  parentheses, as in `` `items` (the name in the API response) ``.
 - **Source.** The location that supports the definition (`path:line`, a section
   of the document, a PDF page, or a link to an external source with its
   section) and a verbatim passage of at most about twelve words in double
-  quotes. A definition inferred from use starts with "Proposed," and gives the
-  location of a typical use. Authors confirm a definition by deleting
+  quotes. A definition inferred from use must start with "Proposed," and give
+  the location of a typical use. Authors confirm a definition by deleting
   "Proposed,".
 
 ### Deficient definitions
@@ -141,7 +142,7 @@ and the substitution test finds others:
   defined concept, as *nonconformity* is of *conformity* (ISO 704:2009, 6.5.4).
 - It defines a second concept on the way, repeats a characteristic of the
   superordinate concept, or lists the kinds of the concept (ISO 704:2009,
-  6.3.5). A second concept gets a row of its own.
+  6.3.5). Give a second concept a row of its own.
 - It tells how the concept operates or how to use it instead of what it is,
   which makes it an explanation (ISO 704:2009, 6.4.5). That account belongs in
   the documentation that the Source cell names.
@@ -153,10 +154,10 @@ and the substitution test finds others:
 ### Value tables
 
 A concept with a closed set of values, such as states, codes, roles, or
-levels, gets a table with the columns Value and Meaning directly below the
-concept table. A sentence that names the concept introduces the table, and the
-values that the code or the data uses literally are in code spans. The concept
-row does not list the values again.
+levels, must get a table with the columns Value and Meaning directly below the
+concept table. A sentence that names the concept must introduce the table, and
+the values that the code or the data uses literally must be in code spans. The
+concept row must not list the values again.
 
 ### Vocabulary to avoid
 
@@ -165,48 +166,47 @@ One table for the whole glossary, sorted alphabetically by its first column:
 - **Avoid.** The avoided words and phrases, separated by commas, as plain text
   without quotes, emphasis, or qualifiers, so that `scan_glossary.py` and a
   test of the project can match them. A plural that does not end in "s" or
-  "es" is listed separately.
+  "es" must be listed separately.
 - **Use instead.** The term from the concept tables, or a plain phrase when the
   avoided word does not name a concept of the glossary.
 - **Scope and reason.** The sense in which the word is avoided, the part of the
   project where the restriction applies when it does not apply everywhere, and
   the reason in one sentence. A word avoided in one sense remains correct in
-  its other senses, and the cell names the sense. A word avoided only in one
-  spelling of capitals says so, as in "With a capital C", and the scan then
-  matches that spelling only. Exemptions that the scope paragraph states are
-  not repeated.
+  its other senses, and the cell must name the sense. For a word avoided only
+  in one spelling of capitals, the cell must say so, as in "With a capital C",
+  and the scan then matches that spelling only. Do not repeat the exemptions
+  that the scope paragraph states.
 
-The table never lists a term of the concept tables or a variant of one, not
-even in one sense. When readers use a term for a neighboring concept, as
+The table must never list a term of the concept tables or a variant of one,
+not even in one sense. When readers use a term for a neighboring concept, as
 "rating" for the score of a rating, a note of the term that readers confuse
-states the distinction (principle 1). `scan_glossary.py --lint` names each
+must state the distinction (principle 1). `scan_glossary.py --lint` names each
 avoided word that is also a term.
 
 ### Open questions
 
 A bulleted list of the distinctions and choices that the sources leave open.
-Each item names the terms, gives the competing readings with their locations,
-and says what would settle the question. A settled question leaves the list,
-and the decision goes into the rows that it changes. Leave out the section
-when no question is open.
+Each item must name the terms, give the competing readings with their
+locations, and say what would settle the question. Remove a settled question
+from the list, and put the decision into the rows that it changes. Leave out
+the section when no question is open.
 
 ## Existing glossaries
 
 Keep the structure of an existing glossary unless the user asks to convert it.
 An avoided word that is also a term is a defect in any structure, and every
-update removes the word from the avoided vocabulary and states the
+update must remove the word from the avoided vocabulary and state the
 distinction in a note of the term. A deficient definition is also a defect in
-any structure. A check reports it, and an update rewrites the definitions that
-it adds or changes in the form of the Definition column.
+any structure. A check must report it, and an update must rewrite the
+definitions that it adds or changes in the form of the Definition column.
 
-A conversion keeps the content of every definition, variant, restriction, and
-decision. It rewrites each definition in the form of the Definition column and
-moves the other sentences of the old definition into notes or into the
-documentation that the Source cell names. It moves accepted variants into the
-Term cells, identifier lists into the Code cells, decisions into the
-definitions or the rows of the avoid table that they settle, and a status
-column into the "Proposed," marker. It drops columns that list where a word is
-used.
+In a conversion, keep the content of every definition, variant, restriction,
+and decision. Rewrite each definition in the form of the Definition column, and
+move the other sentences of the old definition into notes or into the
+documentation that the Source cell names. Move accepted variants into the Term
+cells, identifier lists into the Code cells, decisions into the definitions or
+the rows of the avoid table that they settle, and a status column into the
+"Proposed," marker. Drop the columns that list where a word is used.
 
 ## Sources
 

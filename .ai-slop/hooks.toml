@@ -33,7 +33,7 @@ exclude = [
     # and tropes on purpose.
     "plugins/ai-slop/scripts/tests/run_smoke.py",
     # The upstream-owned files that AGENTS.md lists. The pymarkdown-skill
-    # repository syncs them, so a fix goes there.
+    # repository syncs them, so a fix must go there.
     "plugins/ai-slop/scripts/_vendor/*",
     "plugins/ai-slop/scripts/bundled_licenses/*",
     "plugins/ai-slop/scripts/lint_markdown.py",

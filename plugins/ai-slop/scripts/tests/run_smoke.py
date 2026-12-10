@@ -2808,6 +2808,27 @@ def test_scan_reference_lists_bare_quantifiers():
         assert 'bare-quantifier=6' in err, f"quantifier: summary wrong: {err!r}"
 
 
+def test_scan_reference_lists_clause_final_quantifiers():
+    # each, both, either, or neither at the end of a clause is a bare-quantifier
+    # row at the column of the quantifier. Either and neither after a word that
+    # is not a preposition are adverbs, a quantifier after a conjunction is not
+    # listed, and a quantifier before its noun is anchored.
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / 'doc.md'
+        write(p, 'Identify three defects in the listings and write a comment for each. We checked both.\n'
+                 'Explain each, then stop. Run the scan, the review, or both. It does not pass either.\n'
+                 'Pick one of either. Write a comment for each defect. Both files pass.\n')
+        rc, out, err = run('scan_reference.py', str(p))
+        assert rc == 0, f"clause-final quantifier: rc={rc} err={err!r}"
+        rows = [l.split('\t')[0] for l in out.split('\n') if '\tbare-quantifier\t' in l]
+        cols = [tuple(int(x) for x in r.split(':')[-2:]) for r in rows]
+        assert cols == [(1, 64), (1, 81), (2, 9), (3, 13)], f"clause-final quantifier: rows wrong: {rows!r}"
+        assert 'bare-quantifier=4' in err, f"clause-final quantifier: summary wrong: {err!r}"
+        rc, out, err = run('check_prose.py', str(p))
+        assert out.count('candidate: Attach the noun to a quantifier used as a pronoun (G.bare-quantifiers)') == 4, \
+            f"clause-final quantifier: check_prose rows wrong: {out!r}"
+
+
 def test_scan_reference_lists_no_before_a_noun_phrase():
     # "no" + noun after have, need, require, a light verb, "there" and a form
     # of be, or "with" is a no-noun row at the column of "no". A word that is
@@ -5215,6 +5236,7 @@ TESTS = [
     test_scan_reference_partial_read_exits_0,
     test_scan_reference_lists_stand_ins,
     test_scan_reference_lists_bare_quantifiers,
+    test_scan_reference_lists_clause_final_quantifiers,
     test_scan_reference_lists_no_before_a_noun_phrase,
     test_scan_sentences_counts_long_sentences_and_uniform_runs,
     test_scan_sentences_lists_passives_and_nominalizations,

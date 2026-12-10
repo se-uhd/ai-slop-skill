@@ -84,7 +84,7 @@ Read `../../shared/rules-general.md`, especially `G.one-term`, `G.define-once`,
 `G.distinct-synonyms`, `G.definition-form`, `G.no-coinages`, and
 `G.context-first`, and read
 `../../shared/glossary-format.md`. With `--ste`, also read
-`../../shared/rules-ste.md`. This mode checks terminology and does not fetch
+`../../shared/rules-ste.md`. Check only terminology, and do not fetch
 the trope catalog or audit unrelated style, citations, or statistics. Existing project terminology and an explicitly
 designated codebook take precedence over a newly proposed preference.
 
@@ -113,12 +113,12 @@ a definition or treating the terms as confirmed synonyms.
 Prefer an established glossary term, then an explicit definition in the document,
 then the author's predominant term for the same concept. Do not invent a new
 label to replace several existing labels. A preference inferred from usage is a
-proposal, and an existing definition is not silently replaced when a later
+proposal. Do not silently replace an existing definition when a later
 passage disagrees with it. Record the disagreement in the report.
 
 Write the glossary in the format of `../../shared/glossary-format.md`. Leave
 out the Code column unless the document names concepts with identifiers, as
-the documentation of a library does. Each concept row gives a concise
+the documentation of a library does. Each concept row must give a concise
 definition and a source location with a short verbatim supporting passage.
 Mark a definition as proposed ("Proposed," at the start of the Source cell)
 unless the source explicitly supplies it, and state any uncertainty that
@@ -132,7 +132,7 @@ of the term in a sentence of the document, and revise it when the meaning
 changes. With `--ste`, write the definitions, the notes, the scope paragraph,
 and the reasons in the avoid table in STE.
 
-An existing glossary keeps its structure, its definitions, and the edits of its
+An existing glossary must keep its structure, its definitions, and the edits of its
 authors, unless the user asks to convert it to the format or passes `--convert`
 (see Convert an existing glossary). Add inferred entries
 to the matching section with "Proposed," in the Source cell, and leave
@@ -144,11 +144,11 @@ each written in full in the format of the glossary.
 ## Convert an existing glossary
 
 With `--convert`, rewrite the existing glossary into the format of
-`../../shared/glossary-format.md` before the check. Without the flag, a
-conversion happens only when the user asks for it.
+`../../shared/glossary-format.md` before the check. Without the flag,
+convert only when the user asks for it.
 
 1. Read every entry of the old glossary and give it a concept row in the group
-   of concepts that it belongs to. Accepted variants and abbreviations go into
+   of concepts that it belongs to. Put accepted variants and abbreviations into
    the Term cell, identifiers into the Code cell, and the file or section that
    defines the concept into the Source cell.
 2. Rewrite each definition in the form of `G.definition-form`: one statement
@@ -166,7 +166,7 @@ conversion happens only when the user asks for it.
    sentence that moved into a note, into the documentation, or out of the
    glossary, so that the author can check that no content was lost.
 
-A term of the glossary is never vocabulary to avoid. After writing the
+Never list a term of the glossary as vocabulary to avoid. After writing the
 glossary, run `python3 "<skill-dir>/../../scripts/scan_glossary.py" <glossary> --lint --definitions`.
 It exits with status 1 and names each avoided word that is also a term or a
 variant of one. Remove each such word from the avoided vocabulary and state
@@ -218,8 +218,8 @@ Check the scope and exceptions of the rows of the avoid table before flagging a
 match. Preserve quotations, attributed terminology, titles, literal identifiers,
 commands, and external names, and check the surrounding author's prose instead.
 When a glossary choice is only proposed, identify it as a proposed convention
-in the report. An uncertain equivalence or conflicting authoritative definition
-belongs under author judgment and receives no automatic replacement.
+in the report. Put an uncertain equivalence or a conflicting authoritative definition
+under author judgment, and do not give it an automatic replacement.
 
 Report a defect of the glossary itself as a finding on the glossary under
 `G.distinct-synonyms`, with a suggested revision of its line: an avoided word
@@ -232,7 +232,7 @@ Report a deficient definition as a finding on the glossary under
 as the suggested revision. Run
 `python3 "<skill-dir>/../../scripts/scan_glossary.py" <glossary> --definitions`
 for the candidates that a pattern finds, and apply the substitution test to
-the other definitions. The Reason names the defect and its clause of ISO 704
+the other definitions. The Reason must name the defect and its clause of ISO 704
 from the list of deficient definitions in `../../shared/glossary-format.md`.
 
 ## Report and finish
@@ -242,7 +242,7 @@ the review workflow. Write `ai-slop-report.md` in that format. Include the
 `**Paper:**` path, the version from the metadata of this skill, the review date, and a
 `**Glossary:**` path and status (created, updated, or checked). Use `Findings by section` for a single document
 or `Findings by file` for source spread across files. Each `#### Finding N`
-contains `Rule`, `Location`, `Quote`, `Suggested revision`, and `Reason`, with a
+must contain `Rule`, `Location`, `Quote`, `Suggested revision`, and `Reason`, with a
 rule key from the general layer (or `T.one-meaning` in STE mode) and an exact
 source quote that revise mode can locate. Put a supporting passage elsewhere in the document in `Reason` with its
 location, and make replacements preserve the surrounding argument.

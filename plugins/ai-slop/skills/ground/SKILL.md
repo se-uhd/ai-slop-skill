@@ -13,7 +13,7 @@ This skill fills the grounding comments that review mode flags as missing. `/ai-
 
 **Audience and tone.** The default user is an author who has citations to ground before submission. The result is an audit trail in the source: a quote that co-authors and reviewers can check against each citation. Frame the summary as work completed and work still needing the author's attention, not as a verdict.
 
-**The anti-fabrication rule.** A quote is written into the paper *only* when the source text was actually retrieved (fetched from the web or read from a local file). If it was not retrieved, the comment is `TODO verify -- <reason>`, never an approximation, paraphrase, or remembered quote. This rule applies the principle of the skill, to verify rather than assert. The grounding comment certifies that the cited source says what the paper claims, so a fabricated quote is worse than an honest TODO. Hold every grounding agent to this rule, and do not rely on the agents alone. Step 6 re-reads each named source and checks that the quote occurs in it before anything is written.
+**The anti-fabrication rule.** Write a quote into the paper *only* when the source text was actually retrieved (fetched from the web or read from a local file). If it was not retrieved, write `TODO verify -- <reason>`, never an approximation, paraphrase, or remembered quote. This rule applies the principle of the skill, to verify rather than assert. The grounding comment certifies that the cited source says what the paper claims, so a fabricated quote is worse than an honest TODO. Hold every grounding agent to this rule, and do not rely on the agents alone. Step 6 re-reads each named source and checks that the quote occurs in it before anything is written.
 
 ## Client and paths
 
@@ -52,7 +52,7 @@ The skill operates on the LaTeX paper in the current working directory. No argum
 
 3. **Pick the keys to ground.** From `by_key`, take the keys with at least one site where `groundable` is true and `grounded` is false. `grounded` is true only for a quote-backed comment, so sites carrying a quote-less `TODO verify` stub are selected and filled. Keys already grounded everywhere are skipped. Keys that appear only in style-only helpers (`\citeauthor` / `\citeyear`, `groundable: false`) are context, not insertion targets. If a key has no entry in `meta`, note it. The `.bib` lacks that key, so the agent has only the claim text to work from, and the result is likely a `not-found` TODO.
 
-4. **Ground each unique source, one agent per key, chunked.** Author an inline grounding Workflow (see the reusable pattern below). Each agent receives the bundle for one key (its `meta` and its list of `claims`) and is told to:
+4. **Ground each unique source, one agent per key, chunked.** Author an inline grounding Workflow (see the reusable pattern below). Give each agent the bundle for one key (its `meta` and its list of `claims`) and tell it to:
    - Identify the source from the metadata (DOI first, then title + author + year, using the `url` / `eprint` if present, or a user-supplied local file).
    - Retrieve the source text (fetch the page or PDF, or read the local file for a paywalled or book source).
    - Find a short verbatim quote from the source that supports the claim(s). Return it only if the source was actually retrieved and the quote is copied from it, together with the URL or local path that it read as `source`, so step 6 can check the quote against it.
@@ -62,7 +62,7 @@ The skill operates on the LaTeX paper in the current working directory. No argum
 
 5. **Assemble the quotes file.** Collect the agents' results into `grounding-quotes.json`, mapping each key to either `{"quote": "<verbatim text>", "source": "<url or path>"}` or `{"todo": "<reason>"}`. Write nothing for a key if its agent failed entirely. Leaving it absent keeps it for a future run.
 
-6. **Check the quotes against their sources.** Run `python3 "<skill-dir>/../../scripts/check_quotes.py" grounding-quotes.json --apply [--sources-dir <dir>]`. For each quote it re-reads the named source (a local text file, or an HTML or plain-text URL) and confirms that the quote occurs in it after whitespace and punctuation normalization. A quote that does not occur is downgraded in place to `{"todo": "unverified", "source": "<the same source>"}`, and each verdict is printed as `<key>\t<verdict>\t<detail>`. A PDF, a binary, or an unreachable source comes back `unverifiable` or `unreachable`. Open that source yourself with the client's PDF reader or web tools, confirm the quote, and downgrade it by hand the same way when you cannot. Nothing goes into the paper that neither the script nor you have seen in the source.
+6. **Check the quotes against their sources.** Run `python3 "<skill-dir>/../../scripts/check_quotes.py" grounding-quotes.json --apply [--sources-dir <dir>]`. For each quote it re-reads the named source (a local text file, or an HTML or plain-text URL) and confirms that the quote occurs in it after whitespace and punctuation normalization. A quote that does not occur is downgraded in place to `{"todo": "unverified", "source": "<the same source>"}`, and each verdict is printed as `<key>\t<verdict>\t<detail>`. A PDF, a binary, or an unreachable source comes back `unverifiable` or `unreachable`. Open that source yourself with the client's PDF reader or web tools, confirm the quote, and downgrade it by hand the same way when you cannot. Do not put anything into the paper that neither the script nor you have seen in the source.
 
 7. **Insert the comments.** Run `python3 "<skill-dir>/../../scripts/insert_grounding.py" grounding-cites.json grounding-quotes.json`. It writes `% GROUNDING: <key> -- "<quote>"` (or the `TODO verify -- <reason>` form) after each groundable, ungrounded citation line, matching the indentation of that line. An existing quote-less `TODO verify` stub for the key is replaced in place. A site with a quote-backed comment for the key is left alone (idempotent), and each line is re-checked against the file before editing, so any site that moved is skipped. Use `--dry-run` first if the user wants to preview the edits.
 
@@ -120,7 +120,7 @@ for (let i = 0; i < SOURCES.length; i += 8) {        // slices of ~8 -> rate-lim
 return results
 ```
 
-Map each result to `grounding-quotes.json`: `status: 'quote'` becomes `{quote, source}`, and `status: 'todo'` becomes `{todo: reason}`. If the Workflow tool is unavailable in the client, fan the same per-source prompts out with individual sub-agents, or process them sequentially. The schema and the anti-fabrication rule are unchanged.
+Map each result to `grounding-quotes.json`: `status: 'quote'` becomes `{quote, source}`, and `status: 'todo'` becomes `{todo: reason}`. If the Workflow tool is unavailable in the client, fan the same per-source prompts out with individual sub-agents, or process them sequentially. Keep the schema and the anti-fabrication rule.
 
 ## Bundled files
 
@@ -128,13 +128,13 @@ Map each result to `grounding-quotes.json`: `status: 'quote'` becomes `{quote, s
 - `../../scripts/check_quotes.py`: checks each returned quote against the source that it names and downgrades each quote that it cannot find.
 - `../../scripts/insert_grounding.py`: writes the `% GROUNDING:` comments back idempotently from the quotes JSON.
 - `../../scripts/find_latex_root.py`, `../../scripts/detect_scope.py`: locate the root and restrict the skill to LaTeX.
-- `../../shared/rules-latex.md`: defines the `% GROUNDING:` convention that this skill fills. It is referenced as a fallback when the user asks why grounding matters.
+- `../../shared/rules-latex.md`: defines the `% GROUNDING:` convention that this skill fills. Read it as a fallback when the user asks why grounding matters.
 
 ## Constraints
 
-- **Never fabricate a quote.** A quote is written only when the source was retrieved and the text was copied from it, and step 6 checks each quote against its source before insertion. Otherwise the comment is `TODO verify -- <reason>`. This rule has no exceptions.
+- **Never fabricate a quote.** Write a quote only when the source was retrieved and the text was copied from it, and otherwise write `TODO verify -- <reason>`. Step 6 checks each quote against its source before insertion. This rule has no exceptions.
 - **Report `source-does-not-support` as a finding.** It marks a likely miscitation, not a missing quote. Report these prominently with the key and claim.
 - **LaTeX only.** Stop on a non-LaTeX target. Only LaTeX has the inline source comment that this audit trail relies on.
-- **Edit only the grounding comments.** Do not change prose, citations, figures, or BibTeX. The only edits to the paper are the inserted `% GROUNDING:` lines. The skill also adds its two generated JSON files to the top-level `.gitignore`.
+- **Edit only the grounding comments.** Do not change prose, citations, figures, or BibTeX. The only edits to the paper must be the inserted `% GROUNDING:` lines. The skill also adds its two generated JSON files to the top-level `.gitignore`.
 - **Stay within rate limits.** Chunk the agent fan-out (~8 per slice). The run is resumable over still-ungrounded sites.
 - **Do not commit.** Leave the edits and the generated JSON (gitignored) in the working tree. The user owns the commit.

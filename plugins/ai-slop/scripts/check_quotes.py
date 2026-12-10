@@ -29,7 +29,7 @@ Verdicts:
     unverifiable   the quote or source cannot be checked as text: an empty
                    quote, a missing `source` field, a PDF or other binary, a
                    URL that served a non-text content type, or a response over
-                   the 5 MB cap. The caller checks these by hand.
+                   the 5 MB cap. The caller must check these by hand.
     unreachable    the source could not be fetched or opened
 
 A local `source` is resolved as given, then under --sources-dir when that is

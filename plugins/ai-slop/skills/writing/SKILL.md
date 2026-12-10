@@ -91,5 +91,5 @@ The skill operates on the current working directory. No arguments are required.
 - **Do not silently overwrite WRITING.md.** Always confirm before replacing an existing file. The user may have edited it. The helper refuses to replace it without `--force`.
 - **Idempotent AGENTS.md updates.** If AGENTS.md already references `WRITING.md`, do not append a duplicate section. Re-running this skill must be safe.
 - **Let the helper write WRITING.md.** It copies the rules and the catalog verbatim. A hand-written copy can drop or alter rules.
-- **Do not modify the paper itself.** This mode writes only `WRITING.md`, `AGENTS.md`, the Claude compatibility import in `CLAUDE.md`, and the reference in an existing `AGENTS.override.md` in the target directory.
+- **Do not modify the paper itself.** Write only `WRITING.md`, `AGENTS.md`, the Claude compatibility import in `CLAUDE.md`, and the reference in an existing `AGENTS.override.md` in the target directory.
 - **No commits.** Leave the new files in the working tree. The user inspects the result with `git diff` and commits when satisfied.

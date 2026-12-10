@@ -1,6 +1,6 @@
 # Report template
 
-The report schema is stable so that revise mode can parse it. Each finding has `Rule`, `Location`, `Quote`, and `Suggested revision`. Revise mode locates the `Quote` in the paper and replaces it with `Suggested revision`.
+The report must keep this schema so that revise mode can parse it. Each finding must have `Rule`, `Location`, `Quote`, and `Suggested revision`. Revise mode locates the `Quote` in the paper and replaces it with `Suggested revision`.
 
 ````markdown
 # AI Slop Review

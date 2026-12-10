@@ -40,7 +40,15 @@ Kinds:
                         lists stay closed, as after These ("Both files"). A
                         quantifier followed by its noun ("Neither file is") or
                         by "of" ("None of the reports") is anchored and is not
-                        listed.
+                        listed. The kind also lists each, both, either, or
+                        neither after another word at the end of a clause, that
+                        is, before a comma, a period, a semicolon, a colon, a
+                        question mark, an exclamation mark, or a closing
+                        parenthesis ("write a comment for each."). Either and
+                        neither are adverbs after a word that is not a
+                        preposition ("It does not pass either.") and are not
+                        listed then, and a quantifier after and, or, but, or
+                        nor ("the scan, the review, or both.") is not listed.
   - such-noun:          "such" + noun anywhere in running prose ("such tools",
                         "such an approach"). Whether the text has instantiated
                         the category is the reviewer's judgment. The scan only
@@ -69,7 +77,7 @@ Kinds:
                         rule names the category that "such" points back to.
 
 This scan is a CANDIDATE finder, not a verdict, exactly like scan_glyphs.py. The
-caller applies the test and exceptions in the rule before reporting. Skipped up
+caller must apply the test and exceptions in the rule before reporting. Skipped up
 front, because they are never findings: LaTeX comment lines and trailing `%`
 comments in `.tex` files, fenced code blocks (nesting honored), LaTeX verbatim / lstlisting /
 minted / comment environments, and the common dummy-it frames ("It is possible
@@ -99,6 +107,10 @@ Known limitations:
   - First-mention definite articles (the third Reference rule) are not scanned.
     Telling a first mention from an anaphoric "the" needs discourse tracking, and
     "the + noun + to/that" alone is too noisy to list.
+  - A quantifier at the end of a clause is found only before a punctuation
+    mark, so one at the end of a hard-wrapped line without a mark is not
+    listed. "each" after a measure ("three lines each") is listed, and the
+    reviewer clears it.
   - A no-noun candidate is found within one line, so "has" at the end of a
     hard-wrapped line and "no" at the start of the next is not listed. "no"
     before the absent thing itself ("has no tests") is listed, and the reviewer
@@ -198,6 +210,17 @@ PRONOUN_RE = re.compile(
     + r'(?P<adv>(?:,?\s*(?:' + ADVERB_RE + r'),?)*)'
     + r'\s+(?P<verb>[A-Za-z]+)\b'
 )
+# each, both, either, or neither used as a pronoun at the end of a clause
+# ("write a comment for each."). Either and neither count only after a
+# preposition, because elsewhere they are adverbs ("It does not pass either.").
+CLAUSE_END_QUANTIFIER_RE = re.compile(
+    r'\b(?P<before>[A-Za-z]+)\s+(?P<q>each|both|either|neither)(?=["\'`*_\]]*[.,;:!?)])'
+)
+PREPOSITIONS = frozenset("""
+about across after against among at before between by during for from in into
+like of on onto over per through to toward towards under with within without
+""".split())
+CONJUNCTIONS = frozenset({'and', 'or', 'but', 'nor'})
 SUCH_RE = re.compile(r'\b(?P<such>[Ss]uch)\s+(?:an?\s+)?(?!as\b|that\b)[A-Za-z][\w-]*')
 STAND_IN_RE = re.compile(
     r'\b(?P<standin>[Oo]nes|[Tt]he former|[Tt]he latter|[Rr]espectively|(?:[Dd]o|[Dd]oes|[Dd]id|[Dd]oing|[Dd]one) so'
@@ -317,6 +340,13 @@ def scan_file(path, stats):
                 continue
             kind = 'bare-quantifier' if pron in QUANTIFIERS else 'bare-demonstrative'
             rows.append((m.start('pron'), kind))
+        for m in CLAUSE_END_QUANTIFIER_RE.finditer(prose):
+            before, q = m.group('before').lower(), m.group('q')
+            if before in CONJUNCTIONS:
+                continue
+            if q in ('either', 'neither') and before not in PREPOSITIONS:
+                continue
+            rows.append((m.start('q'), 'bare-quantifier'))
         listed_such = set()
         for m in NO_NOUN_RE.finditer(prose):
             if m.group('word').lower() in NOT_NOUNS:

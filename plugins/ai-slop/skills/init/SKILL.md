@@ -74,5 +74,5 @@ Do not invoke when the user wants the rules of one project as an editable file (
 
 - **Do not edit the file by hand.** The next run replaces it. Its header tells the user to keep their own additions in a separate file, such as another Markdown file under `~/.claude/rules/`.
 - **Ask before replacing a file that this mode did not write.** It may hold the user's own rules.
-- **Preserve existing instructions.** Claude setup and explicit exports write only the output file. Automatic Codex or pi setup also appends its reference to the effective global instruction file without replacing existing content. Do not change Codex or pi configuration or instruction-size limits.
-- **No commits.** A file written into a repository stays in the working tree for the user to inspect and commit.
+- **Preserve existing instructions.** In Claude setup and explicit exports, write only the output file. In automatic Codex or pi setup, also append the reference to the effective global instruction file, and do not replace existing content. Do not change Codex or pi configuration or instruction-size limits.
+- **No commits.** Leave a file written into a repository in the working tree for the user to inspect and commit.

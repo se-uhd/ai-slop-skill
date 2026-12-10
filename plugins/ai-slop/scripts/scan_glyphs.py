@@ -22,7 +22,7 @@ the authoritative lists):
                  `.tex` is a tell. Replace with the ASCII form for the format (`:`, a
                  comma, a period, or `---` in LaTeX).
   - en-dash:     U+2013 (–). A tell as a `term – gloss` separator, but legitimate
-                 in a numeric or page range (`pp. 12–18`). The caller judges.
+                 in a numeric or page range (`pp. 12–18`). The caller must judge.
   - arrow:       U+2192 → and the rest of the family (← ↔ ⇒ ⇐ ⇔). "Claude loves
                  the -> arrow". Real writers type `->`.
   - curly-quote: U+2018/2019/201C/201D and the low-9 variants (‚ „). A text editor
@@ -43,7 +43,7 @@ the authoritative lists):
 
 This scan is a CANDIDATE finder, not a verdict, exactly like find_citation_issues.py.
 It flags every occurrence of the listed glyphs and of the ASCII dash sequences
-above. A lone ASCII hyphen or minus sign is never matched. The caller applies
+above. A lone ASCII hyphen or minus sign is never matched. The caller must apply
 the documented exceptions before reporting: an en-dash inside a range and any
 glyph inside quoted source material or a code string/identifier. The glyph in a
 *code comment* is still a tell and is meant to be reported (the comment is

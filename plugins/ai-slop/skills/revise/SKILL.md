@@ -33,20 +33,20 @@ Do not invoke when the user wants a fresh review (use `/ai-slop:review` instead)
 Both inputs default to the current working directory. No arguments are required.
 
 - **Report.** Defaults to `ai-slop-report.md` in the working directory. If that file does not exist, ask the user to point to the report (or to run `/ai-slop:review` first). The report must match the schema produced by `/ai-slop:review` (i.e., Findings by section or, for a repo-mode report, Findings by file, then Cross-cutting metrics and Items requiring author judgment).
-- **Document.** The `**Paper:**` header of the report names the file that the review read. Use that path when it exists. Otherwise auto-detect a LaTeX root by running `python3 "<skill-dir>/../../scripts/find_latex_root.py"`. Exit 0 means that the printed path is the paper. Exit 2 means that multiple candidates were printed, so ask the user. Exit 1 with no path in the report means there is nothing to edit, so stop. A Markdown or plain-text document is edited the same way as LaTeX, minus the LaTeX-only steps (following `\input`, the syntax check in step 3, and the grounding stubs in step 4). PDF input is not supported, since revise mode edits source text.
+- **Document.** The `**Paper:**` header of the report names the file that the review read. Use that path when it exists. Otherwise auto-detect a LaTeX root by running `python3 "<skill-dir>/../../scripts/find_latex_root.py"`. Exit 0 means that the printed path is the paper. Exit 2 means that multiple candidates were printed, so ask the user. Exit 1 with no path in the report means there is nothing to edit, so stop. Edit a Markdown or plain-text document the same way as LaTeX, minus the LaTeX-only steps (following `\input`, the syntax check in step 3, and the grounding stubs in step 4). PDF input is not supported, since revise mode edits source text.
 
 **Optional path overrides.** Paths can still be passed as arguments. The first argument is the report path, and the second is the document path. For a repo-mode report, the second argument selects one file, and only the findings under its `### <relpath>` heading are applied.
 
 ## Workflow
 
-1. **Read the report.** Parse the finding blocks under `Findings by section` (or, in a repo-mode report, under `Findings by file`, taking only the blocks under the `### <relpath>` heading that matches the document being edited). Each block has `Rule`, `Location`, `Quote`, and `Suggested revision`. Skip blocks under "Items requiring author judgment". Those blocks need human input. Blocks under a `### commit <sha>` heading name no file and are listed as skipped.
+1. **Read the report.** Parse the finding blocks under `Findings by section` (or, in a repo-mode report, under `Findings by file`, taking only the blocks under the `### <relpath>` heading that matches the document being edited). Each block has `Rule`, `Location`, `Quote`, and `Suggested revision`. Skip blocks under "Items requiring author judgment". Those blocks need human input. Blocks under a `### commit <sha>` heading name no file, so list them as skipped.
 
 2. **Read the document.** For LaTeX, open the source root and follow `\input{}` / `\include{}` to gather the full text, and note which file contains each section if the paper is multi-file. For Markdown or plain text, open the file named in the report header or on the command line.
 
 3. **Apply each finding.** For each finding, in document order:
    - Locate the `Quote` text in the paper. Use the `Location` hint (`file:line`) to disambiguate if the same text appears multiple times.
    - Before replacing, check the surrounding paragraph and its connection to adjacent paragraphs for a loss of purpose, distinctions, logical relations, emphasis, scope, evidential strength, or continuity. Skip a suggestion that causes such a loss unless the user explicitly approved that specific change.
-   - If the quote is found exactly and that check passes, replace it with `Suggested revision` using the client's edit or patch tool. One edit or patch hunk per finding (do not bundle multiple findings into one edit, which makes diffs harder to review). Check the passage again after replacement, especially after splitting sentences or removing transitions. If the revision causes a loss that the user did not explicitly approve, restore the original and log the finding as skipped.
+   - If the quote is found exactly and that check passes, replace it with `Suggested revision` using the client's edit or patch tool. Use one edit or patch hunk per finding (do not bundle multiple findings into one edit, which makes diffs harder to review). Check the passage again after replacement, especially after splitting sentences or removing transitions. If the revision causes a loss that the user did not explicitly approve, restore the original and log the finding as skipped.
    - If the quote is not found (the paper may have been edited since review), log it as a skipped finding with the reason. Do not attempt fuzzy matching that could change the wrong text.
    - If the quote appears in multiple locations and the `Location` hint does not uniquely identify one, prefer the location closest to the hint and log the ambiguity in the summary.
    - For a LaTeX document, if the suggestion would break LaTeX (e.g., mismatched braces, undefined macros, broken `\cite{}` keys), log it as skipped with the reason rather than apply it.
@@ -64,7 +64,7 @@ Both inputs default to the current working directory. No arguments are required.
 
 ## Bundled files
 
-- `../../shared/rules-general.md`, `../../shared/rules-scientific.md`, `../../shared/rules-latex.md`, `../../shared/rules-economist.md`, `../../shared/rules-ste.md`: the rule layers, referenced only as a fallback when the user asks *why* a finding was flagged. Revise mode applies the suggested revisions in the report as written and does not re-derive them from the rules.
+- `../../shared/rules-general.md`, `../../shared/rules-scientific.md`, `../../shared/rules-latex.md`, `../../shared/rules-economist.md`, `../../shared/rules-ste.md`: the rule layers. Read them only as a fallback when the user asks *why* a finding was flagged. Revise mode applies the suggested revisions in the report as written and does not re-derive them from the rules.
 - `../../scripts/find_latex_root.py`: used by the Inputs section to locate the LaTeX root.
 
 Revise mode does not load the trope catalog at runtime. The report already contains every suggested revision, so no trope source is needed.

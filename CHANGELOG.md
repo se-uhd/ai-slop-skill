@@ -4,6 +4,24 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ## [Unreleased]
 
+### Added
+
+- The general layer has a new rule, `G.mark-requirements`. A text must state a requirement, a recommendation, or a goal with a modal verb such as *must*, *should*, or *may*, or as an imperative. A general statement in the present tense, such as "A KDoc comment describes a type in at most six lines.", does not show whether it describes current practice or sets a requirement, or how strong the requirement is. Self-check item 36 and an entry in `rules-rationale.md` go with the rule.
+
+### Changed
+
+- The rule layers state their requirements with a modal verb or an imperative. For example, `G.paragraph-length` now says "a paragraph should have more than two sentences" and not "a paragraph normally has more than two sentences". *Must* marks a convention without exceptions, and *should* marks a default that `G.context-first` qualifies.
+- The name of `L.unspaced-em-dashes` is now "Write em-dashes without spaces". The key does not change.
+- `G.bare-quantifiers` now also applies to a quantifier after a preposition or in object position, as in "write a comment for each" and "schreiben Sie zu jedem einen Review-Kommentar". There, the rule requires the noun when a nearer noun can also be the referent. The rule has the new name "Attach the noun to a quantifier used as a pronoun". Self-check item 24 and the rationale changed with the rule.
+- `G.definite-article` does not exempt a definite that places the reader in a situation, as in "In the code review, you assess an implementation against the requirements.". Such a definite refers to one situation and is not generic. The rule also names the German contractions *im*, *am*, *beim*, *vom*, and *zum*, which contain the definite article. Self-check item 24 and the rationale changed with the rule.
+- `scan_reference.py` lists *each*, *both*, *either*, and *neither* at the end of a clause as `bare-quantifier` rows, as in "write a comment for each.". After a word that is not a preposition, *either* and *neither* are adverbs, and the scan does not list them. `check_prose.py` and `references/metrics.md` of the review skill use the new name of the rule.
+
+### Fixed
+
+- Other prose of the bundle also stated requirements as general statements in the present tense. This prose is in the `SKILL.md` files, the references of the review skill, `glossary-format.md`, `rules-rationale.md`, `AGENTS.md`, `README.md`, `docs/maintainer-notes.md`, and the docstrings of the scripts. These sentences now have a modal verb or an imperative, as in "The report must keep this schema so that revise mode can parse it."
+- A purpose clause in rule 1 of the release protocol in `AGENTS.md` now has *that*, as `G.keep-that` requires.
+- Two quantifiers at the end of a clause in the prose of the bundle had a nearer noun that could also be the referent. `G.distinct-synonyms` now says "use both terms", and `references/metrics.md` of the review skill says "to each row".
+
 ## [2026-12_rev1] - 2026-12-05
 
 ### Added

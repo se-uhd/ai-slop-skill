@@ -62,7 +62,7 @@ RULES = {
     'en-dash': EM_DASHES,
     'ascii-dash': EM_DASHES,
     'bare-demonstrative': ('Anchor sentence-initial pronouns', 'G.anchor-pronouns'),
-    'bare-quantifier': ('Attach the noun to a sentence-initial quantifier', 'G.bare-quantifiers'),
+    'bare-quantifier': ('Attach the noun to a quantifier used as a pronoun', 'G.bare-quantifiers'),
     'such-noun': ('A summarizing noun must name something that the text has listed',
                   'G.summarizing-nouns'),
     'stand-in': ('Keep stand-in references clear', 'G.stand-ins'),

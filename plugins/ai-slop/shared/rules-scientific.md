@@ -30,11 +30,11 @@ is in `rules-rationale.md`, which the skills do not load.
 
 ## Voice
 
-- **Use "we" consistently** (`S.we`). First-person plural throughout. A single-author paper uses "I" throughout, or the venue's convention where it prescribes one. Do not mix the two.
+- **Use "we" consistently** (`S.we`). Use first-person plural throughout. A single-author paper must use "I" throughout, or the venue's convention where it prescribes one. Do not mix the two.
 
 ## Verb tense by section
 
-**Verb tense by section** (`S.tense-by-section`). Verb tense varies by section. The table below follows APA conventions and standard practice in empirical SE:
+**Verb tense by section** (`S.tense-by-section`). Choose the verb tense by section. The table below follows APA conventions and standard practice in empirical SE:
 
 | Section | Default tense | Example |
 |---|---|---|
@@ -54,7 +54,7 @@ is in `rules-rationale.md`, which the skills do not load.
 
 A shift from past to present within a paragraph is acceptable when moving from what was found to what it means. Make the shift deliberate, not accidental.
 
-**Present tense for the paper, past tense for the study** (`S.paper-vs-study`). Statements about what the paper *is* or *does* (e.g., its contributions, definitions, scope, structure) take present tense, because the paper exists in the reader's hands now. Statements about empirical actions performed during the study take past tense. Both tenses can appear in one contributions list without inconsistency:
+**Present tense for the paper, past tense for the study** (`S.paper-vs-study`). Statements about what the paper *is* or *does* (e.g., its contributions, definitions, scope, structure) should take present tense, because the paper exists in the reader's hands now. Statements about empirical actions performed during the study should take past tense. Both tenses can appear in one contributions list without inconsistency:
 
 > (1) We **document** eight configuration mechanisms ... *(what the paper contains)*
 > (2) We **analyzed** the adoption of these mechanisms in 2,853 repositories ... *(empirical action)*
@@ -62,13 +62,13 @@ A shift from past to present within a paragraph is acceptable when moving from w
 
 Other present-tense verbs that describe the paper itself: *we define, we propose, we present, we introduce, we show, we argue, we contribute*. Other past-tense verbs that describe the study: *we surveyed, we measured, we coded, we interviewed, we observed*.
 
-The same distinction governs cited prior work. An action that a study performed (e.g., it *surveyed*, *found*, *measured*) takes past or present perfect, while a claim that its paper makes (e.g., it *argues*, *proposes*, *defines*) can stay present. Do not mix the two within one attribution clause: "they *surveyed* ... and *found* ...", not "they *survey* ... and *found* ...".
+The same distinction governs cited prior work. An action that a study performed (e.g., it *surveyed*, *found*, *measured*) should take past or present perfect, while a claim that its paper makes (e.g., it *argues*, *proposes*, *defines*) can stay present. Do not mix the two within one attribution clause: "they *surveyed* ... and *found* ...", not "they *survey* ... and *found* ...".
 
-Structured abstracts (e.g., EMSE with Context / Objective / Method / Results / Conclusions headings) follow the same tense logic per subsection.
+Structured abstracts (e.g., EMSE with Context / Objective / Method / Results / Conclusions headings) should follow the same tense logic per subsection.
 
 ## Structure
 
-- **No lists in prose** (`S.no-lists`). Use running text, not bullet points, in the paper body. Tables and figures handle structured data.
+- **No lists in prose** (`S.no-lists`). Use running text, not bullet points, in the paper body. Put structured data in tables and figures.
 - **Avoid restatement across sections** (`S.no-restatement`). Do not restate method details in Results, repeat findings verbatim in Discussion, recap the same motivation in both Introduction and Related Work, or formally re-introduce the same supplementary package (e.g., replication material, appendix) across multiple sections. State each once and cross-reference it. References to specific contents of an already-introduced resource (e.g., "the full codebook is in Appendix B") are fine. The abstract is exempt. It compresses the whole paper, so its overlap with the body is expected (see **The body must stand independent of the abstract** (`S.body-independent`)).
 - **The body must stand independent of the abstract** (`S.body-independent`). The abstract is read on its own, since indexers, search engines, and abstract-only listings use it without the paper and a reader of the body may skip it, so no section of the body may rely on it. Anything that the abstract introduces (an acronym, abbreviation, coined or defined term, or piece of notation) is local to the abstract and counts as not yet introduced in the body. Introduce it again at its first occurrence in the body, whatever section that is, expanding the acronym, defining the term, or declaring the notation as though the abstract were not there. The body must read completely with the abstract deleted. Do not flag a definition, acronym expansion, or term introduction in the body as a duplicate of one in the abstract.
 
@@ -102,7 +102,7 @@ Rules below follow APA 7th edition conventions where they align with SE practice
 
 ### Decimal places and rounding
 
-- **Round to aid comprehension, not to pad precision** (`S.rounding`). Two decimal places is the default for most statistics (e.g., correlations, *t*, *F*, chi-square). Use one decimal place for means and standard deviations when that is sufficient to show meaningful differences. Rescale measurements if they would otherwise require more than two decimal places.
+- **Round to aid comprehension, not to pad precision** (`S.rounding`). Use two decimal places by default for most statistics (e.g., correlations, *t*, *F*, chi-square). Use one decimal place for means and standard deviations when that is sufficient to show meaningful differences. Rescale measurements if they would otherwise require more than two decimal places.
 - **Use consistent decimal places** (`S.consistent-decimals`) within a table or result set. Do not mix one and three decimal places in the same column.
 
 ### Reporting statistical results
@@ -111,7 +111,7 @@ Rules below follow APA 7th edition conventions where they align with SE practice
 - **Report exact p-values** (`S.exact-p-values`) to two or three decimal places (e.g., *p* = 0.034), not as inequalities (*p* < 0.05), unless *p* < 0.001.
 - **Always include leading zeros** (`S.leading-zeros`) before decimal values (e.g., *p* = 0.034, *r* = 0.82, *d* = 0.45). SE papers follow IEEE/ACM conventions, not APA, on this point.
 - **Confidence intervals** (`S.confidence-intervals`). Report as "95% CI [lower, upper]" using square brackets.
-- **Use *N* for total sample size, *n* for subgroup sizes** (`S.sample-size-symbols`). Both symbols are italicized.
+- **Use *N* for total sample size, *n* for subgroup sizes** (`S.sample-size-symbols`). Italicize both symbols.
 - **Italicize statistical symbols** (`S.italic-symbols`) that are Latin letters: *M*, *SD*, *t*, *F*, *p*, *n*, *N*, *d*, *r*, *R²*, *df*. Do not italicize Greek letters (e.g., α, β, χ²) or abbreviations that are not variables (e.g., ANOVA, CI, OR).
 - **Spell out statistical terms when used as nouns in running text** (`S.spell-out-statistics`). Write "the mean was 4.2" not "the *M* was 4.2." Use the symbol form inside parentheses: (*M* = 4.2, *SD* = 1.1).
 - **Do not repeat in text what a table already shows** (`S.no-table-repetition`). Highlight key findings and refer the reader to the table for full results.
@@ -120,7 +120,7 @@ Rules below follow APA 7th edition conventions where they align with SE practice
 
 - **Capitalize cross-references** (`S.capitalize-cross-references`). Write "Section 3", "Figure 2", "Table 1", never lowercase.
 - **Captions must be specific** (`S.specific-captions`). "Overview of our approach" says nothing. State what is shown: "Distribution of response times by participant group." Do not editorialize. Save interpretation for the text.
-- **Refer to every figure and table in the text** (`S.refer-to-every-figure`). If a figure or table is not discussed in the body, it does not belong in the paper.
+- **Refer to every figure and table in the text** (`S.refer-to-every-figure`). If a figure or table is not discussed in the body, it should not be in the paper.
 - **Number figures and tables sequentially** (`S.sequential-numbering`). Do not skip numbers or reuse them.
 
 ## Threats to validity
@@ -137,7 +137,7 @@ Apply these in addition to the general-layer self-check:
 3. **Grounding** (`S.ground-claims`). Verify that each claim attributed to a citation is supported by the cited work, not just plausibly associated with it. Read the whole paper where its full text is available, not just the abstract.
 4. **Related work** (`S.analyze-prior-work`, `S.state-the-gap`). Scan for complimentary language ("seminal," "pioneering," "impressive") that describes prior work without analyzing it. Rewrite to be analytical. Check that the discussion states why the cited work leaves room for this paper.
 5. **Threats specificity (if applicable)** (`S.specific-threats`, `S.no-performative-hedging`). Verify that each threat names a specific risk to this study and describes a concrete mitigation. Remove generic threats and any threat that does not apply to this study.
-6. **Tense and person** (`S.tense-by-section`, `S.paper-vs-study`, `S.we`). Check the tense of every clause with a citation or author name as its subject. An empirical action that a cited study performed takes past or present perfect, not present. Do not judge a section correct from its dominant tense alone. A present-tense clause about prior work can appear in a section that is otherwise correct. Fix unmotivated tense shifts within a paragraph. Check that the paper uses "we" throughout, or "I" throughout in a single-author paper, unless the venue prescribes another convention.
+6. **Tense and person** (`S.tense-by-section`, `S.paper-vs-study`, `S.we`). Check the tense of every clause with a citation or author name as its subject. An empirical action that a cited study performed should take past or present perfect, not present. Do not judge a section correct from its dominant tense alone. A present-tense clause about prior work can appear in a section that is otherwise correct. Fix unmotivated tense shifts within a paragraph. Check that the paper uses "we" throughout, or "I" throughout in a single-author paper, unless the venue prescribes another convention.
 7. **Statistical formatting** (`S.exact-p-values`, `S.effect-sizes`, `S.leading-zeros`, `S.italic-symbols`, `S.sample-size-symbols`, `S.rounding`, `S.consistent-decimals`, `S.confidence-intervals`, `S.spell-out-statistics`, `S.no-table-repetition`). Verify exact *p*-values (not *p* < 0.05 unless *p* < 0.001), check that effect sizes accompany *p*-values, confirm leading zeros before all decimal values, and verify that statistical symbols are italicized where required. Check decimal places against the rounding defaults and for consistency within a table or result set, confidence intervals in the form "95% CI [lower, upper]", *N* for the total sample and *n* for a subgroup, statistical terms spelled out as nouns in running text, and text that repeats what a table shows.
 8. **Figures and tables** (`S.specific-captions`, `S.capitalize-cross-references`, `S.refer-to-every-figure`, `S.sequential-numbering`). Rewrite vague captions ("Overview of our approach," "Experimental results") to state what the figure or table actually shows. Check that the text refers to every figure and table, that cross-references are capitalized ("Section 3", "Figure 2"), and that figures and tables are numbered without gaps or repeats.
 9. **Structure** (`S.no-restatement`, `S.no-lists`). Scan for method details, findings, or formal introductions of supplementary resources stated in full in more than one section. Replace duplicated content with a cross-reference to the section where it is first stated. Convert a bulleted list in the body into running text, or into a table for structured data.

@@ -174,7 +174,12 @@ benefit, and a generator tuned for fluency and concision strips redundancy.
   can already identify the referent, and the generator treats as already known whatever is fixed in its own
   plan. Habits from the training data add to this tendency: "the" before any noun
   followed by a purpose phrase ("the tools needed to ...") and the high rate of
-  "the" in academic prose generally.
+  "the" in academic prose generally. A definite that places the reader in a
+  situation ("In the code review, you assess ...") makes the same claim about
+  a scene, and the reader has to supply a situation that the text never
+  introduced. Such a sentence can pass for a generic statement, which the rule
+  exempts, so the rule names it. In German, the article can be part of a
+  contraction (*im*, *zum*, *beim*), which does not look like an article.
 - **Keep stand-in references clear** (`G.stand-ins`). By the time the model reaches "among the ___" in "detect
   flaky tests among the generated ones", it has already committed to "detect
   flaky tests" and cannot go back to restructure the clause, so the only way
@@ -193,7 +198,15 @@ benefit, and a generator tuned for fluency and concision strips redundancy.
   sentence per result, each without its noun. The rule asks for the noun by
   default, where `G.anchor-pronouns` asks for it only when the referent is
   unclear, because the determiner is the ordinary form of a quantifier in edited
-  prose and the noun costs one word.
+  prose and the noun costs one word. The same ellipsis after a preposition or
+  in object position ("write a comment for each") is common in edited prose,
+  and the reader resolves it at once when the quantifier has one candidate.
+  The rule asks for the noun there only when a nearer noun could also be the
+  referent, because the reader then has to rule out the nearer noun first.
+  Agreement determines the candidates. *Each* takes a plural set, and the
+  German *jedem* fits a masculine and a neuter noun in the dative, so "zu
+  jedem" after "drei Fehler in Listing 1" can point at the listing as well as
+  at the defects.
 - **Explicit *that*** (`G.keep-that`). Leaving out *that* is standard in conversation and fiction and
   rare in academic prose (Biber et al., *Longman Grammar of Spoken and Written
   English*). Its appearance in formal text is a conversational default imported
@@ -285,8 +298,9 @@ benefit, and a generator tuned for fluency and concision strips redundancy.
   and a reviewer must flag an unknown operation for author judgment rather than invent it.
   Version history belongs where the reader needs a comparison, an upgrade instruction, or
   enough detail to reproduce or understand a change. Current-use instructions usually need
-  the current behavior alone. Actual relocation names its source and destination, while
-  physical movement and established technical senses remain precise uses of the words.
+  the current behavior alone. A sentence about an actual relocation must name its source and
+  destination, while physical movement and established technical senses remain precise
+  uses of the words.
 - **Unstack noun chains** (`G.noun-stacks`). A chain of nouns is the shortest
   way to write a relation, because it drops every preposition, article, and
   verb that would name it, and a model under a length pressure selects it for
@@ -313,6 +327,42 @@ The paper exists at the time of reading, while the study happened in the past.
 A single-author paper takes "I" (`S.we`) because "we" with one author
 misstates who did the work, and a venue that wants "we" regardless says so in
 its guidelines, which then take precedence.
+
+**Mark a requirement with a modal verb or an imperative** (`G.mark-requirements`)
+targets a normative generic. A generic sentence such as "Bishops move
+diagonally" has the form of a generalization about a kind, but a rule makes it
+true, not the cases that anyone observed. Carlson ("Truth conditions of
+generic sentences: Two contrasting views", in *The Generic Book*, 1995) calls
+this the rules-and-regulations reading of a generic. Requirements engineering
+draws the same line with the mood of the verb. Zave and Jackson ("Four dark
+corners of requirements engineering", ACM TOSEM 6(1), 1997) separate
+statements in the indicative mood, which describe the environment as it is,
+from statements in the optative mood, which describe what the system is
+required to bring about. A requirement in the indicative mood hides which of
+the two it is. When a comment in the code base has eight lines, the reader of
+"A KDoc comment describes a type in at most six lines" cannot tell whether the
+comment or the sentence is wrong.
+
+The present tense also hides the strength of a requirement. RFC 2119 defines
+MUST, SHOULD, and MAY for specifications, and ISO and IEEE standards use
+*shall*, *should*, and *may*. A reader acts differently on a requirement, a
+recommendation, and a permission, and the present tense does not show which
+of them a sentence states. A general statement with *normally* ("a paragraph
+normally has more than two sentences") states a default with exceptions,
+which *should* states plainly.
+
+German statutes state obligations in the present tense ("Das Gericht
+entscheidet durch Beschluss"), so a reader could object that the form is an
+established convention for norms. In a statute, every sentence is a norm, and
+its readers know it. A style guide, a contribution guide, or an instruction
+file for an agent mixes requirements with descriptions of tools and with
+reasons, as the rule layers of this bundle do, and there the mood of the verb
+is often the only mark of the difference. The present tense stays where the
+sentence describes: the behavior of a system, a definition, and a convention
+that the text reports. A constitutive rule, which defines what counts as what
+("a release is a commit with a tag"), is a definition and also stays in the
+present tense. An imperative marks a requirement as well as *must* does, and
+the rule layers use it for the writer or the reviewer who acts.
 
 ## Punctuation
 
@@ -470,21 +520,21 @@ cannot tell a well-placed dash from a misplaced one.
 - **Reformulate, do not delete** (`G.reformulate`). The concision and hedging rules license
   deletion, which a model can over-apply by resolving any flagged statement
   through removal. This rule limits deletion. Deletion is for content that says
-  nothing, while substantive claims, examples, and qualifications are rewritten
+  nothing, while substantive claims, examples, and qualifications should be rewritten
   so the author's meaning survives the fix. Deleting a substantive statement is
   appropriate only on explicit author request.
 
 ## Citations
 
 - **Grounding** (`S.ground-claims`, `L.grounding-comments`). AI-generated citations frequently misattribute claims, so each
-  new citation carries a `% GROUNDING` comment with a supporting quote. The audit
+  new citation must carry a `% GROUNDING` comment with a supporting quote. The audit
   trail lets co-authors verify without re-reading the source. The grounding check
   reads the whole cited paper when its full text is available, not just the
   abstract. An abstract drops the caveats, scope conditions, and negative results
   that decide whether a claim is supported, so a sentence that matches the
   abstract can still misstate what the study found.
 - **Avoid citations in the abstract** (`S.no-abstract-citations`). Because many ACM, EMSE, and IEEE author
-  guidelines require the abstract to stand alone, references move to the
+  guidelines require the abstract to stand alone, references should move to the
   introduction.
 - **The body must stand independent of the abstract** (`S.body-independent`). The abstract is read
   independently by readers, indexers, and search engines, and a reader of the body may
@@ -523,7 +573,7 @@ at runtime. The rules and examples are written for this bundle.
   in the subject. Defining every everyday word is patronizing, but an
   unexplained acronym or institutional name can make an otherwise clear
   argument hard to follow. In a research paper, established terms and defined
-  constructs retain their meaning even when a lay paraphrase is also given.
+  constructs should retain their meaning even when a lay paraphrase is also given.
 - **Choose familiar words without blurring meaning** (`E.precise-words`).
   Plain language helps only when the substitute means the same thing. A
   measured association is not automatically an action, and a technical
@@ -548,7 +598,7 @@ at runtime. The rules and examples are written for this bundle.
 - **Edit the argument before polishing sentences** (`E.structure-and-pace`).
   Editing begins with whether the document makes its intended case. A concise
   paragraph can still be in the wrong place or skip a step. Academic articles
-  keep their required structure and evidential detail. They do not need an
+  must keep their required structure and evidential detail. They do not need an
   anecdotal opening or a magazine narrative to meet this rule.
 - **Remove words that add no meaning** (`E.concision`). A word is removable
   only if the reader loses no meaning or needed connection. Negative phrasing
@@ -567,9 +617,9 @@ at runtime. The rules and examples are written for this bundle.
 - **Give numbers a basis for comparison** (`E.number-context`). Large figures
   and relative changes can mislead without units, baselines, periods, and
   comparable measures. These checks help general prose as well as research
-  papers. Essential missing context follows `E.keep-original`, without an
-  invented denominator or a guessed kind of average. The reviewer does not ask
-  for context that is irrelevant to the claim.
+  papers. When essential context is missing, follow `E.keep-original`, without
+  an invented denominator or a guessed kind of average. The reviewer should not
+  ask for context that is irrelevant to the claim.
 - **Match numerical detail to its purpose** (`E.number-precision`). The book
   suggests limiting numerical density and rounding for general readers. A
   fixed quota or automatic conversion to fractions would discard information
@@ -581,8 +631,8 @@ at runtime. The rules and examples are written for this bundle.
   intended, rather than substituting the editor's preferred document. This
   agrees with `G.context-first`. In a review, unresolved facts and interpretations
   belong under author judgment, where revise mode cannot apply a speculative
-  change. Other tasks preserve the uncertain passage and raise necessary queries
-  outside the document. The report format does not apply to ordinary replies.
+  change. In other tasks, preserve the uncertain passage and raise necessary
+  queries outside the document. The report format does not apply to ordinary replies.
 
 ## STE layer
 
@@ -600,8 +650,8 @@ layer.
   difference of one or two counted words. The count also stands in for the
   test that matters, whether the reader must hold several clauses before the
   point. A 28-word sentence can pass that test, and a 20-word sentence can fail
-  it. Between 26 and 35 words the test decides, and above 35 the sentence is
-  split. The upper bound is the top of the range for a long sentence in
+  it. Between 26 and 35 words the test decides, and above 35 the sentence must
+  be split. The upper bound is the top of the range for a long sentence in
   **Sentence length** (`G.sentence-length`), so the two layers agree on
   length. A quotation or a literal string counts as one word
   (`T.quotations`, `T.literals`). The writer cannot shorten either one, so
