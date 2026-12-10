@@ -4,6 +4,8 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ## [Unreleased]
 
+## [2026-12_rev2] - 2026-12-10
+
 ### Added
 
 - The general layer has a new rule, `G.mark-requirements`. A text must state a requirement, a recommendation, or a goal with a modal verb such as *must*, *should*, or *may*, or as an imperative. A general statement in the present tense, such as "A KDoc comment describes a type in at most six lines.", does not show whether it describes current practice or sets a requirement, or how strong the requirement is. Self-check item 36 and an entry in `rules-rationale.md` go with the rule.
