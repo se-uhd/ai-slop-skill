@@ -455,6 +455,26 @@ cannot tell a well-placed dash from a misplaced one.
   order. Procedures can still use chronological steps, and independent items can
   still form a list. The check concerns a missing connection that readers need,
   not the presence of a particular transition word.
+
+  The rule targets drafts as well as edits. AI text often chains statements
+  about one topic, each true and each on topic, without the relation that would
+  make them an argument. Each sentence opens with a new subject, and an
+  additive transition such as *additionally* stands where a relation would be.
+  The trope catalog names surface forms of this habit (short punchy fragments,
+  filler transitions such as "It's worth noting"), and the tests in the rule
+  find the gap under them. Gopen and Swan ("The Science of Scientific Writing",
+  *American Scientist* 78(6), 1990) put the old information that links a
+  sentence to the one before at its start and the new information at its end,
+  which the repair in the rule adopts. The test of changing places follows from
+  the same idea: the order of a developed paragraph carries meaning, and the
+  order of a list does not.
+
+  A script does not find the gap reliably. A prototype listed runs of four or
+  more sentences without a connective or a reference among their first words.
+  In the README, the docs, `AGENTS.md`, and this file, it listed 69 runs, most
+  of them numbered steps or connected argument, and it missed a constructed
+  example of the habit because one of its sentences had *that* among its first
+  four words. The rule therefore relies on the tests that a reader applies.
 - **Formulaic openings and closings** (`G.no-formulaic-openings`, `G.no-formulaic-closings`). "In today's...", "In summary," and similar
   stock phrases appear often in AI text and add no content. They are allowed
   only where they consolidate content.

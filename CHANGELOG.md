@@ -4,6 +4,14 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ## [Unreleased]
 
+### Changed
+
+- `G.connected-prose` gives tests for a paragraph that chains statements about one topic without their relation, a habit of AI text. The reader names the relation between adjacent sentences, checks whether two sentences can change places without a change in meaning, and checks that the paragraph states a point. An additive or sequential transition such as *moreover* or *then* does not count as a relation, and a link that the text does not supply goes under author judgment. Self-check item 31 and the rationale changed with the rule.
+
+### Fixed
+
+- Two paragraphs did not state a relation that their text supports. The README now gives the reason to keep the bundle together, and `docs/skill-workflows.md` gives the reason why `/ai-slop:writing` asks before it overwrites `WRITING.md`.
+
 ## [2026-12_rev2] - 2026-12-10
 
 ### Added

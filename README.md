@@ -90,7 +90,7 @@ If another installed package provides a skill with the same name, such as `revie
 
 ## Use in other Agent Skills clients
 
-The skills follow the [Agent Skills specification](https://agentskills.io/specification). The `plugins/ai-slop/` bundle contains ten workflows under `skills/`, with shared content in `shared/` and helper scripts in `scripts/`. Keep the whole bundle together. Copying a single skill directory omits its shared dependencies. Each workflow resolves bundled paths from the location of its own `SKILL.md` supplied by the client, and runs helpers by absolute path while keeping the user's project as the working directory. No Claude-specific environment variable is needed.
+The skills follow the [Agent Skills specification](https://agentskills.io/specification). The `plugins/ai-slop/` bundle contains ten workflows under `skills/`, with shared content in `shared/` and helper scripts in `scripts/`. Keep the whole bundle together, because copying a single skill directory omits its shared dependencies. Each workflow resolves bundled paths from the location of its own `SKILL.md` supplied by the client, and runs helpers by absolute path while keeping the user's project as the working directory, so no Claude-specific environment variable is needed.
 
 For Claude Code, Codex, and pi, use the installation instructions above. For another client, register the ten skill directories while preserving their relative paths to `shared/` and `scripts/`. The [Agent Skills client list](https://agentskills.io/clients) links to each client's installation instructions.
 
