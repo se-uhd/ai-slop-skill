@@ -4,6 +4,8 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ## [Unreleased]
 
+## [2026-12_rev4] - 2026-12-11
+
 ### Changed
 
 - `G.no-plus-noun` now also applies to *no* on the object of a verb other than *be* and *have*, even before the thing itself. The fix negates the verb, as in "the review did not find an issue", or moves the quantifier to a subject that names the set, as in "none of the messages breaks a rule". In a claim about a set, the rule keeps *no* only on the subject, as in "no key appears twice". Self-check item 25 and the rationale changed with the rule.

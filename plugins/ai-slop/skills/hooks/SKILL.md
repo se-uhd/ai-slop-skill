@@ -3,7 +3,7 @@ name: hooks
 description: Turn on, update, or turn off the hooks of ai-slop in one project. The hooks check the prose that an agent writes in Claude Code, Codex, and pi with the deterministic scans of ai-slop. They check edited files, commit messages, the texts that the agent posts with gh, glab, or an MCP tool, the briefs and reports of subagents, and its replies, and they return each finding with its rule and line. Use when the user asks to set up, update, configure, or remove the writing hooks, or runs `/ai-slop:hooks`. Writes `.ai-slop/` and the hook configuration of each client into the project and never into the global configuration. `--off` removes them.
 license: CC-BY-4.0
 metadata:
-  version: "2026-12_rev3"
+  version: "2026-12_rev4"
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 
