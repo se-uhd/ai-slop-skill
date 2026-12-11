@@ -60,14 +60,18 @@ Kinds:
                         that / which / with). "one" is not scanned, because
                         the numeral and the generic "one" would outnumber the
                         real stand-ins.
-  - no-noun:            "no" + noun phrase after a verb that takes it as its
-                        object (a form of have, need, require, make, give,
-                        take, provide, offer, or show), after "there" and a
+  - no-noun:            "no" + noun phrase after a verb, after "there" and a
                         form of be ("there is", "there will be"), or after
-                        "with": "has no effect on", "there is no way to",
-                        "with no loss of precision". Whether the noun phrase
-                        was built from the predicate is the reviewer's
-                        judgment under `G.no-plus-noun`. "no" before a word in
+                        "with": "has no effect on", "the messages break no
+                        rule", "there is no way to", "with no loss of
+                        precision". Every word before "no" that NOT_VERBS does
+                        not name counts as a verb. NOT_VERBS names the forms
+                        of be, the modals, the prepositions other than "with",
+                        conjunctions, and words that start a clause, after
+                        which "no" is on a subject ("because no key appears
+                        twice") or after be ("a count is no signal"). Whether
+                        the row breaks the rule is the reviewer's judgment
+                        under `G.no-plus-noun`. "no" before a word in
                         NOT_NOUNS ("no longer", "no one", "no different") is
                         not listed, and neither are "no evidence" and "no
                         significant", which the rule keeps. A sentence-initial
@@ -111,10 +115,12 @@ Known limitations:
     mark, so one at the end of a hard-wrapped line without a mark is not
     listed. "each" after a measure ("three lines each") is listed, and the
     reviewer clears it.
-  - A no-noun candidate is found within one line, so "has" at the end of a
+  - A no-noun candidate is found within one line, so a verb at the end of a
     hard-wrapped line and "no" at the start of the next is not listed. "no"
-    before the absent thing itself ("has no tests") is listed, and the reviewer
-    keeps it under the exception of the rule.
+    before the absent thing itself after have ("has no tests") is listed, and
+    the reviewer keeps it under the exception of the rule. A noun before the
+    subject of a relative clause without "that" ("a page no reader opens")
+    counts as a verb, and the reviewer clears the row.
 """
 import re
 import sys
@@ -227,13 +233,19 @@ STAND_IN_RE = re.compile(
     r'|[Tt]hose (?:of|that|which|with))\b'
 )
 
-# The words before "no" of a no-noun candidate. NO_NOUN_RE adds "there" and a
-# form of be, with up to two words between them.
-NO_VERBS = (
-    'has have had having needs need needed requires require required makes make made '
-    'gives give gave given takes take took taken provides provide provided offers offer '
-    'offered shows show showed shown with'
-).split()
+# The words before "no" after which "no" is not the object of a verb: the
+# forms of be, the modals, the prepositions other than "with", conjunctions,
+# and words that start a clause. After them, "no" is on a subject ("because no
+# key appears twice") or after be ("a count is no signal"), which
+# G.no-plus-noun keeps. Every other word before "no" counts as a verb.
+NOT_VERBS = frozenset("""
+am is are was were be been being isn't aren't wasn't weren't
+there's here's it's that's what's
+will would can could shall should may might must
+and or but nor so yet than as because since if when whenever where wherever
+while whereas though although unless until once whether that which who whom
+whose then almost nearly virtually practically
+""".split()) | (PREPOSITIONS - {'with'})
 # Words after "no" that do not start a noun phrase, including those after a
 # mention of the word ("the form with no is shorter"), and the forms that
 # G.no-plus-noun keeps ("there is no evidence that", "no significant difference").
@@ -242,8 +254,11 @@ longer more less matter sooner later one different better worse fewer
 is are was were be and or but nor than as to in on at by for of if
 evidence significant
 """.split())
+# "there" and a form of be, with up to two words between them, or one word
+# before "no" that NOT_VERBS does not name.
 NO_NOUN_RE = re.compile(
-    r"(?i:\b(?:" + '|'.join(NO_VERBS) + r"|there(?:['\u2019]s|\s+(?:\w+\s+){0,2}?(?:is|are|was|were|be|been)))\s+)"
+    r"(?:(?i:\bthere(?:['\u2019]s|\s+(?:\w+\s+){0,2}?(?:is|are|was|were|be|been)))"
+    r"|(?<![\w'\u2019-])(?P<before>[A-Za-z][A-Za-z'\u2019]*))\s+"
     r"(?P<no>no)\s+(?P<word>[A-Za-z][\w-]*)"
 )
 
@@ -350,6 +365,9 @@ def scan_file(path, stats):
         listed_such = set()
         for m in NO_NOUN_RE.finditer(prose):
             if m.group('word').lower() in NOT_NOUNS:
+                continue
+            before = m.group('before')
+            if before and before.lower().replace('’', "'") in NOT_VERBS:
                 continue
             rows.append((m.start('no'), 'no-noun'))
             listed_such.add(m.start('word'))

@@ -174,7 +174,7 @@ def env_end(code, m):
 
 
 def mask(code):
-    """Blank the text that holds no labels, references, or prose: \\iffalse
+    """Blank the text that does not hold labels, references, or prose: \\iffalse
     blocks, the SKIP_ENVS environments, and inline \\verb / \\lstinline."""
     chars = list(code)
     for start, end in iffalse_spans(code):

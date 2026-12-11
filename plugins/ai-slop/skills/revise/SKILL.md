@@ -39,7 +39,7 @@ Both inputs default to the current working directory. No arguments are required.
 
 ## Workflow
 
-1. **Read the report.** Parse the finding blocks under `Findings by section` (or, in a repo-mode report, under `Findings by file`, taking only the blocks under the `### <relpath>` heading that matches the document being edited). Each block has `Rule`, `Location`, `Quote`, and `Suggested revision`. Skip blocks under "Items requiring author judgment". Those blocks need human input. Blocks under a `### commit <sha>` heading name no file, so list them as skipped.
+1. **Read the report.** Parse the finding blocks under `Findings by section` (or, in a repo-mode report, under `Findings by file`, taking only the blocks under the `### <relpath>` heading that matches the document being edited). Each block has `Rule`, `Location`, `Quote`, and `Suggested revision`. Skip blocks under "Items requiring author judgment". Those blocks need human input. Blocks under a `### commit <sha>` heading do not name a file, so list them as skipped.
 
 2. **Read the document.** For LaTeX, open the source root and follow `\input{}` / `\include{}` to gather the full text, and note which file contains each section if the paper is multi-file. For Markdown or plain text, open the file named in the report header or on the command line.
 

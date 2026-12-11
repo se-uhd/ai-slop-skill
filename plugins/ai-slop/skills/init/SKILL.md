@@ -11,7 +11,7 @@ metadata:
 
 This skill writes the general rule layer and the AI trope catalog (fetched live from tropes.fyi) into one Markdown file, under an instruction to apply them to all prose that the assistant writes: replies in chat, files that it creates or edits, code comments and docstrings, and commit messages. Claude Code loads the file from its rules directory. Codex and pi read it through a reference in their global instructions. The selected client determines the default destination and loading step.
 
-**Audience and tone.** The user wants the assistant's own output to follow the rules everywhere, instead of auditing it afterward. The file applies to any prose, so it carries no rules for a single genre or file format.
+**Audience and tone.** The user wants the assistant's own output to follow the rules everywhere, instead of auditing it afterward. The file applies to any prose, so it does not carry rules for a single genre or file format.
 
 **Init and writing.** `/ai-slop:writing` writes a `WRITING.md` into one project, with the layers that the project calls for (the scientific and LaTeX layers for a paper), for co-authors to read and edit and to commit with the project. Init writes one file for every session, with the general layer and the Economist or STE layers on request, and replaces it on each run.
 

@@ -21,8 +21,7 @@ is in `rules-rationale.md`, which the skills do not load.
 - "plays a crucial / pivotal / significant role", as in "Testing plays a crucial role in reliability" -> "Reliability depends on testing"
 - "paving the way for", as in "paving the way for automated repair" -> "which enables automated repair"
 - "keyed to" (use "specific to" or "for"), as in "a threshold keyed to each project" -> "a threshold specific to each project"
-- "a growing body of work" (cite the actual works), as in "A growing body of work studies flaky tests" -> "Two studies [12, 15] classify flaky tests by root cause"
-- "recent studies suggest" (say who found what), as in "Recent studies suggest that flaky tests are common" -> "Smith et al. [8] found flaky tests in 40% of the projects that they studied"
+- "a growing body of work" and "recent studies suggest" (see `S.cite-specific-works`)
 
 ## The word "significant"
 
@@ -75,9 +74,9 @@ Structured abstracts (e.g., EMSE with Context / Objective / Method / Results / C
 ## Citations
 
 - **No vague citation clusters** (`S.citation-clusters`). Never write "several studies have shown [1,2,3,4,5]" or "prior work has found [X to Z]." If citing more than two works together, state what each contributes, as in "Several studies have shown that tests are flaky [1,2,3,4,5]." -> "Two surveys found flaky tests in most projects [1, 2], and three tool studies traced the failures to timing [3, 4, 5]." A citation that does not tell the reader why it is there adds nothing.
-- **Cite specific works** (`S.cite-specific-works`). Replace "a growing body of work" with the actual works. Replace "recent studies suggest" with who found what. A quantity word has to match the citations that carry it: "several studies" in front of two references, or "widely reported" in front of one, inflates the evidence. Count the references and pick the word that fits, or name the works, as in "several studies [3, 4]" -> "two studies [3, 4]".
+- **Cite specific works** (`S.cite-specific-works`). Name the works and what each found instead of "a growing body of work" or "recent studies suggest", as in "Recent studies suggest that flaky tests are common" -> "Smith et al. [8] found flaky tests in 40% of the projects that they studied". A quantity word has to match the citations that carry it: "several studies" in front of two references, or "widely reported" in front of one, inflates the evidence. Count the references and pick the word that fits, or name the works, as in "several studies [3, 4]" -> "two studies [3, 4]".
 - **Ground every claim you attribute to a citation** (`S.ground-claims`). Verify that the cited work actually says what you claim. Read the whole paper when its full text is available, not just the abstract. The abstract compresses away the caveats, scope conditions, and negative results that decide whether a claim holds. Fall back to the relevant section only when the full text cannot be obtained.
-- **Avoid citations in the abstract** (`S.no-abstract-citations`). ACM, EMSE, and many IEEE-journal author guidelines prohibit references in abstracts. The abstract is intended to stand alone without bibliographic dependencies. When a proposed rewrite would put a reference into the abstract, rephrase to drop it. The underlying claim can move to the introduction. Check the venue's author guidelines before adding any reference to an abstract. The safe default is to keep abstracts citation-free.
+- **Avoid citations in the abstract** (`S.no-abstract-citations`). ACM, EMSE, and many IEEE-journal author guidelines prohibit references in abstracts. The abstract is intended to stand alone without bibliographic dependencies. When a proposed rewrite would put a reference into the abstract, rephrase to drop it. The underlying claim can move to the introduction.
 
 ## Related work
 
@@ -86,7 +85,7 @@ Structured abstracts (e.g., EMSE with Context / Objective / Method / Results / C
 
 ## References
 
-- **Verify every reference** (`S.verify-references`). AI-generated references frequently contain wrong years, wrong venues, invented page numbers, or hallucinated DOIs. Check each one against a reliable source (DBLP, the publisher page via DOI, or the actual paper) before it goes into the manuscript. DBLP's curated record is the preferred source for CS/SE venues. Fall back to the publisher/DOI metadata when DBLP holds only a preprint of a paper that has since been published.
+- **Verify every reference** (`S.verify-references`). AI-generated references frequently contain wrong years, wrong venues, invented page numbers, or hallucinated DOIs. Before a reference goes into the manuscript, confirm the author names and their order, the exact title, the year, the venue, the volume, number, and pages, and the DOI. Use DBLP first, since its records for CS/SE venues are curated, then the publisher page that the DOI resolves to, also when DBLP holds only a preprint of a paper that has since been published, and Google Scholar or a web search only as a last resort, cross-checked against the paper.
 - **Do not invent fields** (`S.no-invented-fields`). If a bibliographic field (e.g., pages, volume) cannot be confirmed, omit it. A missing field is better than a wrong one.
 
 ## Numbers and statistics
@@ -97,7 +96,7 @@ Rules below follow APA 7th edition conventions where they align with SE practice
 
 - **Spell out numbers below ten in running text** (`S.spell-out-below-ten`). Exceptions: when paired with a unit (5 MB), in a series that includes numbers ten or above ("3, 7, and 15 participants"), in statistical results, as percentages (8%), and for ages, scores, and exact sums of money.
 - **Never start a sentence with a numeral** (`S.no-initial-numeral`). Spell it out or restructure: "Twelve participants..." not "12 participants..."
-- **Use numerals for numbers ten and above** (`S.numerals-from-ten`), for all measurements with units, for statistical values, for ages, for scores, and for exact sums of money.
+- **Use numerals for numbers ten and above** (`S.numerals-from-ten`).
 - **Use commas in numbers above 999** (`S.thousands-separator`) (1,000 not 1000), except in page numbers, binary code, serial numbers, temperatures, acoustic frequencies, and degrees of freedom.
 
 ### Decimal places and rounding
@@ -132,16 +131,16 @@ Rules below follow APA 7th edition conventions where they align with SE practice
 
 Apply these in addition to the general-layer self-check:
 
-1. **"Significant" audit** (`S.significant`). If any use of "significant / significantly / significance" is not reporting a statistical test, replace it.
-2. **Citations** (`S.citation-clusters`, `S.cite-specific-works`, `S.no-abstract-citations`). Verify that any citation cluster with three or more references explains what each cited work contributes. Replace "a growing body of work" and "recent studies suggest" with the works and their findings, match each quantity word to the number of references that it introduces, and move any reference out of the abstract.
-3. **Grounding** (`S.ground-claims`). Verify that each claim attributed to a citation is supported by the cited work, not just plausibly associated with it. Read the whole paper where its full text is available, not just the abstract.
-4. **Related work** (`S.analyze-prior-work`, `S.state-the-gap`). Scan for complimentary language ("seminal," "pioneering," "impressive") that describes prior work without analyzing it. Rewrite to be analytical. Check that the discussion states why the cited work leaves room for this paper.
-5. **Threats specificity (if applicable)** (`S.specific-threats`, `S.no-performative-hedging`). Verify that each threat names a specific risk to this study and describes a concrete mitigation. Remove generic threats and any threat that does not apply to this study.
-6. **Tense and person** (`S.tense-by-section`, `S.paper-vs-study`, `S.we`). Check the tense of every clause with a citation or author name as its subject. An empirical action that a cited study performed should take past or present perfect, not present. Do not judge a section correct from its dominant tense alone. A present-tense clause about prior work can appear in a section that is otherwise correct. Fix unmotivated tense shifts within a paragraph. Check that the paper uses "we" throughout, or "I" throughout in a single-author paper, unless the venue prescribes another convention.
-7. **Statistical formatting** (`S.exact-p-values`, `S.effect-sizes`, `S.leading-zeros`, `S.italic-symbols`, `S.sample-size-symbols`, `S.rounding`, `S.consistent-decimals`, `S.confidence-intervals`, `S.spell-out-statistics`, `S.no-table-repetition`). Verify exact *p*-values (not *p* < 0.05 unless *p* < 0.001), check that effect sizes accompany *p*-values, confirm leading zeros before all decimal values, and verify that statistical symbols are italicized where required. Check decimal places against the rounding defaults and for consistency within a table or result set, confidence intervals in the form "95% CI [lower, upper]", *N* for the total sample and *n* for a subgroup, statistical terms spelled out as nouns in running text, and text that repeats what a table shows.
-8. **Figures and tables** (`S.specific-captions`, `S.capitalize-cross-references`, `S.refer-to-every-figure`, `S.sequential-numbering`). Rewrite vague captions ("Overview of our approach," "Experimental results") to state what the figure or table actually shows. Check that the text refers to every figure and table, that cross-references are capitalized ("Section 3", "Figure 2"), and that figures and tables are numbered without gaps or repeats.
-9. **Structure** (`S.no-restatement`, `S.no-lists`). Scan for method details, findings, or formal introductions of supplementary resources stated in full in more than one section. Replace duplicated content with a cross-reference to the section where it is first stated. Convert a bulleted list in the body into running text, or into a table for structured data.
-10. **Reference verification** (`S.verify-references`, `S.no-invented-fields`). Verify each reference against a reliable source (DBLP, the publisher page via DOI, or the actual paper). Confirm author names, title, year, and venue. Omit any field that cannot be confirmed.
-11. **Abstract independence** (`S.body-independent`). Verify that the body re-introduces every term, acronym, abbreviation, definition, or notation first seen in the abstract, at its first body occurrence (any section). The body must read completely without the abstract. Do not flag these re-introductions as redundant.
-12. **Numbers in text** (`S.spell-out-below-ten`, `S.no-initial-numeral`, `S.numerals-from-ten`, `S.thousands-separator`). Check each number in running text against the rules under **Writing numbers in text**, including their exceptions, and spell out or restructure a sentence that starts with a numeral.
-13. **Research-coded phrases** (`S.research-coded-phrases`). Replace each phrase listed under **Research-coded phrases to avoid** with the plain statement that its example rewrite shows.
+1. **"Significant" audit** (`S.significant`). Check each "significant", "significantly", and "significance" for a statistical test.
+2. **Citations** (`S.citation-clusters`, `S.cite-specific-works`, `S.no-abstract-citations`). Check each cluster of three or more references, each mention of unnamed prior work, each quantity word before references, and each reference in the abstract.
+3. **Grounding** (`S.ground-claims`). Verify each claim attributed to a citation against the cited work.
+4. **Related work** (`S.analyze-prior-work`, `S.state-the-gap`). Scan for complimentary language about prior work ("seminal," "pioneering," "impressive"), and check that the discussion states the gap that the paper fills.
+5. **Threats specificity (if applicable)** (`S.specific-threats`, `S.no-performative-hedging`). Check that each threat names a specific risk to this study and its mitigation.
+6. **Tense and person** (`S.tense-by-section`, `S.paper-vs-study`, `S.we`). Check the tense of each clause with a citation or an author name as its subject, since a section with the right dominant tense can still hold one in the wrong tense, and check the person of the authors.
+7. **Statistical formatting** (`S.exact-p-values`, `S.effect-sizes`, `S.leading-zeros`, `S.italic-symbols`, `S.sample-size-symbols`, `S.rounding`, `S.consistent-decimals`, `S.confidence-intervals`, `S.spell-out-statistics`, `S.no-table-repetition`). Check the *p*-values, effect sizes, leading zeros, italic symbols, *N* and *n*, decimal places, confidence intervals, statistical terms used as nouns, and text that repeats a table.
+8. **Figures and tables** (`S.specific-captions`, `S.capitalize-cross-references`, `S.refer-to-every-figure`, `S.sequential-numbering`). Check each caption, the capitalization of each cross-reference, a reference in the text to each figure and table, and their numbering.
+9. **Structure** (`S.no-restatement`, `S.no-lists`). Scan for content stated in full in more than one section, and for bulleted lists in the body.
+10. **Reference verification** (`S.verify-references`, `S.no-invented-fields`). Verify each reference, and omit each field that cannot be confirmed.
+11. **Abstract independence** (`S.body-independent`). Check that the body introduces again each term, acronym, definition, or notation first seen in the abstract.
+12. **Numbers in text** (`S.spell-out-below-ten`, `S.no-initial-numeral`, `S.numerals-from-ten`, `S.thousands-separator`). Check each number in running text and each sentence that starts with a numeral.
+13. **Research-coded phrases** (`S.research-coded-phrases`). Replace each phrase listed under **Research-coded phrases to avoid**.

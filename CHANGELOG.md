@@ -4,6 +4,27 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ## [Unreleased]
 
+### Changed
+
+- `G.no-plus-noun` now also applies to *no* on the object of a verb other than *be* and *have*, even before the thing itself. The fix negates the verb, as in "the review did not find an issue", or moves the quantifier to a subject that names the set, as in "none of the messages breaks a rule". In a claim about a set, the rule keeps *no* only on the subject, as in "no key appears twice". Self-check item 25 and the rationale changed with the rule.
+- `scan_reference.py` lists a `no-noun` row for *no* and a noun after any verb, as in "the messages break no rule". Before, it listed a row only after *have*, *need*, *require*, *show*, and some light verbs. The scan counts each word before *no* as a verb, except a form of *be*, a modal, a preposition other than *with*, a conjunction, and a word that starts a clause. `references/metrics.md` of the review skill and `docs/hooks.md` describe the new scope.
+- The name of `E.concision` is now "Remove words that do not add meaning". The key does not change.
+- Each self-check item of the general, scientific, and LaTeX layers names its scan and cites its rules. The items do not restate the tests, thresholds, and exceptions of the rules, so the self-check of the general layer has about 850 words instead of 3,100. The items keep their numbers and keys. `AGENTS.md` states this form for new items.
+- `G.consequence-connectives`, `G.bare-quantifiers`, `G.be-concrete`, and `G.no-figurative-language` state the pattern, the test, and the fix first, and then one principle for the cases that keep the form. Before, each rule listed its exceptions in the order in which releases added them. Every example and case stays, and the scope of each rule does not change.
+- Twelve rules of the general layer drop sentences that repeated `G.context-first`, another rule, or an earlier sentence of the same rule, such as the sentences on the scope of `G.sentence-padding` and `G.no-list-cramming`. The scope of each rule does not change.
+- `S.verify-references` gives the fields to confirm and the order of the sources: DBLP, then the publisher page of the DOI, then Google Scholar or a web search, cross-checked against the paper. `S.cite-specific-works` gives the fix for "a growing body of work" and "recent studies suggest", and `S.research-coded-phrases` refers to it. `S.numerals-from-ten` and `S.no-abstract-citations` drop sentences that repeated another rule or the same rule.
+- `L.cross-reference-macros`, `L.unspaced-em-dashes`, `L.grounding-comments`, and `L.editorial-comments` refer to the rules of the lower layers by key and do not restate them. `L.grounding-comments` keeps the requirement that each quote comes from the retrieved source, and the skill files of `/ai-slop:revise` and `/ai-slop:ground` describe their steps.
+- `E.keep-original`, `E.reasoned-tone`, and `E.scope` refer to `G.context-first`, `G.take-positions`, and `G.hedge-from-evidence` and do not restate them. `E.scope` keeps the attribution to *Writing with Style: The Economist Guide*, which the exported rules need.
+- `T.precedence` and the STE self-check items 1 and 3 drop sentences that repeated `T.active-voice` and `T.short-sentences`.
+
+### Removed
+
+- The LaTeX layer drops `L.source-priority`, `L.check-fields`, and `L.no-invented-fields`. They repeated `S.verify-references` and `S.no-invented-fields`, and `L.verify-bibtex` applies these two rules to each `.bib` entry.
+
+### Fixed
+
+- The prose of the bundle had *no* on the object of a verb in 28 files. The rule layers, the skills, the docs, and the docstrings and comments of the scripts now negate the verb, as in "does not add precision". The messages of `scan_glossary.py`, `setup_dblp.py`, and `verify_references.py` changed in the same way.
+
 ## [2026-12_rev3] - 2026-12-10
 
 ### Changed

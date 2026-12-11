@@ -49,7 +49,7 @@ calling environment and does not establish that the site is down.
 Exit codes
 ----------
   0  catalog written to stdout.
-  1  the site was unreachable, the page carried no catalog, or a local copy
+  1  the site was unreachable, the page did not carry a catalog, or a local copy
      could not be read or is not the catalog.
   2  usage error: an argument other than `--file <path>`.
 """

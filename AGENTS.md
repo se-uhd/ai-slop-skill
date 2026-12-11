@@ -72,7 +72,9 @@ a pushed tag that others can pull:
   `shared/rules-latex.md`, `shared/rules-economist.md`, or `shared/rules-ste.md`
   also needs a self-check item of that layer that cites its key, either a new
   item or an existing one, and an entry in
-  `shared/rules-rationale.md` whenever a reader could push back on it. Every
+  `shared/rules-rationale.md` whenever a reader could push back on it. A
+  self-check item names the scan and cites the key, and only the rule states
+  the test, the thresholds, and the exceptions. Every
   rule must carry a stable key (`G.`/`S.`/`L.`/`E.`/`T.` plus a slug) that reports and
   cross-references cite. `test_rule_keys_unique_and_resolvable` in the smoke
   suite enforces the key invariants: one key per rule bullet, unique across the

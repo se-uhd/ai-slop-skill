@@ -18,7 +18,7 @@ a title compares cleanly against a database record.
   - iter_entries(text)        -> yields (key, etype, {field: value}), skipping
                                  @string / @preamble / @comment
 
-Assumes BibTeX keys contain no tabs (true in practice).
+Assumes that BibTeX keys do not contain tabs (true in practice).
 """
 import re
 import unicodedata

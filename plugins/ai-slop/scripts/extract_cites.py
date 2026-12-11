@@ -56,7 +56,7 @@ find_citation_issues.py via cite_scan.py, so both tools see the same files and
 calls. The `.bib` parsing is shared with check_bib_fields.py /
 verify_references.py via bib_parse.py. The limitations of the citation scan
 are inherited from cite_scan.py. It reads only the first {key} group of a
-multi-cite biblatex form, and it strips no construct other than a `%` comment.
+multi-cite biblatex form, and it strips only a `%` comment.
 """
 import bisect
 import json

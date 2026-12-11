@@ -308,7 +308,7 @@ def build(dump, out, limit=None, progress_every=500000):
     print(f"built {out}: {pubs:,} publications, {len(authors):,} authors, "
           f"in {(time.monotonic() - started) / 60:.1f} min", flush=True)
     if pubs == 0:
-        return 'the dump holds no publications'
+        return 'the dump does not hold any publications'
     if pubs > 1000 and not accented:
         return 'no author name carries a non-ASCII character, so the build dropped them'
     return ''

@@ -47,9 +47,9 @@ glyph in a quotation. After MAX_REFUSALS refusals of one kind since the last
 prompt, every text of that kind goes through in the same way. The record of
 a session in `.ai-slop/state/` keeps the hashes of the refused texts, the
 refusals of the turn, the HEAD of each commit directory until the command
-ends, and the findings of the last reply with their rules and lines. It keeps
-no post, brief, or report. A prompt deletes the records that nobody changed
-for 30 days.
+ends, and the findings of the last reply with their rules and lines. It does
+not keep a post, a brief, or a report. A prompt deletes the records that
+nobody changed for 30 days.
 
 Exit codes: 0 with the output on stdout as JSON, 2 with the findings of an
 edit or a commit on stderr, and 1 when the hook itself failed, which the

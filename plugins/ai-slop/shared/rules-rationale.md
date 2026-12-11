@@ -283,7 +283,15 @@ benefit, and a generator tuned for fluency and concision strips redundancy.
   guides accept *no* + noun, and "there is no evidence that" is the standard form
   of a negative result, so the rule tests the noun phrase for a lifted adjective,
   a *such*, a nominalization, or a generic noun, and keeps *no* before the thing
-  itself.
+  itself after *be* and *have*. After a lexical verb, writers favor
+  *not*-negation, as the corpus studies above found, so the rule negates the
+  verb there even when the noun names the thing itself: "the review found no issue" becomes "the review did
+  not find an issue". On the object, *no* also comes last. "The messages break
+  no rule" states a positive verb, and the reader learns at its last noun phrase
+  that nothing broke. On the subject, *no* comes first, and the reader reads
+  the claim as negative from its first word, so "no key appears twice" stays.
+  Where the subject names the set, the quantifier can move to it: "none of the
+  messages breaks a rule".
 - **Be concrete** (`G.be-concrete`). The generic noun is the referential form of the pressure that
   **Consequence connectives** (`G.consequence-connectives`) describes. At the position where the noun is emitted,
   "thing" fits every continuation and the specific noun commits to one, and an option that cannot be
@@ -476,7 +484,7 @@ cannot tell a well-placed dash from a misplaced one.
   example of the habit because one of its sentences had *that* among its first
   four words. The rule therefore relies on the tests that a reader applies.
 - **Formulaic openings and closings** (`G.no-formulaic-openings`, `G.no-formulaic-closings`). "In today's...", "In summary," and similar
-  stock phrases appear often in AI text and add no content. They are allowed
+  stock phrases appear often in AI text and do not add content. They are allowed
   only where they consolidate content.
 - **No rule-of-three defaults** (`G.no-rule-of-three`). AI text groups items in threes by habit. The rule
   forces the count to match the actual number of items.
@@ -613,15 +621,15 @@ at runtime. The rules and examples are written for this bundle.
   Clark, Martin, and Mahowald (2026) find longer syntactic dependencies,
   standardized for sentence length, in the chat output of most frontier
   models than in human conversation, a smaller shift in coding, and none in
-  essays, which is why the general layer carries no rule on the gap and this
-  layer does.
+  essays, which is why the general layer does not carry a rule on the gap
+  and this layer does.
 - **Edit the argument before polishing sentences** (`E.structure-and-pace`).
   Editing begins with whether the document makes its intended case. A concise
   paragraph can still be in the wrong place or skip a step. Academic articles
   must keep their required structure and evidential detail. They do not need an
   anecdotal opening or a magazine narrative to meet this rule.
-- **Remove words that add no meaning** (`E.concision`). A word is removable
-  only if the reader loses no meaning or needed connection. Negative phrasing
+- **Remove words that do not add meaning** (`E.concision`). A word is
+  removable only if the reader does not lose meaning or a needed connection. Negative phrasing
   sometimes expresses a weaker claim than its apparent positive equivalent.
   Shortening it must not strengthen the evidence. Clause markers and
   qualifications can be necessary even when omission is grammatical.
@@ -713,6 +721,6 @@ layer.
   qualification that depends on two clauses at once, or flatten the emphasis
   that an argument needs. Forcing the rewrite would make the text less
   accurate, while STE exists to make technical text less ambiguous. The layer
-  leaves no marker on a kept sentence. A marker in the source goes stale once
+  does not leave a marker on a kept sentence. A marker in the source goes stale once
   someone edits the sentence, and each sentence that a review will not rewrite
   already appears in the review as an item for author judgment.

@@ -12,7 +12,7 @@ load.
 ## Scope and precedence
 
 - **Apply the layer to all prose you write or edit** (`T.scope`). The rules cover every natural-language text written or edited in STE mode: documents, code comments, commit messages, reports, and the replies that an assistant writes while it works under these rules. Quotations and literal strings are the exception (see `T.quotations` and `T.literals`).
-- **Precedence over the other layers** (`T.precedence`). This layer adds to the general, scientific, and LaTeX layers and relaxes none of their rules. Where this layer and another layer set different limits for the same construction, the limit in this layer applies. **Use active voice** (`T.active-voice`) is such a case. It narrows the exceptions of **Prefer active voice** (`G.active-voice`).
+- **Precedence over the other layers** (`T.precedence`). This layer adds to the general, scientific, and LaTeX layers and relaxes none of their rules. Where this layer and another layer set different limits for the same construction, the limit in this layer applies.
 
 ## Sentences
 
@@ -47,9 +47,9 @@ load.
 
 Apply these in addition to the self-checks of the other layers in scope:
 
-1. **Sentence length** (`T.short-sentences`, `T.quotations`, `T.literals`). Count the words in each sentence, with each quotation and literal string as one word. Split every sentence of more than 35 words. Split a sentence of 26 to 35 words when it has more than one main idea or makes the reader hold several clauses before its point.
+1. **Sentence length** (`T.short-sentences`, `T.quotations`, `T.literals`). Count the words in each sentence, with each quotation and literal string as one word, and apply the length band of the rule.
 2. **Length variation** (`T.vary-length`). If three consecutive sentences are within 5 words of each other in length, lengthen or shorten one of them. Check that each long sentence builds an idea and is next to a short sentence.
-3. **Subject and verb first** (`T.short-sentences`). For each sentence that opens with a long phrase or clause, move the subject and the main verb forward. Split a sentence that makes the reader hold several clauses before its point.
+3. **Subject and verb first** (`T.short-sentences`). For each sentence that opens with a long phrase or clause, move the subject and the main verb forward.
 4. **Voice** (`T.active-voice`). For each passive verb, make the actor the subject. Keep the passive only when the actor is unknown.
 5. **Nominalizations** (`T.verbs-not-nouns`). Scan for a light verb followed by an action noun ("make a decision," "perform an analysis," "carry out a validation," "give an explanation") and for an action noun as the subject of a sentence. Replace each with the verb, unless the noun names a thing or is an established term.
 6. **Articles** (`T.keep-articles`). Read list items, table cells, captions, code comments, and commit messages for a dropped "a," "an," or "the," and restore it.

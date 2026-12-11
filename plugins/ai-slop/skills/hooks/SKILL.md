@@ -48,7 +48,7 @@ Do not invoke when the user wants to audit existing text (use `/ai-slop:review`,
 
 2. **Adjust the configuration on request.** When the user asks for a change, edit `.ai-slop/hooks.toml`. The comments in the file name each setting. `[texts]` turns each kind of text on or off: `edits`, `commits`, `posts`, `briefs`, `reports`, and `replies`. `[scans]` sets `ste` (true, or a list of kinds such as `["briefs"]`), the `glossary` file, and the `exclude` patterns of files that the check of an edit skips, such as a file that documents glyphs. A `[[post-tools]]` table names a tool that posts a text, such as the tool of an MCP server that posts to a chat, with a regular expression for its whole name and the fields that hold the text.
 
-3. **Report what happened.** Tell the user which files the helper wrote, kept, or removed, and pass on each warning about a file that Git ignores, since the hooks then reach no other clone. Then tell the user these points:
+3. **Report what happened.** Tell the user which files the helper wrote, kept, or removed, and pass on each warning about a file that Git ignores, since the hooks then do not reach another clone. Then tell the user these points:
    - Claude Code loads the hooks of `.claude/settings.json` at the start of the next session. `/hooks` lists them.
    - Codex runs the hooks of `.codex/hooks.json` only in a trusted project, after the user reviews them with `/hooks`. Codex sends the brief of a subagent encrypted, so the hooks cannot check briefs in Codex.
    - Pi loads `.pi/extensions/ai-slop-hooks.ts` when it starts at the root of a trusted project.

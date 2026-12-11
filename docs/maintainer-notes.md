@@ -8,7 +8,7 @@ The bundled `_vendor/` tree under `plugins/ai-slop/scripts/` holds PyMarkdown pl
 /path/to/pymarkdown-skill/sync/sync_to_skill.sh --target plugins/ai-slop/scripts/
 ```
 
-The sync replaces `lint_markdown.py`, `check_baseline.py`, `refresh_vendor.py`, `_vendor/`, and `bundled_licenses/`, keeps `schema_checks.py`, `lint_markdown.yaml`, and `tests/`, and records the upstream release in `scripts/.pymarkdown-skill-version`. Do not run the synced `refresh_vendor.py` here, because a tree refreshed in this repo matches no upstream release and the next sync overwrites it.
+The sync replaces `lint_markdown.py`, `check_baseline.py`, `refresh_vendor.py`, `_vendor/`, and `bundled_licenses/`, keeps `schema_checks.py`, `lint_markdown.yaml`, and `tests/`, and records the upstream release in `scripts/.pymarkdown-skill-version`. Do not run the synced `refresh_vendor.py` here, because a tree refreshed in this repo does not match an upstream release and the next sync overwrites it.
 
 ## Releasing
 

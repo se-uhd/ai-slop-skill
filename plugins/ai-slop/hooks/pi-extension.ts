@@ -26,7 +26,7 @@ const HOOK = join(dirname(fileURLToPath(import.meta.url)), "..", "..", ".ai-slop
 // The limit of a run of the hook, the same as the timeout of 120 seconds in .codex/hooks.json.
 const TIMEOUT_MS = 120_000;
 const AFTER = new Set(["bash", "powershell", "edit", "write"]);
-// The tools of pi that post no text and hand no brief to a subagent.
+// The tools of pi that do not post a text or hand a brief to a subagent.
 const BUILT_IN = new Set(["read", "edit", "write", "grep", "find", "ls"]);
 
 interface HookResult {

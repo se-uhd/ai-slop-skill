@@ -65,7 +65,7 @@ The skill scans the repository rooted at the current working directory by defaul
 
    In STE mode, list a sentence that an STE rewrite would weaken under **Items requiring author judgment** instead of reporting it, as `../review/references/optional-layers.md` describes.
 
-   With `--economist`, apply the Economist pass in `../review/references/optional-layers.md` to the extracted prose. Keep research and project conventions and the stricter STE limits when selected (`E.precedence`). Cite `E.` keys for confirmed findings, combine overlapping edits, and put unresolved facts under author judgment. Name the selected optional layers in the report Summary and apply them to report prose too. Economist mode alone adds no STE metrics and does not change which files or commits are scanned.
+   With `--economist`, apply the Economist pass in `../review/references/optional-layers.md` to the extracted prose. Keep research and project conventions and the stricter STE limits when selected (`E.precedence`). Cite `E.` keys for confirmed findings, combine overlapping edits, and put unresolved facts under author judgment. Name the selected optional layers in the report Summary and apply them to report prose too. Economist mode alone does not add STE metrics or change which files or commits are scanned.
 
 6. **Cross-cutting metrics, repo-wide.** Compute the following metrics over the extracted text and report raw counts with locations, since per-page densities do not apply to a repository:
    - Dashes, from `python3 "<skill-dir>/../../scripts/scan_glyphs.py"` run over the Markdown, plain-text, and LaTeX files that the scan listed. Take the counts from the scan, and treat the rows as `../review/references/metrics.md` describes.
@@ -86,7 +86,7 @@ The skill scans the repository rooted at the current working directory by defaul
 
    The Summary should state that the review covered the Markdown, plain-text, LaTeX, code/config comments, string literals, template text, and commit messages in the repository, and name what the scan skipped (generated files, binaries, vendored directories, excluded paths, the strings and templates of test files, merge commits, and trailer lines). When there are findings on commit messages, note that they are advisory, since pushed history is rewritten only by a deliberate repair.
 
-8. **Stop after the report.** Do not modify the repository. `/ai-slop:revise` operates on one document at a time, so a repo-wide report is not auto-applied. The user fixes each file directly, or runs `/ai-slop:revise ai-slop-report.md <file>` for one file, which applies the findings under the `### <relpath>` heading for that file. Findings under a `### commit <sha>` heading name no file and are never applied.
+8. **Stop after the report.** Do not modify the repository. `/ai-slop:revise` operates on one document at a time, so a repo-wide report is not auto-applied. The user fixes each file directly, or runs `/ai-slop:revise ai-slop-report.md <file>` for one file, which applies the findings under the `### <relpath>` heading for that file. Findings under a `### commit <sha>` heading do not name a file and are never applied.
 
 ## Report template
 

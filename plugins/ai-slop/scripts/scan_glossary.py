@@ -40,7 +40,7 @@ Terms that the glossary avoids:
     terms "rating" and "ratings", and leaves the word out of the scan, since
     its uses are uses of the term. A word avoided only in lowercase does not
     conflict with a term in capitals, such as "system" with "SYSTEM". With
-    `--lint`, the script checks only the glossary and reads no text.
+    `--lint`, the script checks only the glossary and does not read a text.
 
 Definitions:
     With `--definitions`, the script checks only the glossary, as with
@@ -142,8 +142,8 @@ Matching:
 
 Exit codes:
     0  the scan ran, with or without candidates, including a glossary that
-       lists no vocabulary to avoid (noted on stderr), and with `--lint` or
-       `--definitions`, no avoided word is a term
+       does not list vocabulary to avoid (noted on stderr), and with
+       `--lint` or `--definitions`, no avoided word is a term
     1  the glossary lists a term as vocabulary to avoid (named on stderr); the
        scan of the other words ran
     2  usage error, the glossary cannot be read, or none of the FILE
@@ -667,7 +667,7 @@ def main(argv):
     conflicting = {word for word, _ in conflicts}
     entries = [e for e in entries if e[0] not in conflicting]
     if not entries:
-        print(f"scan_glossary: {glossary_path} lists no vocabulary to avoid "
+        print(f"scan_glossary: {glossary_path} does not list vocabulary to avoid "
               "(no table headed Avoid, Do not use, or Retired, and no Avoid: line)",
               file=sys.stderr)
         return 1 if conflicts else 0

@@ -33,7 +33,7 @@ Notes:
   - 'crossref' inheritance is NOT honored. An @inproceedings that
     legitimately inherits 'booktitle' from a referenced @proceedings is
     flagged. Sanity-check flagged entries.
-  - Assumes BibTeX keys contain no tabs (true in practice).
+  - Assumes that BibTeX keys do not contain tabs (true in practice).
 """
 import sys
 from pathlib import Path

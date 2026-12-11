@@ -416,8 +416,8 @@ CATALOG_AS_DATA = (
 
 def test_review_skills_treat_the_catalog_as_data():
     """A catalog entry that asks for an action is data. fetch_tropes.py prints
-    it unchanged and creates no file, and the three review skills say that the
-    catalog is data and that the review quotes such a line in the report and
+    it unchanged and does not create a file, and the three review skills say
+    that the catalog is data and that the review quotes such a line in the report and
     does not follow it. The suite does not run the skills, so it checks their
     text."""
     with tempfile.TemporaryDirectory() as d:
@@ -944,9 +944,8 @@ def test_version_strings_in_sync():
 
 def test_pi_package_manifest():
     """The root package.json is the pi package manifest. It names the skills
-    directory under `pi.skills`, declares no extensions or prompts, and carries
-    no version,
-    because pi pins a git install to a release tag and the version callsites
+    directory under `pi.skills`, does not declare extensions or prompts, and
+    does not carry a version, because pi pins a git install to a release tag and the version callsites
     stay at thirteen (see AGENTS.md)."""
     import json
 
@@ -1827,7 +1826,7 @@ def test_scan_glossary_exit_codes():
         write(Path(d) / 'GLOSSARY.md', '# Glossary\n\nNo table of avoided words.\n')
         write(Path(d) / 'doc.md', 'An artifact.\n')
         rc, out, err = run('scan_glossary.py', str(Path(d) / 'GLOSSARY.md'), str(Path(d) / 'doc.md'))
-        assert rc == 0 and not out and 'no vocabulary to avoid' in err, f"no table: rc={rc} err={err!r}"
+        assert rc == 0 and not out and 'does not list vocabulary to avoid' in err, f"no table: rc={rc} err={err!r}"
         rc, out, err = run('scan_glossary.py', str(Path(d) / 'missing.md'))
         assert rc == 2, f"missing glossary: rc={rc} err={err!r}"
         write(Path(d) / 'GLOSSARY.md', GLOSSARY_FORMAT)
@@ -2856,6 +2855,23 @@ def test_scan_reference_lists_no_before_a_noun_phrase():
     assert [(r.key, r.finding) for r in rows] == [('G.no-plus-noun', False)], [r.format('t') for r in rows]
 
 
+def test_scan_reference_lists_no_on_the_object_of_a_verb():
+    # "no" + noun after any verb is a no-noun row, since G.no-plus-noun
+    # negates the verb on the object. "no" after a form of be, a modal, a
+    # preposition other than "with", or a word that starts a clause (the
+    # subject of a claim about a set) is not listed.
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / 'doc.md'
+        write(p, 'The messages break no rule. The review found no issue.\n'
+                 'It passes because no key appears twice. A count is no signal.\n'
+                 "It will no doubt pass. It is in no file. It's no secret. A file that no entry names.\n")
+        rc, out, err = run('scan_reference.py', str(p))
+        assert rc == 0, f"object no-noun: rc={rc} err={err!r}"
+        rows = [l for l in out.split('\n') if '\tno-noun\t' in l]
+        where = [tuple(int(x) for x in r.split('\t')[0].split(':')[-2:]) for r in rows]
+        assert where == [(1, 20), (1, 46)], f"object no-noun: {rows!r}"
+
+
 # ---------- scan_sentences.py ----------
 
 SENTENCE_LENGTH_FIXTURE = (
@@ -3394,7 +3410,7 @@ def test_verify_references_crossref_query_and_responses():
 
 def test_verify_references_retries_a_title_split_by_a_line_break():
     # A title with a word split by a line break matches the indexed spelling,
-    # and when the first search finds no match, the title is asked again with
+    # and when the first search does not find a match, the title is asked again with
     # its hyphens removed. A compound keeps its hyphen reading too.
     import urllib.parse
     assert vref.title_match('Modeling library popu-larity', 'Modeling Library Popularity')
@@ -3788,7 +3804,7 @@ def test_export_rules_writes_general_layer_and_catalog():
     opening paragraph asks for instead. The catalog loses its title, preamble,
     status lines, `**Avoid patterns like:**` labels, and `---` lines, its
     headings are demoted, and each description is followed by a blank line and
-    its list. The file carries no layer for a single genre or file format, and
+    its list. The file does not carry a layer for a single genre or file format, and
     --ste adds the STE layer, also without its self-check."""
     with tempfile.TemporaryDirectory() as d:
         catalog = Path(d) / 'tropes.md'
@@ -4433,8 +4449,8 @@ def test_repository_hooks_match_setup_hooks():
     .codex/hooks.json have the events and matchers of CLAUDE_HOOKS and
     CODEX_HOOKS in setup_hooks.py, and each group runs the agent hook. The pi
     extension of the repository passes the events of pi to the same script.
-    .ai-slop/hooks.toml turns on each kind of text, and .ai-slop/hooks/ holds
-    no copy of the hook, since the agent hook runs the hook of the working
+    .ai-slop/hooks.toml turns on each kind of text, and .ai-slop/hooks/ does
+    not hold a copy of the hook, since the agent hook runs the hook of the working
     tree."""
     import json
     sys.path.insert(0, str(SCRIPTS))
@@ -4828,7 +4844,7 @@ def test_claude_code_hooks_check_each_kind_of_text():
 def test_codex_hooks_check_each_kind_of_text():
     """With .codex/hooks.json, which finds the hook from a subdirectory,
     Codex checks the files of apply_patch, a commit, a post, the report of
-    SubagentStop, and the last reply. Its encrypted brief reaches no hook."""
+    SubagentStop, and the last reply. Its encrypted brief does not reach a hook."""
     with tempfile.TemporaryDirectory() as d:
         project = _hooked_project(d)
         (project / 'docs').mkdir()
@@ -4960,12 +4976,12 @@ def test_pi_extension_checks_each_kind_of_text():
 
 
 def test_prose_hook_follows_the_configuration_and_the_limits():
-    """A kind set to false gets no check. A text with candidates only goes
+    """The hook does not check a kind set to false. A text with candidates only goes
     through with a note, and so does a post that the hook cannot read. After
     3 refusals of a kind, the texts of that kind go through until the next
     prompt. `ste` can name kinds, the glossary gives candidates, `exclude`
     skips files, and the hook skips ignored files and other repositories. A
-    project without hooks.toml gets no check, and a broken one fails with
+    project without hooks.toml is not checked, and a broken one fails with
     exit code 1."""
     import json
     with tempfile.TemporaryDirectory() as d:
@@ -5238,6 +5254,7 @@ TESTS = [
     test_scan_reference_lists_bare_quantifiers,
     test_scan_reference_lists_clause_final_quantifiers,
     test_scan_reference_lists_no_before_a_noun_phrase,
+    test_scan_reference_lists_no_on_the_object_of_a_verb,
     test_scan_sentences_counts_long_sentences_and_uniform_runs,
     test_scan_sentences_lists_passives_and_nominalizations,
     test_scan_sentences_skips_non_prose,

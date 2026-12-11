@@ -35,7 +35,7 @@ Kinds:
 
 The word count leaves out what the STE layer protects. A quotation counts as
 one word, and so does an inline code span, a URL, and, in a `.tex` file, a
-math span. A LaTeX command that carries no prose (e.g., a citation, a
+math span. A LaTeX command that does not carry prose (e.g., a citation, a
 reference, or a label) or prose outside the sentence (a footnote, a to-do note)
 counts as nothing, and any other command keeps only the text of its brace
 arguments.

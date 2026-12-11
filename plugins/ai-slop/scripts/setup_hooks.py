@@ -24,8 +24,8 @@ Without `--off`, the script writes these files into the project:
 `--off`, the script removes its groups from both JSON files, removes a JSON
 file that holds nothing else and a directory that is then empty, and deletes
 the pi extension and `.ai-slop/` with the configuration. A file that Git ignores in the project is named on
-stderr, since the hooks then reach no other clone. Exit codes: 0 on success
-and 2 on a usage error or a JSON file that cannot be read.
+stderr, since the hooks then do not reach another clone. Exit codes: 0 on
+success and 2 on a usage error or a JSON file that cannot be read.
 """
 import json
 import shutil

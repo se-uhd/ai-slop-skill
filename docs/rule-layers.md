@@ -23,8 +23,8 @@ precision and comparability. The rules carry `E.` keys and include a self-check.
 The book is not bundled and is not needed at runtime.
 
 Economist mode keeps project and academic conventions, including the default
-American spelling and required statistical detail. It sets no sentence-length
-limit, numerical quota, or automatic rounding rule. `--economist --ste` combines
+American spelling and required statistical detail. It does not set a
+sentence-length limit, a numerical quota, or an automatic rounding rule. `--economist --ste` combines
 both optional layers, retaining the stricter STE limits. An unresolved fact or
 interpretation goes under author judgment instead of a speculative rewrite.
 

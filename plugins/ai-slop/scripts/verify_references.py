@@ -403,9 +403,9 @@ def crossref_by_title(title, mailto=None, authors=()):
     MAX_QUERY_AUTHORS author names, which rank the right work first. When no
     hit matches the title, the title is asked once more with its hyphens
     removed, because a word that a line break split ("popu-larity") survives
-    into a title copied from a PDF and matches no indexed spelling. A search
-    that answers 404 or without a result list has not answered, so it raises
-    NetworkError rather than return no match."""
+    into a title copied from a PDF and does not match an indexed spelling. A
+    search that answers 404 or without a result list has not answered, so it
+    raises NetworkError rather than report that no record matches."""
     forms = [title]
     if '-' in title and title.replace('-', '').strip():
         forms.append(title.replace('-', ''))
@@ -419,7 +419,7 @@ def crossref_by_title(title, mailto=None, authors=()):
                          {'User-Agent': _user_agent(mailto)})
         message = (data or {}).get('message')
         if not isinstance(message, dict) or 'items' not in message:
-            raise NetworkError('CrossRef search returned no result list')
+            raise NetworkError('CrossRef search did not return a result list')
         records += [_crossref_record(it) for it in message.get('items') or []]
         if any(title_match(title, r['title']) for r in records):
             break

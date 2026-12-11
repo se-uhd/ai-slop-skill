@@ -19,8 +19,8 @@ relevant subdirectories for the main document. The skill uses project
 instructions, the README, build configuration, and document content to identify
 the main LaTeX, PDF, Markdown, or plain-text work. It prefers editable source
 over a PDF of the same document and follows the files that a LaTeX root includes. A clear
-candidate is used directly, with a question only when discovery finds no document
-or leaves genuine ambiguity.
+candidate is used directly, with a question only when discovery does not find a
+document or leaves genuine ambiguity.
 
 Glossary mode reads a paper or document, groups its terms by concept, and
 creates or maintains `GLOSSARY.md` in the format of `shared/glossary-format.md`.
@@ -159,7 +159,7 @@ Conventions specific to one project, such as a venue's structural requirements (
 
 ## `/ai-slop:init`
 
-Init mode sets up the rules for the current client across projects, so that the assistant's replies in chat, the files it edits, its code comments, and its commit messages follow the rules without a review afterward. `scripts/export_rules.py` combines the general layer with the AI trope catalog (fetched live from tropes.fyi), each under its own heading, below an instruction to apply the rules to the text that the assistant writes or changes, and to let the writing conventions of the project itself take precedence. `--economist` adds the core Economist advice, and `--ste` adds the STE layer. Both flags can be combined. The file leaves out the self-check of each layer, which restates the rules item by item, and asks for the check in its opening paragraph instead. It also drops the status line of each catalog entry, its `**Avoid patterns like:**` label, and the `---` line after it. The file carries no rules for a single genre or file format. The scientific and LaTeX layers belong to a paper project and stay with `/ai-slop:writing`.
+Init mode sets up the rules for the current client across projects, so that the assistant's replies in chat, the files it edits, its code comments, and its commit messages follow the rules without a review afterward. `scripts/export_rules.py` combines the general layer with the AI trope catalog (fetched live from tropes.fyi), each under its own heading, below an instruction to apply the rules to the text that the assistant writes or changes, and to let the writing conventions of the project itself take precedence. `--economist` adds the core Economist advice, and `--ste` adds the STE layer. Both flags can be combined. The file leaves out the self-check of each layer, which restates the rules item by item, and asks for the check in its opening paragraph instead. It also drops the status line of each catalog entry, its `**Avoid patterns like:**` label, and the `---` line after it. The file does not carry rules for a single genre or file format. The scientific and LaTeX layers belong to a paper project and stay with `/ai-slop:writing`.
 
 In Claude Code, the default output remains `~/.claude/rules/ai-slop.md`. Claude Code reads every Markdown file under `~/.claude/rules/` at launch, in every project, so the rules load without an import in any `CLAUDE.md`. A path under `.claude/rules/` in a repository loads the file in that project only, and any other path writes the file for another use, such as knowledge for a claude.ai Project or an `@<path>` import. Running the mode again replaces the file with the current rules and catalog. The mode also replaces a file from `/ai-slop:export`, its former name. The skill asks before replacing any other file, so keep your own additions in a separate file. The general layer and the catalog come to about 20,000 tokens, which every session carries in its context. The file takes effect in the next session.
 

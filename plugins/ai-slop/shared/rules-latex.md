@@ -13,7 +13,7 @@ layer. The rationale behind the rules that a reader might push back on is in
 
 ## Dashes
 
-- **Write em-dashes without spaces** (`L.unspaced-em-dashes`). Write `word---word` in LaTeX source, with no spaces around the `---`. The unspaced form is the American typographic convention, matching the **Use American English consistently** (`G.american-english`) rule in the general layer. This rule governs spacing only. Whether a dash is the right mark at all is the **Em-dashes** (`G.em-dashes`) judgment in the general layer, and the literal `—` glyph is covered there by **Literal em-dash glyphs in source** (`G.em-dash-glyphs`). In a verbatim quote, keep the spacing of the source.
+- **Write em-dashes without spaces** (`L.unspaced-em-dashes`). Write `word---word` in LaTeX source, with no spaces around the `---`. The unspaced form is the American typographic convention (`G.american-english`). This rule governs spacing only, and `G.em-dashes` and `G.em-dash-glyphs` govern whether a dash belongs there. In a verbatim quote, keep the spacing of the source.
 
 ## Caption punctuation
 
@@ -21,33 +21,30 @@ layer. The rationale behind the rules that a reader might push back on is in
 
 ## Cross-references
 
-- **Use cross-reference macros** (`L.cross-reference-macros`). This rule is the LaTeX expression of the **Capitalize cross-references** (`S.capitalize-cross-references`) rule in the scientific layer. Use `\autoref{}` with capitalized autoref names, or explicit references such as `Section~\ref{sec:...}`, never lowercase "section 3". Cross-reference repeated content with `\autoref{}` or an explicit `\ref{}` rather than restating it (the **Avoid restatement across sections** (`S.no-restatement`) rule). Forward references to later sections are fine as `\autoref{}` / `\Cref{}` pointers.
+- **Use cross-reference macros** (`L.cross-reference-macros`). Use `\autoref{}` with capitalized autoref names, `\Cref{}`, or explicit references such as `Section~\ref{sec:...}`, never lowercase "section 3" or a hard-coded number (`S.capitalize-cross-references`). Point to content stated elsewhere with these macros instead of restating it (`S.no-restatement`).
 
 ## Citations
 
 - **Prefer `\citeauthor{}` over spelled-out author names** (`L.citeauthor`). When referring to authors in running text, use `\citeauthor{key}` (and `\citeyear{key}` where a year is needed) rather than typing names directly. The macro keeps author names synchronized with the BibTeX entry and avoids spelling or ordering errors. Write `\citeauthor{smith2020}` instead of "Smith et al." The same applies to possessives (`\citeauthor{smith2020}'s framework`) and to full author names at first mention.
-- **Leave a grounding comment on every new citation** (`L.grounding-comments`). This rule is the LaTeX mechanism for the **Ground every claim you attribute to a citation** (`S.ground-claims`) rule in the scientific layer. Add a LaTeX comment leading with the `% GROUNDING` marker after the `\cite{}` with a direct quote supporting the claim. Two placements of the key are accepted and the tooling recognizes both: `% GROUNDING: "..."` (or `% GROUNDING: <key> -- "..."`), and `% GROUNDING <key>: "..."` with the key named before the colon. Prefer the per-key form when one sentence cites several keys, since each key gets its own grounded quote on its own line. These comments leave an audit trail for co-authors. A review must list every `\cite{}` still missing a grounding comment as a grounding to-do. `/ai-slop:revise` inserts `% GROUNDING: TODO verify <key>` stubs for the author to fill. `/ai-slop:ground` fills the comments outright. It fetches each cited source and inserts a retrieved verbatim quote (or a `TODO verify -- <reason>` stub when the source cannot be retrieved, never a quote from memory).
+- **Leave a grounding comment on every new citation** (`L.grounding-comments`). This rule records the grounding of `S.ground-claims` in the source. Add a LaTeX comment leading with the `% GROUNDING` marker after the `\cite{}` with a direct quote supporting the claim. Two placements of the key are accepted and the tooling recognizes both: `% GROUNDING: "..."` (or `% GROUNDING: <key> -- "..."`), and `% GROUNDING <key>: "..."` with the key named before the colon. Prefer the per-key form when one sentence cites several keys, since each key gets its own grounded quote on its own line. These comments leave an audit trail for co-authors. The quote must come from the retrieved source, never from memory. Where the source cannot be retrieved, write a `% GROUNDING: TODO verify <key>` stub instead. A review must list every `\cite{}` still missing a grounding comment as a grounding to-do.
 
 ## Editorial comments
 
-- **Keep metacommentary in comment macros** (`L.editorial-comments`). This rule is the LaTeX placement for the **No author-voice metacommentary in published prose** (`G.no-metacommentary`) rule in the general layer. Put author-voice asides and notes-to-self inside editorial comment macros (`\todo{}`, or author-note macros that the project defines) or `%` comments, where they do not render, rather than in body text.
+- **Keep metacommentary in comment macros** (`L.editorial-comments`). Under `G.no-metacommentary`, put author-voice asides and notes-to-self inside editorial comment macros (`\todo{}`, or author-note macros that the project defines) or `%` comments, where they do not render, rather than in body text.
 
 ## BibTeX
 
-- **Verify every entry** (`L.verify-bibtex`). This rule is the BibTeX expression of the **Verify every reference** (`S.verify-references`) rule in the scientific layer. Every entry must be checked against a reliable source before it goes into the `.bib` file. A review must run an automated reference check that flags unresolvable DOIs and title/year/venue mismatches. Its output is advisory. Confirm before acting, and never call a reference fabricated on the basis of a visual check.
-- **Source priority** (`L.source-priority`). Use these sources in order: (1) DBLP, if the work appears there. DBLP entries are curated and consistently formatted. (2) The publisher page, if a DOI is provided. Resolve the DOI and pull metadata from the landing page. (3) Google Scholar or a general web search as a last resort, cross-checked against the actual paper.
-- **Check at minimum** (`L.check-fields`). Author names and ordering, title (exact, including capitalization in the original), year, venue name (full and abbreviated), volume / number / pages, and DOI.
-- **Do not invent fields** (`L.no-invented-fields`). This rule restates the **Do not invent fields** (`S.no-invented-fields`) rule in the scientific layer for the `.bib` file. If a field (e.g., pages, volume) cannot be confirmed, omit it. A missing field is better than a wrong one.
+- **Verify every entry** (`L.verify-bibtex`). Verify each `.bib` entry as `S.verify-references` and `S.no-invented-fields` require before it goes into the file, and keep the capitalization of the original title. A review must run the automated reference check, which flags unresolvable DOIs and mismatches of title, year, or venue. Its output is advisory. Confirm before acting, and never call a reference fabricated on the basis of a visual check.
 
 ## Self-check before presenting text (LaTeX)
 
 Apply these in addition to the general- and scientific-layer self-checks:
 
-1. **Caption punctuation** (`L.caption-punctuation`). For every `\paragraph{}`, `\subparagraph{}`, and run-in `\textbf{}` caption, check what immediately follows. If the body is a separate sentence on the captioned topic, end the caption with `.`. If it introduces a list, a numbered structure (`(1) ... (2) ... (3) ...`), or a clause that grammatically completes the caption, end it with `:`. AI defaults to `.` here regardless of context. Under a class that appends the period to `\paragraph{}` itself, such as `acmart`, a `\paragraph{}` caption without a period is correct as written. Display headings (e.g., `\section{}`) should not end with a punctuation mark.
+1. **Caption punctuation** (`L.caption-punctuation`). Check the end of each `\paragraph{}`, `\subparagraph{}`, and run-in `\textbf{}` caption against what follows it, and of each display heading.
 2. **LaTeX quotation marks** (`L.quotes`). Replace straight `"` and `'` with <code>``...''</code> and <code>`...'</code>.
-3. **Cross-reference macros** (`L.cross-reference-macros`). Verify that cross-references are capitalized and use `\autoref{}` / `\ref{}` / `\Cref{}`, not lowercase or hard-coded numbers.
-4. **Author names** (`L.citeauthor`). Replace spelled-out author names in running text with `\citeauthor{}` (and `\citeyear{}` where a year is needed).
-5. **Grounding comments** (`L.grounding-comments`). List every `\cite{}` that lacks a grounding comment as a grounding to-do (always, not conditionally). A complete grounding comment leads with `% GROUNDING` (either `% GROUNDING: "..."` or `% GROUNDING <key>: "..."`) and carries a direct quote from the cited paper.
-6. **Metacommentary placement** (`L.editorial-comments`). Move any author-voice aside or note-to-self out of body text into a `\todo{}`, an author-note macro, or a `%` comment.
-7. **BibTeX verification (if applicable)** (`L.verify-bibtex`, `L.source-priority`, `L.check-fields`, `L.no-invented-fields`). Verify each entry against DBLP (preferred), the publisher page via DOI, or Google Scholar. Confirm author names, title, year, venue, and DOI. Omit any field that cannot be confirmed. Run the reference check of `/ai-slop:review` to flag unresolvable DOIs and metadata mismatches. Sanity-check before treating an entry as fabricated.
-8. **Em-dash spacing** (`L.unspaced-em-dashes`). Replace spaced ` --- ` with unspaced `word---word`. Leave verbatim quotes as their source spaces them.
+3. **Cross-reference macros** (`L.cross-reference-macros`). Check that each cross-reference uses a macro and a capitalized name.
+4. **Author names** (`L.citeauthor`). Replace spelled-out author names in running text with `\citeauthor{}`.
+5. **Grounding comments** (`L.grounding-comments`). List each `\cite{}` without a complete grounding comment as a grounding to-do.
+6. **Metacommentary placement** (`L.editorial-comments`). Move author-voice asides and notes-to-self out of body text.
+7. **BibTeX verification (if applicable)** (`L.verify-bibtex`). Verify each entry, and run the reference check of `/ai-slop:review`.
+8. **Em-dash spacing** (`L.unspaced-em-dashes`). Replace a spaced ` --- ` with `word---word` outside verbatim quotes.
