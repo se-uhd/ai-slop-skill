@@ -16,11 +16,11 @@ Releases must follow the release protocol in `AGENTS.md`. Run the smoke suite wi
 
 ## Commit messages
 
-Commit messages must follow Conventional Commits with a body of short bullets, as `AGENTS.md` describes. `scripts/check_commit_message.py` checks the format. Enable its Git hook in your clone with `git config core.hooksPath .githooks`. Claude Code, Codex, and pi run the check after each commit through `scripts/agent_hook.py`, and the workflow `commit-messages.yml` runs it on each pull request and on each push to `main`.
+Commit messages must follow Conventional Commits with a body of short bullets, as `AGENTS.md` requires. `scripts/check_commit_message.py` checks the format. Enable its Git hook in your clone with `git config core.hooksPath .githooks`. Claude Code, Codex, and pi run the check after each commit through `scripts/agent_hook.py`, and the workflow `commit-messages.yml` runs it on each pull request and on each push to `main`.
 
 ## Markdown checks
 
-`scripts/check_markdown_limits.py` checks the length and structure of the README, `AGENTS.md` with `CLAUDE.md`, each `SKILL.md`, and the changelog against the limits in `scripts/markdown_limits.toml`, which names the source of each limit. The smoke suite runs it. After an agent edits a Markdown file, `scripts/agent_hook.py` runs the check and `lint_markdown.py` on the file. `AGENTS.md` describes how Claude Code, Codex, and pi run the hook.
+`scripts/check_markdown_limits.py` checks the length and structure of the README, `AGENTS.md` with `CLAUDE.md`, each `SKILL.md`, and the changelog against the limits in `scripts/markdown_limits.toml`, which lists the source of each limit. The smoke suite runs it. After an agent edits a Markdown file, `scripts/agent_hook.py` runs the check and `lint_markdown.py` on the file. How Claude Code, Codex, and pi run the hook is in `AGENTS.md`.
 
 ## Validating the manifests
 

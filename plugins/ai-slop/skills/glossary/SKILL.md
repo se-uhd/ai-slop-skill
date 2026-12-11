@@ -10,10 +10,10 @@ metadata:
 # AI Slop Review: Glossary Mode
 
 Read the document to establish its concepts, propose definitions where needed, and
-use the glossary to check how the document names those concepts. The glossary is
+use the glossary to check which terms the document uses for those concepts. The glossary is
 a maintained project document, and the terminology report records suggestions
 for revising the source. Preserve distinctions that matter to the author's
-argument and the connected prose that explains them.
+argument, and preserve their explanation in connected prose.
 
 ## Client and paths
 
@@ -117,7 +117,7 @@ proposal. Do not silently replace an existing definition when a later
 passage disagrees with it. Record the disagreement in the report.
 
 Write the glossary in the format of `../../shared/glossary-format.md`. Leave
-out the Code column unless the document names concepts with identifiers, as
+out the Code column unless the document uses identifiers for concepts, as
 the documentation of a library does. Each concept row must give a concise
 definition and a source location with a short verbatim supporting passage.
 Mark a definition as proposed ("Proposed," at the start of the Source cell)
@@ -152,10 +152,10 @@ convert only when the user asks for it.
    the Term cell, identifiers into the Code cell, and the file or section that
    defines the concept into the Source cell.
 2. Rewrite each definition in the form of `G.definition-form`: one statement
-   without an article that starts with the superordinate concept and names
+   without an article that starts with the superordinate concept and continues with
    the delimiting characteristics. Apply the substitution test to it. Move
    every other sentence of the old definition into a note that starts with
-   "Note:", or into the documentation that the Source cell names when the note
+   "Note:", or into the documentation that the Source cell lists when the note
    would only repeat it. Keep every restriction and decision.
 3. Move the avoided words into the avoid table with the replacement and the
    sense that the old entry gave. Resolve each avoided word that is also a
@@ -171,7 +171,7 @@ glossary, run `python3 "<skill-dir>/../../scripts/scan_glossary.py" <glossary> -
 It exits with status 1 and names each avoided word that is also a term or a
 variant of one. Remove each such word from the avoided vocabulary and state
 the distinction in a note of the term, as
-`../../shared/glossary-format.md` describes, in an existing glossary too. The
+`../../shared/glossary-format.md` requires, in an existing glossary too. The
 script also lists the definitions that a pattern marks as deficient, such as a
 definition that contains its term or two definitions that use each other's
 term. Revise each listed definition that you added or changed, unless the
@@ -193,8 +193,8 @@ When the glossary lists vocabulary to avoid, run
 `python3 "<skill-dir>/../../scripts/scan_glossary.py" <glossary> <file> ...`
 over the document and the files that it includes, or over a text extraction of
 a PDF. It lists each use of an avoided word with the replacement that the
-glossary names. The list holds candidates, and the Scope and reason cell of the
-row decides whether a use is in the avoided sense. The script also names on
+glossary lists. The list holds candidates, and the Scope and reason cell of the
+row determines whether a use is in the avoided sense. The script also names on
 stderr each avoided word that is a term of the glossary, which is a defect of
 the glossary (below). With `--ste`, also apply
 `T.one-meaning` to the key words of the document that are not glossary terms,

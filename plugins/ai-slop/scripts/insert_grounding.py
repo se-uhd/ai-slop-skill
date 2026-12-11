@@ -106,7 +106,7 @@ def grounds_key(text, key):
     """True if `text` is a GROUNDING comment with `key` as its key field.
     Recognizes both `% GROUNDING: <key> -- "<quote>"` (the form this script
     writes) and `% GROUNDING <key>: "<quote>"` (the per-key form authors use when
-    one sentence cites several keys, each grounded on its own line). Only the
+    one sentence has several cited keys, each grounded on its own line). Only the
     header (before the quote, the ` -- ` TODO separator, and a trailing
     key/quote-delimiter colon) is examined, so a key appearing inside a quote
     body does not count as already grounding that key, which preserves resumability
@@ -199,7 +199,7 @@ def plan_file(lines, sites, quotes, stats):
             if stub_idx is not None:
                 new_line = leading_ws(lines[stub_idx]) + body
                 if lines[stub_idx] == new_line:
-                    stats['skipped_existing'] += 1  # stub already says exactly this
+                    stats['skipped_existing'] += 1  # stub already has exactly this text
                     continue
                 replacements[stub_idx] = new_line
                 stats['replaced'] += 1

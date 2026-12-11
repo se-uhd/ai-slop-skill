@@ -14,7 +14,7 @@ for each concept in `GLOSSARY.md`, and check how the repository names them.
 This mode is the repository counterpart of `/ai-slop:glossary`, which works on
 one document. The glossary is maintained project content, and the terminology
 report records suggestions for revising the files. Preserve distinctions that
-matter to the project and the connected prose that explains them.
+matter to the project, and preserve their explanation in connected prose.
 
 ## Client and paths
 
@@ -35,7 +35,7 @@ positional path to a directory overrides it. For one document, use
 `/ai-slop:glossary`.
 
 - **Glossary.** The default is `GLOSSARY.md` at the repository root, or the
-  glossary that the project instructions name. `--glossary=<path>` selects
+  glossary that is named in the project instructions. `--glossary=<path>` selects
   another path, resolved from the repository root.
 - **Check mode.** `--check` reads the existing glossary and writes only
   `ai-slop-report.md`. If the glossary does not exist, explain that a normal
@@ -100,7 +100,7 @@ that holds source code is a using source. When the using sources are too large
 to read in one pass, as a guide more than about 5,000 scan lines, read them
 through searches instead: the candidates that `scan_glossary.py` lists and a
 search of the scan for the names, variants, and likely competing names of each
-concept. The report must name the directories read in full and those covered by
+concept. The report must list the directories read in full and those covered by
 searches.
 
 ## Establish the concepts
@@ -146,11 +146,11 @@ proposal. Do not silently replace an existing definition when a later
 passage disagrees with it. Record the disagreement in the report.
 
 Write the glossary in the format of `../../shared/glossary-format.md`, with the
-Code column. The scope paragraph must name the directories and kinds of text that
+Code column. The scope paragraph must list the directories and kinds of text that
 the glossary covers, the records and data that the check skips, and the source
-that decides between sources. Mark a definition as proposed unless a defining
-source states it. Write each definition in the form that the format
-describes, following `G.definition-form`: the superordinate concept without an
+that takes precedence over other sources. Mark a definition as proposed unless a defining
+source contains it. Write each definition in the form that the format
+requires, following `G.definition-form`: the superordinate concept without an
 article, the delimiting characteristics, and notes for the rest. A definition
 and its notes must preserve what counts as an instance, what it excludes, and
 how it differs from neighboring concepts, without adding facts that the
@@ -178,7 +178,7 @@ convert only when the user asks for it.
    without an article that starts with the superordinate concept and names
    the delimiting characteristics. Apply the substitution test to it. Move
    every other sentence of the old definition into a note that starts with
-   "Note:", or into the documentation that the Source cell names when the note
+   "Note:", or into the documentation that the Source cell lists when the note
    would only repeat it. Keep every restriction and decision.
 3. Move the avoided words into the avoid table with the replacement and the
    sense that the old entry gave. Resolve each avoided word that is also a
@@ -194,7 +194,7 @@ Never list a term of the glossary as vocabulary to avoid. Before finishing, run
 It exits with status 1 and names each avoided word that is also a term or a
 variant of one. Remove each such word from the avoided vocabulary and state
 the distinction in a note of the term, as
-`../../shared/glossary-format.md` describes, in an existing glossary too. The
+`../../shared/glossary-format.md` requires, in an existing glossary too. The
 script also lists the definitions that a pattern marks as deficient, such as a
 definition that contains its term or two definitions that use each other's
 term. Revise each listed definition that you added or changed, unless the
@@ -207,9 +207,9 @@ Check the repository against the glossary in both modes.
 1. **Avoided vocabulary.** Pipe the scan into
    `python3 "<skill-dir>/../../scripts/scan_glossary.py" <glossary> --root=<root> --counts`,
    adding an `--exclude=<glob>` for each record or data path that the glossary
-   exempts, in its scope paragraph or, in an older format, wherever it names
+   exempts, in its scope paragraph or, in an older format, wherever it lists
    the exempt files. The counts show how many uses each avoided word has and
-   the scope that the glossary states for it, such as the Scope and reason
+   the scope that the glossary defines for it, such as the Scope and reason
    cell or a sense in parentheses, and the words without a use come last
    with zero counts. An avoided word that is also a term is named on stderr and
    left out of the counts. Report it as a defect of the glossary (below).
@@ -253,9 +253,9 @@ Report a defect of the glossary itself as a finding on the glossary under
 - an avoided word that is also a term: the revision removes the word from the
   avoided vocabulary and states the distinction in a note of the term
 - an avoided word without a sense that the project uses correctly in other
-  senses: the revision names the avoided sense
-- a row that rules out a label of the interface that the glossary names as its
-  reference: the revision limits the row to the other text
+  senses: the revision adds the avoided sense
+- a row that rules out a label of the interface that is the
+  reference of the glossary: the revision limits the row to the other text
 
 Report a deficient definition as a finding on the glossary under
 `G.definition-form`, with the definition rewritten in the form of the format
@@ -299,9 +299,9 @@ date. Each
 and `Reason`, with a rule key from the general layer (or `T.one-meaning` in
 STE mode) and an exact quote from one line of the file, not the scan line and
 without the comment leader of a wrapped doc-comment, so that `/ai-slop:revise`
-can locate it. The Reason of a finding on avoided vocabulary must name the row of
-the glossary (`GLOSSARY.md:<line>`), and the Reason of a finding on a second
-name must say that the glossary does not list it. Put a supporting passage from
+can locate it. In the Reason of a finding on avoided vocabulary, give the row of
+the glossary (`GLOSSARY.md:<line>`), and in the Reason of a finding on a second
+name, state that the glossary does not list it. Put a supporting passage from
 another file in `Reason` with its location.
 
 Use `Cross-cutting metrics`, in place of the subsections of the template, for
@@ -332,6 +332,6 @@ findings for one file.
 - `../../shared/rules-general.md` and, with `--ste`, `../../shared/rules-ste.md`
   hold the terminology rules.
 - `../../scripts/scan_repo.py` extracts the text of the repository, and
-  `../../scripts/scan_glossary.py` lists the uses of avoided vocabulary. Their
-  module docstrings document inputs, outputs, exit codes, and limitations.
+  `../../scripts/scan_glossary.py` lists the uses of avoided vocabulary. Inputs,
+  outputs, exit codes, and limitations are in their module docstrings.
 - `../../scripts/lint_markdown.py` lints the outputs.

@@ -2,8 +2,8 @@
 """check_markdown_limits.py [--root <dir>] [--config <file>] [<file> ...]
 
 Check the Markdown files of the repository against the length and structure
-limits in scripts/markdown_limits.toml. Each [[limit]] entry names its files
-with `paths` globs, relative to the repository root, and the source of its
+limits in scripts/markdown_limits.toml. Each [[limit]] entry selects its files
+with `paths` globs, relative to the repository root, and gives the source of its
 limits, which each violation repeats. An entry sets one or more of these
 limits:
 
@@ -28,8 +28,8 @@ sentence split of plugins/ai-slop/scripts/scan_sentences.py, so a quotation,
 a code span, or an abbreviation such as "e.g." does not end a sentence.
 
 Without a file, the script checks every entry. With files, it checks the
-entries that name one of them, so an edit of CLAUDE.md checks AGENTS.md and
-CLAUDE.md together. A file that no entry names has no limits.
+entries that match one of them, so an edit of CLAUDE.md checks AGENTS.md and
+CLAUDE.md together. A file that no entry matches has no limits.
 
 Exits 0 when every limit holds, 1 with each violation on stderr when a limit
 breaks, and 2 on a usage error or an invalid configuration.

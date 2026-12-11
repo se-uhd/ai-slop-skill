@@ -3,7 +3,7 @@
 # with its rule and its line, and a candidate that needs judgment is a note.
 # This repository runs plugins/ai-slop/scripts/prose_hook.py of its working
 # tree through scripts/agent_hook.py, not a copy in .ai-slop/hooks/, so do not
-# run /ai-slop:hooks here. AGENTS.md describes the setup. A change applies to
+# run /ai-slop:hooks here. The setup is in AGENTS.md. A change applies to
 # the next event.
 
 # The kinds of text to check. Set a kind to false to turn its check off.
@@ -24,8 +24,8 @@ glossary = "GLOSSARY.md"
 # The files that the check of an edit skips, as shell patterns relative to the
 # root of the repository.
 exclude = [
-    # The rule layers and their rationale quote the glyphs and the tropes that
-    # the rules name, as examples.
+    # The rule layers and their rationale contain the glyphs and the tropes that
+    # the rules list, as examples.
     "plugins/ai-slop/shared/rules-*.md",
     # The docstring of the glyph scan lists each glyph that the scan finds.
     "plugins/ai-slop/scripts/scan_glyphs.py",
@@ -41,9 +41,9 @@ exclude = [
     "plugins/ai-slop/scripts/refresh_vendor.py",
 ]
 
-# Each [[post-tools]] table names a tool that posts a text, such as the tool
+# Each [[post-tools]] table defines a tool that posts a text, such as the tool
 # of an MCP server that posts to a chat. `name` is a regular expression for
-# the whole name of the tool, and `fields` names the fields of its input that
+# the whole name of the tool, and `fields` lists the fields of its input that
 # hold the text (default ["text"]).
 # [[post-tools]]
 # name = "mcp__slack__slack_post_message"

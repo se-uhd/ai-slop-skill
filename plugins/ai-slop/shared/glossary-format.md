@@ -1,7 +1,7 @@
 # Glossary format
 
 `/ai-slop:glossary` and `/ai-slop:glossary-repo` write and maintain
-`GLOSSARY.md` in this format. A glossary names one term for each concept that
+`GLOSSARY.md` in this format. A glossary gives one term for each concept that
 readers of a project have to tell apart, defines the term, and lists the words
 that the project does not use for it. It records decisions and their sources.
 The uses of each term in the text are evidence for a check, so they belong in
@@ -14,13 +14,13 @@ the terminology report (`ai-slop-report.md`), which a later check writes again.
    the entry of the term that readers confuse with the other, and use the
    defined term in other entries without explaining it again.
 2. Define each concept by its kind and by what sets it apart. A definition
-   must name the superordinate concept, that is, the broader kind of thing, and
+   must contain the superordinate concept, that is, the broader kind of thing, and
    the delimiting characteristics that distinguish the concept from the other
    concepts of that kind (ISO 704:2022, 3.3). It should give the minimum that
    keeps readers from confusing the concept with related concepts, not a full
    account of it (ISO 704:2009, 6.2). Notes add what readers also need.
    Behavior, procedures, defaults, file layouts, counts, and history belong in
-   the documentation that the Source cell names.
+   the documentation that the Source cell lists.
 3. Put content with the same parts in every entry into a table, and use prose
    for the scope paragraph, the lead sentences, and the open questions.
 4. Include the concepts that readers have to tell apart, such as the object of
@@ -64,7 +64,7 @@ report.
 
 ### Scope paragraph
 
-One paragraph under the title, without a heading, must state the following:
+One paragraph under the title, without a heading, must contain the following:
 
 - The documents, directories, and kinds of text that the glossary covers, such
   as the documentation, the code comments, and the messages that users see.
@@ -72,7 +72,7 @@ One paragraph under the title, without a heading, must state the following:
   that keep the terms of their date, such as a changelog, dated decision
   records, and logs. Name these records by path or pattern (`docs/adr/*`),
   because the check reads its exemptions from this paragraph.
-- The source that decides when sources disagree, such as a codebook, a
+- The source that takes precedence when sources disagree, such as a codebook, a
   standard, or the wording of the user interface.
 - That a Source cell that starts with "Proposed" marks a definition inferred
   from use, which the authors have not confirmed.
@@ -138,24 +138,24 @@ and the substitution test finds others:
 - It contains its term, or two definitions each contain the term of the other,
   so that a reader who substitutes one for the other cannot finish either
   (ISO 704:2009, 6.5.2).
-- It says what the concept is not, unless the concept is the opposite of a
+- It defines the concept by what it is not, unless the concept is the opposite of a
   defined concept, as *nonconformity* is of *conformity* (ISO 704:2009, 6.5.4).
 - It defines a second concept on the way, repeats a characteristic of the
   superordinate concept, or lists the kinds of the concept (ISO 704:2009,
   6.3.5). Give a second concept a row of its own.
-- It tells how the concept operates or how to use it instead of what it is,
+- It covers how the concept operates or how to use it instead of what it is,
   which makes it an explanation (ISO 704:2009, 6.4.5). That account belongs in
-  the documentation that the Source cell names.
-- It explains the words of the term instead of the concept, as "tree bearing
+  the documentation that the Source cell lists.
+- It defines the words of the term instead of the concept, as "tree bearing
   cones" does for *coniferous tree* (ISO 704:2009, 6.3.5).
-- It admits instances that the sources exclude, or leaves out instances that
+- It includes instances that the sources exclude, or leaves out instances that
   they include (ISO 704:2009, 6.5.3).
 
 ### Value tables
 
 A concept with a closed set of values, such as states, codes, roles, or
 levels, must get a table with the columns Value and Meaning directly below the
-concept table. A sentence that names the concept must introduce the table, and
+concept table. A sentence with the name of the concept must introduce the table, and
 the values that the code or the data uses literally must be in code spans. The
 concept row must not list the values again.
 
@@ -172,22 +172,22 @@ One table for the whole glossary, sorted alphabetically by its first column:
 - **Scope and reason.** The sense in which the word is avoided, the part of the
   project where the restriction applies when it does not apply everywhere, and
   the reason in one sentence. A word avoided in one sense remains correct in
-  its other senses, and the cell must name the sense. For a word avoided only
-  in one spelling of capitals, the cell must say so, as in "With a capital C",
+  its other senses, and the cell must contain the sense. For a word avoided only
+  in one spelling of capitals, the cell must contain this restriction, as in "With a capital C",
   and the scan then matches that spelling only. Do not repeat the exemptions
-  that the scope paragraph states.
+  in the scope paragraph.
 
 The table must never list a term of the concept tables or a variant of one,
 not even in one sense. When readers use a term for a neighboring concept, as
 "rating" for the score of a rating, a note of the term that readers confuse
-must state the distinction (principle 1). `scan_glossary.py --lint` names each
+must contain the distinction (principle 1). `scan_glossary.py --lint` names each
 avoided word that is also a term.
 
 ### Open questions
 
 A bulleted list of the distinctions and choices that the sources leave open.
-Each item must name the terms, give the competing readings with their
-locations, and say what would settle the question. Remove a settled question
+Each item must contain the terms, the competing readings with their
+locations, and what would settle the question. Remove a settled question
 from the list, and put the decision into the rows that it changes. Leave out
 the section when no question is open.
 
@@ -203,7 +203,7 @@ definitions that it adds or changes in the form of the Definition column.
 In a conversion, keep the content of every definition, variant, restriction,
 and decision. Rewrite each definition in the form of the Definition column, and
 move the other sentences of the old definition into notes or into the
-documentation that the Source cell names. Move accepted variants into the Term
+documentation that the Source cell lists. Move accepted variants into the Term
 cells, identifier lists into the Code cells, decisions into the definitions or
 the rows of the avoid table that they settle, and a status column into the
 "Proposed," marker. Drop the columns that list where a word is used.
@@ -213,8 +213,8 @@ the rows of the avoid table that they settle, and a status column into the
 The rules for definitions follow ISO 704, *Terminology work: Principles and
 methods*. ISO 704:2022 replaces ISO 704:2009 and defines the intensional
 definition, the form of the Definition column, in its clause 3.3. Its table of
-contents keeps the subclauses of the 2009 edition that the clause numbers
-above cite: the nature of intensional definitions (6.4.2), writing them
+contents keeps the subclauses of the 2009 edition with the clause numbers
+above: the nature of intensional definitions (6.4.2), writing them
 (6.4.3), the substitution principle (6.4.4), deficient definitions (6.5), and
 information that supplements a definition (6.6).
 
@@ -227,7 +227,7 @@ This glossary covers the README, the documents in `docs/`, and the comments
 and user-facing messages of the code in `src/`. `CHANGELOG.md` and the
 decision records in `docs/adr/*` keep the terms of their date, and quotations
 and identifiers keep their wording. Where the documents disagree,
-`docs/releasing.md` decides. A source that starts with "Proposed" marks a
+`docs/releasing.md` takes precedence. A source that starts with "Proposed" marks a
 definition inferred from use, which the maintainers have not confirmed.
 
 ## Builds and releases
@@ -245,7 +245,7 @@ definition inferred from use, which the maintainers have not confirmed.
 |---|---|
 | `pending` | The build has started and has not finished. |
 | `built` | The bundle exists, and its checksum is recorded. |
-| `failed` | The build stopped with an error, and the log names the step. |
+| `failed` | The build stopped with an error, and the log contains the name of the step. |
 
 ## Vocabulary to avoid
 

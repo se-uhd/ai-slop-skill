@@ -1,7 +1,7 @@
 # The length and structure limits of the Markdown files of this repository.
 # scripts/check_markdown_limits.py reads this file. Each [[limit]] applies to
-# the files that its `paths` globs name, relative to the repository root, and a
-# violation repeats the `source` of its limit. A file that no entry names has
+# the files that its `paths` globs match, relative to the repository root, and a
+# violation repeats the `source` of its limit. A file that no entry matches has
 # no limits.
 
 # A token count is an approximation: the number of characters divided by

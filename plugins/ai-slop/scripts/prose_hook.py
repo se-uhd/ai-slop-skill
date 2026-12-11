@@ -27,7 +27,7 @@ judgment is a note that never blocks. The kinds of text and their events:
     repository.
   - post: before a shell command that posts a title, a body, or a comment
     with `gh`, `glab`, or `git push` (shell_line.py), and before a call of a
-    tool that `[[post-tools]]` names, such as the tool of an MCP server that
+    tool that a `[[post-tools]]` table defines, such as the tool of an MCP server that
     posts to a chat.
   - brief: before a call that hands a brief to a subagent: `prompt` of
     `Agent` and `Task`, `message` of `SendMessage` and `steer_subagent`, and

@@ -88,12 +88,12 @@ ste = false
 # The glossary whose vocabulary to avoid gives candidates. "" turns it off.
 glossary = "GLOSSARY.md"
 # The files that the check of an edit skips, as shell patterns relative to the
-# root of the repository, such as a file that documents glyphs.
+# root of the repository, such as a file about glyphs.
 exclude = []
 
-# Each [[post-tools]] table names a tool that posts a text, such as the tool
+# Each [[post-tools]] table defines a tool that posts a text, such as the tool
 # of an MCP server that posts to a chat. `name` is a regular expression for
-# the whole name of the tool, and `fields` names the fields of its input that
+# the whole name of the tool, and `fields` lists the fields of its input that
 # hold the text (default ["text"]).
 # [[post-tools]]
 # name = "mcp__slack__slack_post_message"

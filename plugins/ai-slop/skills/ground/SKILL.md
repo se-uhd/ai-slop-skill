@@ -13,7 +13,7 @@ This skill fills the grounding comments that review mode flags as missing. `/ai-
 
 **Audience and tone.** The default user is an author who has citations to ground before submission. The result is an audit trail in the source: a quote that co-authors and reviewers can check against each citation. Frame the summary as work completed and work still needing the author's attention, not as a verdict.
 
-**The anti-fabrication rule.** Write a quote into the paper *only* when the source text was actually retrieved (fetched from the web or read from a local file). If it was not retrieved, write `TODO verify -- <reason>`, never an approximation, paraphrase, or remembered quote. This rule applies the principle of the skill, to verify rather than assert. The grounding comment certifies that the cited source says what the paper claims, so a fabricated quote is worse than an honest TODO. Hold every grounding agent to this rule, and do not rely on the agents alone. Step 6 re-reads each named source and checks that the quote occurs in it before anything is written.
+**The anti-fabrication rule.** Write a quote into the paper *only* when the source text was actually retrieved (fetched from the web or read from a local file). If it was not retrieved, write `TODO verify -- <reason>`, never an approximation, paraphrase, or remembered quote. This rule applies the principle of the skill, to verify rather than assert. The grounding comment is the evidence that the claim of the paper is in the cited source, so a fabricated quote is worse than an honest TODO. Hold every grounding agent to this rule, and do not rely on the agents alone. Step 6 re-reads each named source and checks that the quote occurs in it before anything is written.
 
 ## Client and paths
 
@@ -37,7 +37,7 @@ The skill operates on the LaTeX paper in the current working directory. No argum
 - **Paper.** Auto-detect by running `python3 "<skill-dir>/../../scripts/find_latex_root.py"`. Exit 0 means that the printed path is the root. Exit 2 means multiple candidate roots, so list them and ask which to ground. Exit 1 means no `.tex` root, so stop. A `.tex` path can be passed as the first argument to override the scan.
 - **Scope check.** Run `python3 "<skill-dir>/../../scripts/detect_scope.py" <resolved-path>`. Proceed only on `latex`. On `general`, stop and tell the user that grounding is LaTeX-only.
 - **Local sources (optional).** Paywalled articles, books, and other sources that the web does not expose can be grounded from files that the user supplies. If the user names PDFs or a directory of them, pass those paths to the grounding agents so they can read the source text directly. Mention this option when sources come back `paywalled` or `book`.
-- **Data sent off the machine.** Each agent searches the web with the claim sentence and the source metadata, so sentences of an unpublished manuscript reach search engines and publisher sites. Say so when the user asks about confidentiality, and use local sources for a draft that must not leave the machine.
+- **Data sent off the machine.** Each agent searches the web with the claim sentence and the source metadata, so sentences of an unpublished manuscript reach search engines and publisher sites. Mention this when the user asks about confidentiality, and use local sources for a draft that must not leave the machine.
 
 ## Workflow
 
@@ -69,7 +69,7 @@ The skill operates on the LaTeX paper in the current working directory. No argum
 8. **Summarize.** Tell the user, in plain terms:
    - How many citations were grounded with a retrieved quote, and how many of those quotes step 6 confirmed mechanically.
    - How many got a TODO, broken down by reason (`unverified` marks a returned quote that the check could not find in its source).
-   - **The `source-does-not-support` cases, called out first.** Each one flags a likely miscitation (a wrong key, or a citation that claims more than the source says), because the source was read and does not back the claim. Report each one with its key and the claim so that the author can fix the citation, not just the comment.
+   - **The `source-does-not-support` cases, called out first.** Each one flags a likely miscitation (a wrong key, or a claim that goes further than the source), because the source was read and does not back the claim. Report each one with its key and the claim so that the author can fix the citation, not just the comment.
    - Any keys missing `.bib` metadata.
 
 9. **Stop.** Leave the edits in the working tree. The user inspects them with `git diff` and commits when satisfied. Do not commit, and do not run a review.
@@ -125,7 +125,7 @@ Map each result to `grounding-quotes.json`: `status: 'quote'` becomes `{quote, s
 ## Bundled files
 
 - `../../scripts/extract_cites.py`: resolves the LaTeX root, follows `\input` / `\include`, and emits the `sites` / `by_key` / `meta` JSON. Shares its citation scanner with `find_citation_issues.py` (`cite_scan.py`) and its `.bib` parser with `check_bib_fields.py` / `verify_references.py` (`bib_parse.py`).
-- `../../scripts/check_quotes.py`: checks each returned quote against the source that it names and downgrades each quote that it cannot find.
+- `../../scripts/check_quotes.py`: checks each returned quote against the source given with it and downgrades each quote that it cannot find.
 - `../../scripts/insert_grounding.py`: writes the `% GROUNDING:` comments back idempotently from the quotes JSON.
 - `../../scripts/find_latex_root.py`, `../../scripts/detect_scope.py`: locate the root and restrict the skill to LaTeX.
 - `../../shared/rules-latex.md`: defines the `% GROUNDING:` convention that this skill fills. Read it as a fallback when the user asks why grounding matters.

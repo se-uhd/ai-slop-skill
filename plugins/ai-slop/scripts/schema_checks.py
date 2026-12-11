@@ -12,7 +12,7 @@ The checks against `ai-slop-report.md` and `WRITING.md`:
                                 appears inside that section. A
                                 WRITING.md is recognized by its H1, which
                                 `/ai-slop:writing` writes as "Writing rules for
-                                this project" (older files say "paper").
+                                this project" (older files have "paper").
 
 The linter (`lint_markdown.py`, synced from pymarkdown-skill) loads this
 file via importlib and calls `schema_findings(text, path)` at lint time.

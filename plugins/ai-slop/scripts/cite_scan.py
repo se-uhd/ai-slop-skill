@@ -19,7 +19,7 @@ Grounding-comment forms recognized by has_grounding / is_grounding_comment:
   - `% GROUNDING: "<quote>"`            marker then quote
   - `% GROUNDING: <key> -- "<quote>"`   the form insert_grounding.py writes
   - `% GROUNDING <key>: "<quote>"`      the key named before the colon, common
-                                        when one sentence cites several keys and
+                                        when one sentence has several cited keys and
                                         each is grounded on its own comment line
 A grounding comment is any `%` comment with the GROUNDING marker as its first
 word. The key placement and the colon position do not matter.

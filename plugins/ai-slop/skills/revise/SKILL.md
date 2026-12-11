@@ -33,7 +33,7 @@ Do not invoke when the user wants a fresh review (use `/ai-slop:review` instead)
 Both inputs default to the current working directory. No arguments are required.
 
 - **Report.** Defaults to `ai-slop-report.md` in the working directory. If that file does not exist, ask the user to point to the report (or to run `/ai-slop:review` first). The report must match the schema produced by `/ai-slop:review` (i.e., Findings by section or, for a repo-mode report, Findings by file, then Cross-cutting metrics and Items requiring author judgment).
-- **Document.** The `**Paper:**` header of the report names the file that the review read. Use that path when it exists. Otherwise auto-detect a LaTeX root by running `python3 "<skill-dir>/../../scripts/find_latex_root.py"`. Exit 0 means that the printed path is the paper. Exit 2 means that multiple candidates were printed, so ask the user. Exit 1 with no path in the report means there is nothing to edit, so stop. Edit a Markdown or plain-text document the same way as LaTeX, minus the LaTeX-only steps (following `\input`, the syntax check in step 3, and the grounding stubs in step 4). PDF input is not supported, since revise mode edits source text.
+- **Document.** The `**Paper:**` header of the report contains the path of the file that the review read. Use that path when it exists. Otherwise auto-detect a LaTeX root by running `python3 "<skill-dir>/../../scripts/find_latex_root.py"`. Exit 0 means that the printed path is the paper. Exit 2 means that multiple candidates were printed, so ask the user. Exit 1 with no path in the report means there is nothing to edit, so stop. Edit a Markdown or plain-text document the same way as LaTeX, minus the LaTeX-only steps (following `\input`, the syntax check in step 3, and the grounding stubs in step 4). PDF input is not supported, since revise mode edits source text.
 
 **Optional path overrides.** Paths can still be passed as arguments. The first argument is the report path, and the second is the document path. For a repo-mode report, the second argument selects one file, and only the findings under its `### <relpath>` heading are applied.
 
@@ -72,7 +72,7 @@ Revise mode does not load the trope catalog at runtime. The report already conta
 ## Constraints
 
 - **Trust the suggested revisions in the report.** Do not re-derive them from the rule layers or tropes.fyi. If a suggestion looks wrong, flag it in the "Skipped" list with the reason rather than silently substituting your own.
-- **Edit only what the report asks for.** Do not "improve" prose that was not flagged. Do not add or remove citations, change figures, or restructure sections.
+- **Edit only what the findings of the report cover.** Do not "improve" prose that was not flagged. Do not add or remove citations, change figures, or restructure sections.
 - **Reformulate, do not delete.** Apply each suggested revision as written. If the suggested revision of a finding would delete a substantive statement (a claim, example, or qualification, not mere filler) and nothing indicates that the author asked for a cut, treat it as a suggestion that looks wrong. Log it in the "Skipped" list with the reason rather than delete. Genuine filler flagged by the concision rules may be removed.
 - **One edit or patch hunk per finding.** Bundling makes diffs harder to review.
 - **Preserve formatting.** Match the surrounding context (line breaks, indentation, comment placement) when replacing.

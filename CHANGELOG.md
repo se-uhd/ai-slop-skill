@@ -6,14 +6,18 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ### Added
 
-- `S.no-citation-nouns` tells the writer not to use a citation marker as a noun, as in "[8] found" or "as shown in [8]". The fix attaches the marker to the names of the authors, to the title, or to a noun that describes the work, as in "Smith et al. [8] found". Self-check item 2 of the scientific layer and the rationale changed with the rule.
+- `S.no-citation-nouns` does not allow a citation marker as a noun, as in "[8] found" or "as shown in [8]". The fix attaches the marker to the names of the authors, to the title, or to a noun that describes the work, as in "Smith et al. [8] found". Self-check item 2 of the scientific layer and the rationale changed with the rule.
 
 ### Changed
 
-- `G.no-figurative-language` does not accept a document, a section, a table, or a file as the actor of speech or thought, as in "Section 3 argues" or "the paper considers". The fix makes the authors the actor or attributes the content to the source, as in "according to the handbook". A figure or a table can show or list what it displays, and "the paper" can stand for the document itself. Self-check item 21 and the rationale changed with the rule.
+- `G.no-figurative-language` does not allow a document, a section, a table, or a file as the actor of speech or thought, as in "Section 3 argues" or "the paper considers". The fix makes the authors the actor or attributes the content to the source, as in "according to the handbook". A figure or a table can show or list what it displays, and "the paper" can stand for the document itself. Self-check item 21 and the rationale changed with the rule.
 - `G.possessive-on-things` does not keep 's for a document that stands for its authors, as in "the paper's claim". The fix is "the authors' claim".
 - `G.be-concrete` lists a verb of saying as a candidate when a more specific verb fits, as in "do not say whether" -> "do not state whether". The rule keeps "say" before direct speech or a quotation. Self-check item 29 and the rationale changed with the rule.
-- Self-check item 6 of the scientific layer and `references/metrics.md` of the review skill check the tense of each clause with an author name as its subject. Before, they also named a citation as the subject, which `S.no-citation-nouns` does not allow.
+- Self-check item 6 of the scientific layer and `references/metrics.md` of the review skill check the tense of each clause with an author name as its subject. Before, they also covered a citation as the subject, which `S.no-citation-nouns` does not allow.
+
+### Fixed
+
+- A sweep for `G.no-figurative-language`, `G.be-concrete`, and `S.no-citation-nouns` changed the prose of 45 files. A document, a rule, a section, or another text unit is no longer the actor of speech or thought, as in "the rule states the test". A more specific verb replaces "say" where one fits, as in "the script reports this". First-party text did not use a citation marker as a noun.
 
 ## [2026-12_rev4] - 2026-12-11
 

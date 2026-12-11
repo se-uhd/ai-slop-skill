@@ -31,7 +31,7 @@ Claude Code loads the hooks at the start of a session. Codex runs the hooks of `
 | `reports` | SubagentHandback, SubagentStop | SubagentStop | None | Before the report goes back |
 | `replies` | Stop | Stop | the end of a run | At the next prompt, as a note |
 
-An edit counts for a prose file, such as Markdown, plain text, or LaTeX, and for the comments of a source file. The hook skips a file that Git ignores, a file of another repository, and a file that `exclude` in `[scans]` names. A post is the title, the body, or the comment that `gh pr|issue create|edit|comment|review|close|reopen`, `glab mr|issue create|update|note`, `gh api` or `glab api` with text fields, or `git push -o merge_request.title=...` sends. `scripts/shell_line.py` reads them from the command without running it, also from a heredoc, a file that the command writes first, and the string of `bash -c`. Its docstring lists the forms that it does not follow. A post tool is a tool that `[[post-tools]]` names, such as the tool of an MCP server that posts to a chat. Claude Code and pi pass the call of each such tool to the hook, and Codex passes it when the matcher `Bash|mcp__.*` matches the name of the tool. Codex sends the brief of a subagent encrypted, and pi does not pass the report of a subagent to an extension, so the hooks do not check these texts there.
+An edit counts for a prose file, such as Markdown, plain text, or LaTeX, and for the comments of a source file. The hook skips a file that Git ignores, a file of another repository, and a file that matches `exclude` in `[scans]`. A post is the title, the body, or the comment that `gh pr|issue create|edit|comment|review|close|reopen`, `glab mr|issue create|update|note`, `gh api` or `glab api` with text fields, or `git push -o merge_request.title=...` sends. `scripts/shell_line.py` reads them from the command without running it, also from a heredoc, a file that the command writes first, and the string of `bash -c`. Its docstring lists the forms that it does not follow. A post tool is a tool that a `[[post-tools]]` table defines, such as the tool of an MCP server that posts to a chat. Claude Code and pi pass the call of each such tool to the hook, and Codex passes it when the matcher `Bash|mcp__.*` matches the name of the tool. Codex sends the brief of a subagent encrypted, and pi does not pass the report of a subagent to an extension, so the hooks do not check these texts there.
 
 ## Findings and candidates
 
@@ -49,10 +49,10 @@ A glyph in code, such as fenced code, a code span, or a LaTeX verbatim environme
 
 ## Configuration
 
-`.ai-slop/hooks.toml` has comments that explain each setting:
+`.ai-slop/hooks.toml` has a comment on each setting:
 
 - `[texts]` turns each kind of text on or off.
 - `[scans]` sets `ste` (`true`, or a list of kinds such as `["briefs"]`), the `glossary` file (default `GLOSSARY.md`, and `""` turns it off), and `exclude`, the shell patterns of the files that the check of an edit skips, relative to the root of the repository.
-- Each `[[post-tools]]` table names a post tool with `name`, a regular expression for the whole name of the tool, and `fields`, the fields of its input that hold the text (default `["text"]`).
+- Each `[[post-tools]]` table defines a post tool with `name`, a regular expression for the whole name of the tool, and `fields`, the fields of its input that hold the text (default `["text"]`).
 
 The hook keeps a record of each session in `.ai-slop/state/`, which ignores itself in Git. The record holds the hashes of the refused texts, the refusals of the current turn, the HEAD of each directory of a commit until the command ends, and the findings of the last reply. It does not hold a post, a brief, or a report, and a prompt deletes the records that nobody changed for 30 days.

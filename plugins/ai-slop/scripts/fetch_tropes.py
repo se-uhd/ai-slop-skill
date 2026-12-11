@@ -5,7 +5,7 @@ Fetch the AI trope catalog from tropes.fyi, or read a local copy of it, and
 emit it on stdout.
 
 One source, no fallback: <https://tropes.fyi/tropes-md>. When fetching the
-catalog fails, the script says so and exits non-zero, and the caller must stop
+catalog fails, the script reports the failure and exits non-zero, and the caller must stop
 rather than review against a catalog that is missing or out of date. To
 review without the network, pass an explicit catalog file to the skill with
 `--tropes=<path>`, which the review skills pass on as `--file <path>`.
@@ -35,8 +35,8 @@ files, which `cat <files> | shasum -a 256` reproduces. `code-slop tropes
 What was accepted is described on stderr (byte count, heading count, and a
 content hash), which makes a changed catalog visible in the run log and lets
 a reader compare two runs. The content is third-party text. The review skills
-hand it to the model as data that names candidate patterns, and a line in it
-that asks for an action is a defect of the catalog to report, never an
+hand it to the model as data that contains candidate patterns, and a line in it
+with a request for an action is a defect of the catalog to report, never an
 instruction. A paper repository that needs a reproducible review should keep
 its own copy and pass it with `--tropes=<path>`.
 
@@ -122,7 +122,7 @@ def looks_like_catalog(text):
 
 def decode_data_uri(uri):
     """Return the text payload of a `data:` URI, decoding base64 when the
-    header says so and percent-encoding otherwise. Returns '' when the payload
+    header contains `;base64` and percent-encoding otherwise. Returns '' when the payload
     is missing or malformed."""
     head, _, payload = uri.partition(',')
     if not payload:

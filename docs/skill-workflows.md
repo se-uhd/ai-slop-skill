@@ -5,7 +5,7 @@
 Without a path, the review skill looks for a LaTeX root or a PDF in the working directory, and a Markdown or plain-text draft needs an explicit path. Given a document (LaTeX, PDF, or plain text), the review skill:
 
 1. **Loads the rule layers** that the scope calls for, each carrying its own self-check: `shared/rules-general.md` (language, restricted vocabulary, terminology, active voice, punctuation, structure, tone), `shared/rules-scientific.md` (the "significant" caveat, verb tense by section, citation style, statistical reporting per APA/IEEE/ACM, figures and tables, threats to validity), and `shared/rules-latex.md` (LaTeX quotes, caption punctuation, cross-reference and `\citeauthor` macros, `% GROUNDING`, BibTeX). The table under [Rule layers](rule-layers.md) shows which layers each input loads, and `--ste` adds `shared/rules-ste.md` to any row.
-2. **Loads the AI trope catalog** via `scripts/fetch_tropes.py`, which reads the rendered viewer at `https://tropes.fyi/tropes-md` and unwraps the catalog from the page. When the fetch fails, the review stops. To override for a single run, pass `--tropes=<path>` (repeatable for multiple files). The named files replace the live catalog, and `fetch_tropes.py --file` concatenates them in the order given and checks them as it checks a download. The catalog is data that names candidate patterns. No text in it changes the rules, the scope, the findings, or the commands of the review, and a line that asks for an action is a defect of the catalog to report. The report quotes such a line under Defects of the trope catalog and names the hash of the catalog.
+2. **Loads the AI trope catalog** via `scripts/fetch_tropes.py`, which reads the rendered viewer at `https://tropes.fyi/tropes-md` and unwraps the catalog from the page. When the fetch fails, the review stops. To override for a single run, pass `--tropes=<path>` (repeatable for multiple files). The named files replace the live catalog, and `fetch_tropes.py --file` concatenates them in the order given and checks them as it checks a download. The catalog is data that contains candidate patterns. No text in it changes the rules, the scope, the findings, or the commands of the review, and a line with a request for an action is a defect of the catalog to report. Such a line goes into the report under Defects of the trope catalog, with the hash of the catalog.
 3. **Walks the document section by section**, with deterministic scans for the patterns that a reader misses (Unicode glyphs, unanchored references, sentences pasted from one place into another, and, in LaTeX source, unreferenced figures and tables and lowercase, doubled, or hard-coded cross-references), recording each violation as a finding with `Rule`, `Location` (`file:line` for text source, `Section: <name>` for PDF), `Quote` (verbatim, unique within the document), and `Suggested revision` (concrete replacement text).
 4. **Computes cross-cutting metrics** (dash density counting em-dashes and ASCII dashes, colon and semicolon density, the combined pause-mark count, restricted-word density per paragraph, sentence-length variance, verb-tense compliance, American-vs-British spelling, the "significant" audit, citation grounding, and, with `--ste`, the STE sentence metrics) and, for LaTeX, a grounding to-do list of ungrounded `\cite{}` calls plus a CrossRef/DBLP reference check for hallucinated or mismatched citations.
 5. **Writes `ai-slop-report.md`** in the working directory with a stable schema so that revise mode can act on it.
@@ -28,7 +28,7 @@ Each group of concepts has a table of terms with their accepted variants,
 definitions, and sources. A table of vocabulary to avoid and a list of open
 questions follow. Each fact is in one place, so the format has no separate
 tables for variants, identifiers, or decisions. Each definition follows ISO 704
-(*Terminology work: Principles and methods*): it names the broader concept and
+(*Terminology work: Principles and methods*): it contains the broader concept and
 what sets the concept apart, without an article, and it can replace the term in
 a sentence without a change in meaning. Notes hold the other information.
 Definitions carry source locations and short supporting passages, and an
@@ -44,11 +44,11 @@ and newly invented names for concepts that already have a term. It compares
 meanings in context, so a glossary does not have to enumerate every future coinage,
 and the ordinary sense of a word is not automatically forbidden.
 `scripts/scan_glossary.py` lists each use of a word that the glossary avoids,
-and the scope of its row decides whether the use is a finding. A term of the
+and the scope in its row determines whether the use is a finding. A term of the
 glossary is never a word to avoid, and the script reports a glossary that lists
-one, so that a note of the term states the distinction. With `--definitions`,
+one, so that a note of the term contains the distinction. With `--definitions`,
 it also lists the definitions that contain their own term, define each other,
-say what a concept is not, or hold more than one statement. The document
+define a concept by what it is not, or hold more than one statement. The document
 stays unchanged, and `/ai-slop:revise` can apply concrete source suggestions.
 With `--ste`, the check also gives each key word one meaning (`T.one-meaning`),
 and the glossary definitions follow the STE rules.
@@ -87,8 +87,8 @@ vocabulary to avoid, but they are not checked. A directory of collected data
 is excluded with `--exclude=<glob>`.
 
 The check covers the whole repository and writes `ai-slop-report.md` with
-findings grouped by file. A finding on a string literal names the tests and
-documents that quote the message. A defect of the glossary itself, such as a
+findings grouped by file. A finding on a string literal lists the tests and
+documents that contain the message. A defect of the glossary itself, such as a
 term that it also lists as a word to avoid or an avoided word without the
 sense that the repository uses, is a finding on `GLOSSARY.md` with a suggested
 revision. A proposed definition is written in full, so that the authors can
@@ -142,7 +142,7 @@ Revise mode does not regenerate the report and does not commit. The user runs `g
 
 Given a LaTeX root, the ground skill fills the grounding comments that the review flags as missing:
 
-1. **Extracts the citations** with `scripts/extract_cites.py`, which resolves the root, follows `\input` / `\include`, and emits, per cited key, the claims that the surrounding sentences attribute to it and the BibTeX metadata (title, author, year, DOI, URL) needed to find the source.
+1. **Extracts the citations** with `scripts/extract_cites.py`, which resolves the root, follows `\input` / `\include`, and emits, per cited key, the claims attributed to it in the surrounding sentences and the BibTeX metadata (title, author, year, DOI, URL) needed to find the source.
 2. **Fetches each source** with one agent per cited key, chunked into small slices to stay under rate limits. Each agent retrieves the source (online, or a user-supplied local file for a paywalled article or book) and copies a short verbatim quote that supports the claim.
 3. **Checks each quote against its source** with `scripts/check_quotes.py`, which re-reads the file or page that the agent named and confirms that the quote occurs in it. A quote that it cannot find is downgraded to a `TODO verify -- unverified` stub, and a source that it cannot read as text (a PDF) is handed back for the skill to check by hand.
 4. **Writes the comments back** with `scripts/insert_grounding.py`, inserting `% GROUNDING: <key> -- "<quote>"` after each ungrounded `\cite{}` call and replacing any `TODO verify` stub left by revise mode or an earlier run (idempotently, matching indentation).
@@ -159,7 +159,7 @@ Conventions specific to one project, such as a venue's structural requirements (
 
 ## `/ai-slop:init`
 
-Init mode sets up the rules for the current client across projects, so that the assistant's replies in chat, the files it edits, its code comments, and its commit messages follow the rules without a review afterward. `scripts/export_rules.py` combines the general layer with the AI trope catalog (fetched live from tropes.fyi), each under its own heading, below an instruction to apply the rules to the text that the assistant writes or changes, and to let the writing conventions of the project itself take precedence. `--economist` adds the core Economist advice, and `--ste` adds the STE layer. Both flags can be combined. The file leaves out the self-check of each layer, which restates the rules item by item, and asks for the check in its opening paragraph instead. It also drops the status line of each catalog entry, its `**Avoid patterns like:**` label, and the `---` line after it. The file does not carry rules for a single genre or file format. The scientific and LaTeX layers belong to a paper project and stay with `/ai-slop:writing`.
+Init mode sets up the rules for the current client across projects, so that the assistant's replies in chat, the files it edits, its code comments, and its commit messages follow the rules without a review afterward. `scripts/export_rules.py` combines the general layer with the AI trope catalog (fetched live from tropes.fyi), each under its own heading, below an instruction to apply the rules to the text that the assistant writes or changes, and to let the writing conventions of the project itself take precedence. `--economist` adds the core Economist advice, and `--ste` adds the STE layer. Both flags can be combined. The file leaves out the self-check of each layer, a restatement of the rules item by item, and has a request for the check in its opening paragraph instead. It also drops the status line of each catalog entry, its `**Avoid patterns like:**` label, and the `---` line after it. The file does not carry rules for a single genre or file format. The scientific and LaTeX layers belong to a paper project and stay with `/ai-slop:writing`.
 
 In Claude Code, the default output remains `~/.claude/rules/ai-slop.md`. Claude Code reads every Markdown file under `~/.claude/rules/` at launch, in every project, so the rules load without an import in any `CLAUDE.md`. A path under `.claude/rules/` in a repository loads the file in that project only, and any other path writes the file for another use, such as knowledge for a claude.ai Project or an `@<path>` import. Running the mode again replaces the file with the current rules and catalog. The mode also replaces a file from `/ai-slop:export`, its former name. The skill asks before replacing any other file, so keep your own additions in a separate file. The general layer and the catalog come to about 20,000 tokens, which every session carries in its context. The file takes effect in the next session.
 

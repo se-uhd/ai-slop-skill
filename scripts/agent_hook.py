@@ -90,8 +90,8 @@ def run(root, relative, *args, cwd=None):
 
 def check_commit(command, cwd):
     """Return (violations, failures, notes) for each `git commit` of the
-    command in a worktree of this repository. A note names the Git hook while
-    the clone has not enabled it."""
+    command in a worktree of this repository. A note with the name of the Git hook
+    is added while the clone has not enabled it."""
     violations, failures, notes = [], [], []
     for directory in commit_dirs(command, cwd):
         if not directory.is_dir() or in_project(directory) is None:

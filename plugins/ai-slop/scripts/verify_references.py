@@ -6,8 +6,8 @@ looking it up in academic databases. An entry with a DOI is resolved online at
 CrossRef, and at doi.org when CrossRef does not hold the DOI, which covers the
 DOIs that DataCite registers for arXiv and Zenodo. Its title is then looked up
 in the local DBLP database so that DBLP's curated year and venue count in the
-comparison (the rule layers name DBLP as the canonical record for CS/SE
-venues). An entry without a DOI is looked up by title in the local DBLP
+comparison (DBLP is the canonical record for CS/SE venues under the
+rule layers). An entry without a DOI is looked up by title in the local DBLP
 database, and online at CrossRef when DBLP has no match. The CrossRef search
 sends the title with the first three author names, which rank the right work
 first, and asks only for the fields that the comparison reads. When no hit
@@ -24,7 +24,7 @@ dropped with a warning.
 DBLP lookups never go to the DBLP web API, which rate-limits a long
 bibliography. They read the SQLite database that setup_dblp.py builds from the
 monthly DBLP dump, at --dblp, else at $AI_SLOP_DBLP, else at ~/dblp/dblp.db.
-Without that database the script says so on stderr, with the command that
+Without that database the script reports this on stderr, with the command that
 builds it, and still checks the DOIs. An entry without a DOI that CrossRef does
 not hold is then reported `unchecked`, not `not-found`, because DBLP was not
 asked. Requests to one host are spaced MIN_INTERVAL apart, and a rate-limit
@@ -62,7 +62,7 @@ Verdicts:
                        reached
 
 Cleanly verified entries (`ok`) are not printed. A one-line summary is always
-printed to stderr, and it names the DBLP database or says that DBLP was not
+printed to stderr, with the DBLP database or the notice that DBLP was not
 checked. The run exits 0 when at least one bib file is read (network
 reachable or not), and exits 2 when no bib file is given or none of the given
 paths could be read, so nothing was checked.
@@ -337,7 +337,7 @@ def _user_agent(mailto=None):
 
 
 def _body(resp):
-    """The response body, decompressed when the server says it is gzipped.
+    """The response body, decompressed when the server marks it as gzipped.
     CrossRef compresses a large answer even when the client did not ask."""
     raw = resp.read()
     encoding = (getattr(resp, 'headers', None) or {}).get('Content-Encoding') or ''
@@ -490,8 +490,8 @@ def _doi_of(ee):
 
 class LocalDblp:
     """The SQLite database that setup_dblp.py builds from the DBLP dump,
-    opened read-only. `error` says why it cannot be used, and is empty when
-    it can."""
+    opened read-only. `error` holds the reason that it cannot be used, and is empty
+    when it can."""
 
     def __init__(self, path):
         self.path = Path(path)
@@ -557,8 +557,8 @@ class LocalDblp:
 
 
 def missing_dblp_notice(dblp):
-    """The stderr text that says DBLP was not checked and how to build the
-    database."""
+    """The stderr notice that DBLP was not checked, with the command that
+    builds the database."""
     rebuild = ' --update' if dblp.path.exists() else ''
     return '\n'.join([
         f"DBLP: {dblp.error}, so DBLP was not checked.",

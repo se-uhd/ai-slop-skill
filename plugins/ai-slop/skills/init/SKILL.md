@@ -43,13 +43,13 @@ Do not invoke when the user wants the rules of one project as an editable file (
 
 1. **Resolve the output path.** Take the positional path, or select the default for the target client as described in Inputs. Record whether the path was explicit.
 
-2. **Write the file.** Run `python3 "<skill-dir>/../../scripts/export_rules.py" <output> [--economist] [--ste] [--tropes=<path> ...]`. The script builds the file from `../../shared/rules-general.md`, the requested optional layers, and the catalog, each under its own heading. It leaves out the self-check of each layer, which restates the rules, and the status line, label, and `---` line of each catalog entry. The script writes the file in one step, so do not compose or edit the file by hand. The next step depends on its exit code:
-   - `0`: the file is written. The stderr line says whether it was created or replaced, and gives its size in bytes and approximate tokens.
+2. **Write the file.** Run `python3 "<skill-dir>/../../scripts/export_rules.py" <output> [--economist] [--ste] [--tropes=<path> ...]`. The script builds the file from `../../shared/rules-general.md`, the requested optional layers, and the catalog, each under its own heading. It leaves out the self-check of each layer, a restatement of the rules, and the status line, label, and `---` line of each catalog entry. The script writes the file in one step, so do not compose or edit the file by hand. The next step depends on its exit code:
+   - `0`: the file is written. The script reports on stderr whether it created or replaced the file, with its size in bytes and approximate tokens.
    - `1`: there is no catalog. tropes.fyi is the only source and there is no bundled fallback, so stop and tell the user that fetching the catalog failed and that `--tropes=<path>` writes the file from a local copy.
    - `2`: a usage error, or a file that could not be read. Pass the message on and stop.
    - `3`: a file that this mode did not write already exists at the output path. The script replaces a file from an earlier run without asking, because running this mode again is how the rules and the catalog are refreshed. Any other file may hold the user's own rules, so ask before replacing it (e.g., "`<output>` exists and was not written by `/ai-slop:init`. Replace it (y/n)?"). On yes, run the script again with `--force`. On no, stop and leave the file as it is.
 
-3. **Register the Codex or pi default.** Only after a successful export, when setting up Codex or pi without an explicit output path, add a reference in the global instructions of the client. For Codex, use a nonempty `<codex-home>/AGENTS.override.md` if present, otherwise `<codex-home>/AGENTS.md`. For pi, use the first of these files that exists in `<pi-agent-dir>`: `AGENTS.override.md`, which pi reads even when it is empty, then `AGENTS.md` or `AGENTS.MD`, then `CLAUDE.md` or `CLAUDE.MD`, and otherwise a new `AGENTS.md`. Preserve all existing text. If the selected file already instructs the client to read the exported rules, leave it alone. Otherwise append a `## Writing conventions` section with this instruction, substituting the absolute path:
+3. **Register the Codex or pi default.** Only after a successful export, when setting up Codex or pi without an explicit output path, add a reference in the global instructions of the client. For Codex, use a nonempty `<codex-home>/AGENTS.override.md` if present, otherwise `<codex-home>/AGENTS.md`. For pi, use the first of these files that exists in `<pi-agent-dir>`: `AGENTS.override.md`, which pi reads even when it is empty, then `AGENTS.md` or `AGENTS.MD`, then `CLAUDE.md` or `CLAUDE.MD`, and otherwise a new `AGENTS.md`. Preserve all existing text. If the selected file already contains an instruction to read the exported rules, leave it alone. Otherwise append a `## Writing conventions` section with this instruction, substituting the absolute path:
 
     ```markdown
     Read `/absolute/path/to/ai-slop.md` before writing prose, and apply its rules to replies, edited files, comments, and commit messages. Project-specific writing conventions take precedence.
@@ -72,7 +72,7 @@ Do not invoke when the user wants the rules of one project as an editable file (
 
 ## Constraints
 
-- **Do not edit the file by hand.** The next run replaces it. Its header tells the user to keep their own additions in a separate file, such as another Markdown file under `~/.claude/rules/`.
+- **Do not edit the file by hand.** The next run replaces it. Its header has an instruction for the user to keep their own additions in a separate file, such as another Markdown file under `~/.claude/rules/`.
 - **Ask before replacing a file that this mode did not write.** It may hold the user's own rules.
 - **Preserve existing instructions.** In Claude setup and explicit exports, write only the output file. In automatic Codex or pi setup, also append the reference to the effective global instruction file, and do not replace existing content. Do not change Codex or pi configuration or instruction-size limits.
 - **No commits.** Leave a file written into a repository in the working tree for the user to inspect and commit.

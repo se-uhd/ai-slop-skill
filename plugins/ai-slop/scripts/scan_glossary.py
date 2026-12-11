@@ -2,9 +2,9 @@
 """scan_glossary.py GLOSSARY [FILE ...] [--exclude=GLOB ...] [--root=DIR] [--no-strings]
                         [--counts] [--lint] [--definitions]
 
-Recall aid for the terminology checks. It reads the vocabulary that a glossary
-tells writers to avoid and lists every use of an avoided word in the text, so
-that the caller judges each use against the scope that the glossary states.
+Recall aid for the terminology checks. It reads the vocabulary to avoid from a
+glossary and lists every use of an avoided word in the text, so
+that the caller judges each use against the scope that the glossary defines.
 `/ai-slop:glossary` and `/ai-slop:glossary-repo` run it when they check a
 document or a repository against its glossary, and `/ai-slop:review`,
 `/ai-slop:review-diff`, and `/ai-slop:review-repo` run it when a project
@@ -13,13 +13,13 @@ glossary exists. It prints one tab-separated line per candidate to stdout:
     <path>:<line>\\t<avoided>\\t<use instead>\\t<context>
 
 `<avoided>` is the word or phrase as the glossary lists it, `<use instead>` is
-the replacement that the glossary names for it (capped at 80 characters), and
+the replacement that the glossary lists for it (capped at 80 characters), and
 `<context>` is the text of the line, whitespace collapsed and capped at 160
 characters. A one-line summary goes to stderr.
 
 With `--counts`, the script prints one line per avoided word instead, with
 the number of candidates and of files, most candidates first, and the scope
-that the glossary states for the word (capped at 120 characters). The words
+that the glossary defines for the word (capped at 120 characters). The words
 without a candidate follow with zero counts, so the list shows every word that
 the script read from the glossary:
 
@@ -65,8 +65,8 @@ Definitions:
                    inner circle (ISO 704:2009, 6.5.2).
       - mutual:    two definitions each contain the term of the other, an
                    outer circle that the substitution test reveals (ISO
-                   704:2009, 6.3.4, 6.5.2). The term column names both terms.
-      - negative:  the definition starts with "not", "no", or "non-", or says
+                   704:2009, 6.3.4, 6.5.2). The term column contains both terms.
+      - negative:  the definition starts with "not", "no", or "non-", or contains
                    "other than", which marks a definition of what the concept
                    is not (ISO 704:2009, 6.5.4).
 
@@ -93,7 +93,7 @@ Input:
     `docs/adr/*`, for records that keep the terms of their date.
 
 Avoided words:
-    Every Markdown table whose first header cell names avoided vocabulary
+    Every Markdown table with a first header cell for avoided vocabulary
     (Avoid, Do not use, Retired, Retired term(s), Draft wording, Original
     wording) contributes its rows. The first cell of a row holds the avoided
     words, and the replacement is the cell under a header that contains

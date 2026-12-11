@@ -33,7 +33,7 @@ The scans and their rows:
     every such sentence. The other rows are candidates.
   - scan_glossary.py, with `--glossary`: every use of a word that the glossary
     avoids is a candidate for **Use one term for one concept** (`G.one-term`),
-    since its row states the scope of the word.
+    since its row defines the scope of the word.
 
 A file with a prose extension (scan_repo.PROSE_EXTS) is scanned as a whole. In
 a source or configuration file that scan_repo.py reads, only the comments are

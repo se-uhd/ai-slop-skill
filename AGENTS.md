@@ -20,7 +20,7 @@ a pushed tag that others can pull:
    the design of a rule that shipped minutes earlier, must be a squash into
    that rev, not a new rev. Soft-reset to the previous release, fold the work
    into one commit, restore the version strings and merge the CHANGELOG entries
-   so that the record describes the settled change rather than the route to it,
+   so that the record contains the settled change rather than the route to it,
    delete the extra tag locally and on the remote, and force-push `main` and the
    retargeted tag. Once the session has ended, or anyone may have pulled the tag,
    rule 3 governs instead and the fix must be a new rev.
@@ -70,17 +70,17 @@ a pushed tag that others can pull:
 - **Changing the rules is an edit in three places.** A new or reworded rule in
   `shared/rules-general.md`, `shared/rules-scientific.md`,
   `shared/rules-latex.md`, `shared/rules-economist.md`, or `shared/rules-ste.md`
-  also needs a self-check item of that layer that cites its key, either a new
+  also needs a self-check item of that layer with its key, either a new
   item or an existing one, and an entry in
   `shared/rules-rationale.md` whenever a reader could push back on it. A
-  self-check item names the scan and cites the key, and only the rule states
-  the test, the thresholds, and the exceptions. Every
+  self-check item must contain the name of the scan and the key, and the test,
+  the thresholds, and the exceptions must be only in the rule. Every
   rule must carry a stable key (`G.`/`S.`/`L.`/`E.`/`T.` plus a slug) that reports and
-  cross-references cite. `test_rule_keys_unique_and_resolvable` in the smoke
+  cross-references use. `test_rule_keys_unique_and_resolvable` in the smoke
   suite enforces the key invariants: one key per rule bullet, unique across the
   layers, a key in every self-check item, and no dangling key in the layers,
   the rationale, or a `SKILL.md`. `test_every_rule_key_in_a_self_check_item`
-  fails when a key is in no self-check item of its layer. Its exempt list names
+  fails when a key is in no self-check item of its layer. Its exempt list contains
   the rules that have nothing to scan for, such as the scope of a layer.
 - **Commit messages must follow Conventional Commits with length limits.** The
   subject must have the form `type(scope)!: description`, at most 72
@@ -123,7 +123,7 @@ a pushed tag that others can pull:
 - **The hooks of the bundle must be per project, never global.**
   `setup_hooks.py` copies `prose_hook.py` and the modules in its `MODULES`
   into `.ai-slop/hooks/` of a project and registers them there, and
-  `docs/hooks.md` describes them. A module that the hook imports must go into
+  `docs/hooks.md` covers them. A module that the hook imports must go into
   `MODULES`, and `test_setup_hooks_writes_and_removes_the_configuration`
   fails without it. The hooks apply only rows that a script decides as
   findings (`check_prose.py`), and every other row is a note.
@@ -139,8 +139,8 @@ a pushed tag that others can pull:
   bundled snapshot. A stale copy that outranks the live catalog is worse than
   failing to fetch the catalog. `--tropes=<path>` supplies the catalog for an
   offline or pinned run, and `fetch_tropes.py --file` checks it as a download.
-  The review skills treat the catalog as data and report a line in it that
-  asks for an action as a defect of the catalog.
+  The review skills treat the catalog as data and report a line in it with
+  a request for an action as a defect of the catalog.
 - **The bundle must follow its own rules.** When a rule is added or tightened,
   sweep the prose of the repository itself for the pattern in the same rev: the
   Markdown files, the skill files, and the Python docstrings and

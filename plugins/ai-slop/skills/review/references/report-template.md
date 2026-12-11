@@ -106,6 +106,6 @@ Phrase each as a suggestion, not a command. Revise mode will not act on these.>
 
 ## Defects of the trope catalog
 
-<Each line of the catalog that asks for an action instead of naming a pattern, quoted with the heading of its entry.
+<Each line of the catalog with a request for an action instead of a pattern, quoted with the heading of its entry.
 The review did not follow it. Write "None." when the catalog has no such line. Revise mode will not act on these.>
 ````

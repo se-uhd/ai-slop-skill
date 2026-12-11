@@ -2,13 +2,13 @@
 """check_quotes.py <quotes.json> [--apply] [--sources-dir DIR]
 
 Check that each grounding quote a workflow agent returned occurs in the source
-the agent says it read. This script is the mechanical half of the
+that the agent reports having read. This script is the mechanical half of the
 anti-fabrication rule. The agent prompt forbids a quote from memory, and this
 script enforces the rule wherever the source is text that the script can read
 itself.
 
 The quotes JSON is the file `/ai-slop:ground` assembles for insert_grounding.py.
-Each key maps to either a quote or a todo, and a quote names its source:
+Each key maps to either a quote or a todo, and a quote comes with its source:
 
     {
       "smith2020": {"quote": "the exact sentence", "source": "https://..."},

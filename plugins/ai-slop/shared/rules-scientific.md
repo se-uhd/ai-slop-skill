@@ -61,7 +61,7 @@ A shift from past to present within a paragraph is acceptable when moving from w
 
 Other present-tense verbs that describe the paper itself: *we define, we propose, we present, we introduce, we show, we argue, we contribute*. Other past-tense verbs that describe the study: *we surveyed, we measured, we coded, we interviewed, we observed*.
 
-The same distinction governs cited prior work. An action that a study performed (e.g., it *surveyed*, *found*, *measured*) should take past or present perfect, while a claim that its paper makes (e.g., it *argues*, *proposes*, *defines*) can stay present. Do not mix the two within one attribution clause: "they *surveyed* ... and *found* ...", not "they *survey* ... and *found* ...".
+The same distinction governs cited prior work. An action that the authors performed in the study (e.g., they *surveyed*, *found*, *measured*) should take past or present perfect, while a claim that they make in the paper (e.g., they *argue*, *propose*, *define*) can stay present. Do not mix the two within one attribution clause: "they *surveyed* ... and *found* ...", not "they *survey* ... and *found* ...".
 
 Structured abstracts (e.g., EMSE with Context / Objective / Method / Results / Conclusions headings) should follow the same tense logic per subsection.
 
@@ -73,15 +73,15 @@ Structured abstracts (e.g., EMSE with Context / Objective / Method / Results / C
 
 ## Citations
 
-- **No vague citation clusters** (`S.citation-clusters`). Never write "several studies have shown [1,2,3,4,5]" or "prior work has found [X to Z]." If citing more than two works together, state what each contributes, as in "Several studies have shown that tests are flaky [1,2,3,4,5]." -> "Two surveys found flaky tests in most projects [1, 2], and three tool studies traced the failures to timing [3, 4, 5]." A citation that does not tell the reader why it is there adds nothing.
+- **No vague citation clusters** (`S.citation-clusters`). Never write "several studies have shown [1,2,3,4,5]" or "prior work has found [X to Z]." If citing more than two works together, state what each contributes, as in "Several studies have shown that tests are flaky [1,2,3,4,5]." -> "Two surveys found flaky tests in most projects [1, 2], and three tool studies traced the failures to timing [3, 4, 5]." A citation adds nothing when the reader cannot tell why it is there.
 - **Cite specific works** (`S.cite-specific-works`). Name the works and what each found instead of "a growing body of work" or "recent studies suggest", as in "Recent studies suggest that flaky tests are common" -> "Smith et al. [8] found flaky tests in 40% of the projects that they studied". A quantity word has to match the citations that carry it: "several studies" in front of two references, or "widely reported" in front of one, inflates the evidence. Count the references and pick the word that fits, or name the works, as in "several studies [3, 4]" -> "two studies [3, 4]".
 - **Do not use a citation as a noun** (`S.no-citation-nouns`). A citation marker points to an entry of the reference list and is not a name, so it must not be the subject or the object of a verb or the object of a preposition ("[8] found flaky tests in 40% of the projects" -> "Smith et al. [8] found flaky tests in 40% of the projects", "as shown in [8]" -> "as Smith et al. [8] showed"). Attach the marker to the names of the authors, to the title, or to a noun that describes the work ("the tool demo paper [6]"). The same applies to a parenthetical author-year citation ("(Smith et al., 2020) found").
-- **Ground every claim you attribute to a citation** (`S.ground-claims`). Verify that the cited work actually says what you claim. Read the whole paper when its full text is available, not just the abstract. The abstract compresses away the caveats, scope conditions, and negative results that decide whether a claim holds. Fall back to the relevant section only when the full text cannot be obtained.
+- **Ground every claim you attribute to a citation** (`S.ground-claims`). Verify that what you claim is actually in the cited work. Read the whole paper when its full text is available, not just the abstract. The abstract compresses away the caveats, scope conditions, and negative results that decide whether a claim holds. Fall back to the relevant section only when the full text cannot be obtained.
 - **Avoid citations in the abstract** (`S.no-abstract-citations`). ACM, EMSE, and many IEEE-journal author guidelines prohibit references in abstracts. The abstract is intended to stand alone without bibliographic dependencies. When a proposed rewrite would put a reference into the abstract, rephrase to drop it. The underlying claim can move to the introduction.
 
 ## Related work
 
-- **Analyze, do not compliment** (`S.analyze-prior-work`). Say what prior work did, how it relates to this paper, and where gaps remain. No complimentary summaries ("X et al. present a comprehensive framework for test selection" -> "X et al. select tests by coverage, which misses tests that fail only under load").
+- **Analyze, do not compliment** (`S.analyze-prior-work`). Describe what prior work did, how it relates to this paper, and where gaps remain. No complimentary summaries ("X et al. present a comprehensive framework for test selection" -> "X et al. select tests by coverage, which misses tests that fail only under load").
 - **State the gap you fill** (`S.state-the-gap`). Every related work discussion should make clear why the cited work leaves room for the current paper.
 
 ## References
@@ -119,7 +119,7 @@ Rules below follow APA 7th edition conventions where they align with SE practice
 ## Figures, tables, and cross-references
 
 - **Capitalize cross-references** (`S.capitalize-cross-references`). Write "Section 3", "Figure 2", "Table 1", never lowercase.
-- **Captions must be specific** (`S.specific-captions`). "Overview of our approach" says nothing. State what is shown: "Distribution of response times by participant group." Do not editorialize. Save interpretation for the text.
+- **Captions must be specific** (`S.specific-captions`). "Overview of our approach" is uninformative. State what is shown: "Distribution of response times by participant group." Do not editorialize. Save interpretation for the text.
 - **Refer to every figure and table in the text** (`S.refer-to-every-figure`). If a figure or table is not discussed in the body, it should not be in the paper.
 - **Number figures and tables sequentially** (`S.sequential-numbering`). Do not skip numbers or reuse them.
 
@@ -135,8 +135,8 @@ Apply these in addition to the general-layer self-check:
 1. **"Significant" audit** (`S.significant`). Check each "significant", "significantly", and "significance" for a statistical test.
 2. **Citations** (`S.citation-clusters`, `S.cite-specific-works`, `S.no-citation-nouns`, `S.no-abstract-citations`). Check each cluster of three or more references, each mention of unnamed prior work, each quantity word before references, each citation marker used as a noun, and each reference in the abstract.
 3. **Grounding** (`S.ground-claims`). Verify each claim attributed to a citation against the cited work.
-4. **Related work** (`S.analyze-prior-work`, `S.state-the-gap`). Scan for complimentary language about prior work ("seminal," "pioneering," "impressive"), and check that the discussion states the gap that the paper fills.
-5. **Threats specificity (if applicable)** (`S.specific-threats`, `S.no-performative-hedging`). Check that each threat names a specific risk to this study and its mitigation.
+4. **Related work** (`S.analyze-prior-work`, `S.state-the-gap`). Scan for complimentary language about prior work ("seminal," "pioneering," "impressive"), and check that the gap that the paper fills is stated.
+5. **Threats specificity (if applicable)** (`S.specific-threats`, `S.no-performative-hedging`). Check that each threat is a specific risk to this study and comes with its mitigation.
 6. **Tense and person** (`S.tense-by-section`, `S.paper-vs-study`, `S.we`). Check the tense of each clause with an author name as its subject, since a section with the right dominant tense can still hold one in the wrong tense, and check the person of the authors.
 7. **Statistical formatting** (`S.exact-p-values`, `S.effect-sizes`, `S.leading-zeros`, `S.italic-symbols`, `S.sample-size-symbols`, `S.rounding`, `S.consistent-decimals`, `S.confidence-intervals`, `S.spell-out-statistics`, `S.no-table-repetition`). Check the *p*-values, effect sizes, leading zeros, italic symbols, *N* and *n*, decimal places, confidence intervals, statistical terms used as nouns, and text that repeats a table.
 8. **Figures and tables** (`S.specific-captions`, `S.capitalize-cross-references`, `S.refer-to-every-figure`, `S.sequential-numbering`). Check each caption, the capitalization of each cross-reference, a reference in the text to each figure and table, and their numbering.

@@ -2,7 +2,7 @@
 """check_commit_message.py <message file> | --range <revision range>
 
 Check commit messages against the format that the section on commit messages
-in AGENTS.md describes:
+in AGENTS.md requires:
 
     type(scope)!: description
 

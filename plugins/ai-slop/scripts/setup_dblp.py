@@ -20,7 +20,7 @@ Steps:
      the newest release of the last six months, reads its checksum, streams
      the dump to a `.part` file, and keeps it only when the checksum matches
      and the file starts with the gzip header. When no checksum can be read,
-     it says so and relies on the gzip header alone. The download is about 1.1 GB. An existing dump is reused
+     it reports this and relies on the gzip header alone. The download is about 1.1 GB. An existing dump is reused
      unless --update is passed, and --dump names a dump that is already on
      disk.
   2. Build. The dump is about 4.5 GB of XML with about 8.7 million
@@ -270,8 +270,8 @@ def build(dump, out, limit=None, progress_every=500000):
                     (pubs, key, title, _text(elem, 'year'), _text(elem, VENUE_OF[elem.tag]),
                      _text(elem, 'ee'), elem.tag, _text(elem, 'volume'), _text(elem, 'number'),
                      _text(elem, 'pages')))
-                # An edited volume names its editors where a paper names its
-                # authors, and a citation of the volume names the editors.
+                # An edited volume lists its editors where a paper lists its
+                # authors, and a citation of the volume contains the editors.
                 for person in elem.findall('author') or elem.findall('editor'):
                     name = ' '.join(''.join(person.itertext()).split())
                     if not name:

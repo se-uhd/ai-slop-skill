@@ -23,21 +23,21 @@ justification here. The sections below are grouped by topic. Each topic belongs 
 the general layer (any prose), the scientific layer (research articles), the
 LaTeX layer (markup mechanics), the Economist layer (core Economist style
 advice, on request), or the STE layer (Simplified Technical English, on
-request), and several cross-cutting topics state a
+request), and several cross-cutting topics have a
 principle in a lower layer and its mechanics in the LaTeX layer.
 
 ## Context before replacement
 
 **Judge the passage before changing it** (`G.context-first`) protects the
 argument from edits that satisfy a local wording test but weaken the passage.
-A sentence does more than report facts: it can state a purpose, distinguish
+A sentence can contain more than facts: a writer can use it to state a purpose, distinguish
 competing claims, connect evidence to an inference, or establish the level of
 abstraction for what follows. Preserving the facts alone does not preserve
 those functions.
 
 For example, "Our goal is to move loop engineering from a practitioner term to
 an empirically grounded object of study, through three research questions"
-states a research purpose. Replacing it with "We ask how loop engineering is
+is a statement of a research purpose. Replacing it with "We ask how loop engineering is
 defined, where it is adopted, and how loop autonomy affects development"
 removes that purpose and repeats the questions below it. The abstraction
 in the original contributes meaning; it is not empty filler under `G.be-concrete`.
@@ -49,7 +49,7 @@ just because a more explicit alternative exists.
 The test still identifies real problems. If "its aspects" follows a discussion
 of both the method and the practice, and the paragraph does not establish which
 one is meant, the competing readings warrant a finding. If a generic summary
-stands alone without the promised particulars, the missing referent matters.
+stands alone without its particulars, the missing referent matters.
 A contrast that corrects a competing claim carries argumentative content; a
 formulaic contrast with an alternative nobody raised may add only rhetoric.
 The context determines the difference.
@@ -75,7 +75,7 @@ The rules draw on these bodies of evidence:
   dependencies, chains of three or more nouns, and rare word pairs, and a
   training experiment shows that a length penalty alone produces the
   preference for the shorter member of a syntactic alternation. The entries
-  below cite it where a rule targets one of these compressed forms.
+  below list it as a source where a rule targets one of these compressed forms.
 - APA style (7th edition), for number formatting, statistical reporting, and
   verb tense by section.
 - IEEE and ACM author conventions for software-engineering venues, which take
@@ -90,7 +90,7 @@ The rules draw on these bodies of evidence:
 
 The general AI trope catalog (named patterns such as negative parallelism and
 em-dash addiction, each tagged with a status) is fetched at runtime from
-tropes.fyi. The rule layers add patterns beyond that catalog and state the exceptions where the
+tropes.fyi. The rule layers add patterns beyond that catalog and define the exceptions where the
 two overlap (see **Precedence over the trope catalog** (`G.catalog-precedence`)).
 
 ## Language
@@ -120,13 +120,13 @@ statistical results.
 
 Several pressures converge on one connective (`G.consequence-connectives`). In general English corpora "so" outnumbers therefore, hence, and thus by a wide margin, and those three concentrate in academic, legal, and mathematical prose, a thin slice of the training text. Preference tuning adds to the base rate, because raters comparing two answers favor the one that reads as approachable and "therefore" reads as stiff. Post-training also narrows the variety of the choice, which means the top-ranked option is selected almost every time, where a human writer uses several for the same relation without deciding to. "So" is also the loosest in meaning, covering strict entailment, loose consequence, and a plain change of topic, where "therefore" asserts that the conclusion follows and can be shown wrong. Because "so" is rarely wrong in any one position, training leaves it with high probability in many. Sentence-initial "So," has a separate source, the spoken answer opener of the interview transcripts and question-and-answer text that instruction tuning is trained on.
 
-Which word the concentration lands on follows the register that the prompt sets. A chat answer or a blog draft gets "so", and a prompt for a paper gets "therefore" and "thus", because the same preference for the locally most likely option operates inside whichever register the model has adopted. A rule that replaced every "so" would therefore replace one monotony with another in an academic draft. That is why the rule counts the family together and treats substitution as the last fix. Deletion helps only when the relation remains clear without extra effort. A consequence marker can distinguish an inference from a chronological sequence, and removing it can make the argument harder to follow. Sentence-initial position alone does not make a connective empty.
+Which word the concentration lands on follows the register that the prompt sets. A chat answer or a blog draft gets "so", and a prompt for a paper gets "therefore" and "thus", because the same preference for the locally most likely option operates inside whichever register the model has adopted. A rule that replaced every "so" would therefore replace one monotony with another in an academic draft. That is why the rule counts the family together and makes substitution the last fix. Deletion helps only when the relation remains clear without extra effort. A consequence marker can distinguish an inference from a chronological sequence, and removing it can make the argument harder to follow. Sentence-initial position alone does not make a connective empty.
 
-The **Use plain, literal language** (`G.plain-language`) rules extend the same logic from single listed words to classes that the table cannot enumerate: invented compounds and verb-to-noun coinages, colorful or insider synonyms for plain words, and figurative language. A closed list cannot catch these because the offenders are unbounded, so the rules state a test (keep the word only for precision that the plain form loses) and carry a short seed list for recall. The seed list also catches words that a reviewer with the writer's habit would miss. Three of the seeds, "surface", "gate", and "shepherd", are nouns used as verbs, the denominal verbs that Clark, Martin, and Mahowald (2026) find over-used relative to paraphrases of the same content, where a model takes "calendar it" over "put it on the calendar" because the conversion saves words. The coinage rule covers the conversion in both directions for that reason. A literal match identifies a candidate that the reviewer might otherwise miss. The reviewer must still explain its effect in context under `G.context-first`; familiar wording is not a defect by itself. "Shape" is on the seed list although it is an everyday word. In prose about documents and rules, the noun and the verb stand for a property that the text does not name, such as a format, an order, or a wording, and the plain word names that property. Statistics and array code use "shape" in a defined sense, which the rule keeps. "Cut" is on the seed list in the sense of creating or publishing, as in "cut a release", a common phrase in release engineering. Its first meaning is "remove", the sense of **Cut padding at the sentence level** (`G.sentence-padding`), so "cut a new reference" can mean that a reference was deleted.
+The **Use plain, literal language** (`G.plain-language`) rules extend the same logic from single listed words to classes that the table cannot enumerate: invented compounds and verb-to-noun coinages, colorful or insider synonyms for plain words, and figurative language. A closed list cannot catch these because the offenders are unbounded, so the rules define a test (keep the word only for precision that the plain form loses) and carry a short seed list for recall. The seed list also catches words that a reviewer with the writer's habit would miss. Three of the seeds, "surface", "gate", and "shepherd", are nouns used as verbs, the denominal verbs that Clark, Martin, and Mahowald (2026) find over-used relative to paraphrases of the same content, where a model takes "calendar it" over "put it on the calendar" because the conversion saves words. The coinage rule covers the conversion in both directions for that reason. A literal match identifies a candidate that the reviewer might otherwise miss. The reviewer must still explain its effect in context under `G.context-first`; familiar wording is not a defect by itself. "Shape" is on the seed list although it is an everyday word. In prose about documents and rules, the noun and the verb stand for a property that is not named in the text, such as a format, an order, or a wording, and the plain word names that property. Statistics and array code use "shape" in a defined sense, which the rule keeps. "Cut" is on the seed list in the sense of creating or publishing, as in "cut a release", a common phrase in release engineering. Its first meaning is "remove", the sense of **Cut padding at the sentence level** (`G.sentence-padding`), so "cut a new reference" can mean that a reference was deleted.
 
-"Gate" and "checkpoint" used vaguely for checks (`G.plain-words`) leave the reader to infer what must pass. A "green checkpoint" says only that some check passed at some point, and the reader cannot tell which build, test, or command ran. Naming the check or requirement makes the statement more informative. The examples illustrate this choice without prescribing a fixed replacement. Established technical senses, such as a logic gate or a model checkpoint that training resumes from, remain covered by the precision exception.
+"Gate" and "checkpoint" used vaguely for checks (`G.plain-words`) leave the reader to infer what must pass. A "green checkpoint" means only that some check passed at some point, and the reader cannot tell which build, test, or command ran. Naming the check or requirement makes the statement more informative. The examples illustrate this choice without prescribing a fixed replacement. Established technical senses, such as a logic gate or a model checkpoint that training resumes from, remain covered by the precision exception.
 
-Personification (`G.no-figurative-language`) comes from the conversational register. Talk about software gives tools motives ("git wants a commit message", "the compiler is complaining"), and a model tuned for chat carries that register into formal prose. A motive is also shorter than a mechanism. "The sentence wants a comma" leaves out the rule that requires the comma, and "the model wants to agree" leaves out that the training objective rewards agreement. A reader can check a mechanism or a behavior and cannot check a motive, which is why the fix names one of the two. In a paper about language models the pattern is also a claim: "the model believes" or "the model refuses" asserts an internal state that the study did not measure. The rule is stated on the predicate because a list of subjects leaves out most instances. The same verbs attach to sentences, sections, figures, rules, and methods as to code and models. A verb that names a defined behavior (a socket listens, a model learns) stays, because every reader resolves it to the operation. The author metonymy of academic prose (the paper argues, Section 3 shows) does not stay, although readers resolve it to the authors. It is the same construction, an inanimate subject with a verb of speech or thought, and it hides who makes a claim. A review or a related-work section has to keep apart what the authors claim and what their evidence shows, and "the paper shows" merges the two. Clark, Martin, and Mahowald (2026) measure the construction directly, as an inanimate subject with a verb that takes an animate one, and find it above the human baseline for all nine frontier models and above the paraphrase baseline for almost all of them in all three settings. Their account is the same compression. "The asymmetry bites" stands in for "the asymmetry causes an issue", and the shorter form costs the reader a violated selectional restriction and the reanalysis that follows. Their examples run through bodily actions, memory, and commitment ("eating its own tail", "forgot its sibling", "the docstring promises"), which is why the rule names those classes beside desire, belief, duty, speech, and thought. A figure or table that shows or lists what it displays stays, because displaying is what it does.
+Personification (`G.no-figurative-language`) comes from the conversational register. Talk about software gives tools motives ("git wants a commit message", "the compiler is complaining"), and a model tuned for chat carries that register into formal prose. A motive is also shorter than a mechanism. "The sentence wants a comma" leaves out the rule that requires the comma, and "the model wants to agree" leaves out that the training objective rewards agreement. A reader can check a mechanism or a behavior and cannot check a motive, which is why the fix names one of the two. In a paper about language models the pattern is also a claim: "the model believes" or "the model refuses" asserts an internal state that the study did not measure. The rule is stated on the predicate because a list of subjects leaves out most instances. The same verbs attach to sentences, sections, figures, rules, and methods as to code and models. A verb that names a defined behavior (a socket listens, a model learns) stays, because every reader resolves it to the operation. The author metonymy of academic prose (the paper argues, Section 3 shows) does not stay, although readers resolve it to the authors. It is the same construction, an inanimate subject with a verb of speech or thought, and it hides who makes a claim. A review or a related-work section has to keep apart what the authors claim and what their evidence shows, and "the paper shows" merges the two. Clark, Martin, and Mahowald (2026) measure the construction directly, as an inanimate subject with a verb that takes an animate one, and find it above the human baseline for all nine frontier models and above the paraphrase baseline for almost all of them in all three settings. Their account is the same compression. "The asymmetry bites" stands in for "the asymmetry causes an issue", and the shorter form costs the reader a violated selectional restriction and the reanalysis that follows. Their examples run through bodily actions, memory, and commitment ("eating its own tail", "forgot its sibling", "the docstring promises"), which is why the rule lists those classes beside desire, belief, duty, speech, and thought. A figure or table that shows or lists what it displays stays, because displaying is what it does.
 
 ## Terminology consistency
 
@@ -137,9 +137,9 @@ define the difference and retain both (`G.distinct-synonyms`).
 
 **Define a term by its broader concept and what sets it apart**
 (`G.definition-form`) applies ISO 704, the standard on the principles of
-terminology work. ISO 704:2022 (3.3) calls this form the intensional
-definition, which states "the immediate superordinate concept and the
-delimiting characteristic(s)", and its note prefers it to the other types of
+terminology work. In ISO 704:2022 (3.3), this form is called the intensional
+definition, which contains "the immediate superordinate concept and the
+delimiting characteristic(s)", and according to the note of the clause, it is preferred to the other types of
 definitions. ISO 704:2009 gives the reasons that the rule relies on. A
 definition provides "the minimum amount of information" that distinguishes a
 concept from related concepts (6.2), so an account of how the concept works is
@@ -147,7 +147,7 @@ an explanation and not a definition (6.4.5). The substitution principle (6.3.4)
 gives a test that a reader can apply without knowledge of the field: a valid
 definition "can replace a designation in discourse without loss of or change
 in meaning". The same test exposes a circular definition (6.5.2), and the
-standard rejects a negative definition except for opposite concepts (6.5.4).
+standard does not allow a negative definition except for opposite concepts (6.5.4).
 The glossary format (`shared/glossary-format.md`) applies these clauses to the
 entries of `GLOSSARY.md` and follows the conventions of a terminological entry
 there: the definition has no leading article (6.3.2), and supplementary
@@ -165,7 +165,7 @@ benefit, and a generator tuned for fluency and concision strips redundancy.
 - **Reference** (`G.anchor-pronouns`, `G.summarizing-nouns`, `G.definite-article`). Bare *This* joins a claim to the comment on it ("This
   highlights..."). The head noun requires an editorial choice that the bare
   form defers. *It* over the repeated noun follows general anti-repetition advice
-  that the terminology rule already rejects. The model weighs an antecedent three
+  that the terminology rule does not allow. The model weighs an antecedent three
   sentences back as easily as a noun in the previous clause. The mismatched
   summarizing noun ("such tools" after a list of tasks)
   is the same mechanism one level up. The noun names the category that the writer
@@ -178,7 +178,7 @@ benefit, and a generator tuned for fluency and concision strips redundancy.
   situation ("In the code review, you assess ...") makes the same claim about
   a scene, and the reader has to supply a situation that the text never
   introduced. Such a sentence can pass for a generic statement, which the rule
-  exempts, so the rule names it. In German, the article can be part of a
+  exempts, so the rule covers it explicitly. In German, the article can be part of a
   contraction (*im*, *zum*, *beim*), which does not look like an article.
 - **Keep stand-in references clear** (`G.stand-ins`). By the time the model reaches "among the ___" in "detect
   flaky tests among the generated ones", it has already committed to "detect
@@ -195,13 +195,13 @@ benefit, and a generator tuned for fluency and concision strips redundancy.
   post-training described under `G.keep-that` selects the shorter member of the
   alternation. The form is common where a model reports the results of checks
   that it ran ("Both are 1,128 bytes. Neither is a symbolic link."), one short
-  sentence per result, each without its noun. The rule asks for the noun by
-  default, where `G.anchor-pronouns` asks for it only when the referent is
+  sentence per result, each without its noun. The rule requires the noun by
+  default, where `G.anchor-pronouns` requires it only when the referent is
   unclear, because the determiner is the ordinary form of a quantifier in edited
   prose and the noun costs one word. The same ellipsis after a preposition or
   in object position ("write a comment for each") is common in edited prose,
   and the reader resolves it at once when the quantifier has one candidate.
-  The rule asks for the noun there only when a nearer noun could also be the
+  The rule requires the noun there only when a nearer noun could also be the
   referent, because the reader then has to rule out the nearer noun first.
   Agreement determines the candidates. *Each* takes a plural set, and the
   German *jedem* fits a masculine and a neuter noun in the dative, so "zu
@@ -218,7 +218,7 @@ benefit, and a generator tuned for fluency and concision strips redundancy.
   *that* and more without than paraphrases of their own output, and that a
   length penalty during reinforcement learning makes a model drop the optional
   *that* almost categorically, including after adjectives and in purpose
-  clauses that the training never showed. That transfer is why the rule names
+  clauses that the training never showed. That transfer is why the rule covers
   the adjective complement and "so that" beside the relative and the reporting
   verb.
 - **Relative *whose* on things** (`G.whose-on-things`). *Whose* is the only relative pronoun that attaches
@@ -248,7 +248,7 @@ benefit, and a generator tuned for fluency and concision strips redundancy.
   of the old house", an alternation that the training items never contained.
   The habit shows as a displaced of-form rather than as a high density. Before the
   sweep for 2026-10_rev5, the prose of this bundle used "report's" 14 times
-  and "of the report" once. Usage guides accept 's on things, so the rule tests
+  and "of the report" once. Usage guides allow 's on things, so the rule tests
   each instance for the relation that it compresses (a part, an attribute, or
   content) and keeps the form for a person, a named tool, a fixed phrase, and a
   topical possessor. A human editor writes the of-phrase or a preposition when
@@ -259,7 +259,7 @@ benefit, and a generator tuned for fluency and concision strips redundancy.
   model has written "systems that have", a negation can enter the clause only
   through the object, so *no* lands on the noun phrase and the predicate that the
   author meant ("is not publicly available") is compressed into an adjective in
-  front of the noun. The entries for *whose* and the stand-in word above describe
+  front of the noun. The entries for *whose* and the stand-in word above are about
   the same mechanism. The choice between the two forms of negation also depends
   on the verb. Corpus studies of the alternation find that *no*-negation ("I have
   no money") is favored after *be* and *have*, and *not*-negation ("I don't have
@@ -276,40 +276,40 @@ benefit, and a generator tuned for fluency and concision strips redundancy.
   on" is longer than "does not affect" and "there is no way to verify the quote"
   is longer than "the quote cannot be verified". "There is no", "has no", "with
   no", and "no such" are also frames that the model can continue with any noun.
-  For the reader, "no public code" does not say whether the code exists, and
-  "there is no way to" does not say who cannot. The tropes.fyi
+  For the reader, "no public code" leaves open whether the code exists, and
+  "there is no way to" leaves open who cannot. The tropes.fyi
   catalog lists "a planning tool with no fixed unit" among its quotable
   one-liners, where the compression lets a claim read as a definition. Usage
-  guides accept *no* + noun, and "there is no evidence that" is the standard form
+  guides allow *no* + noun, and "there is no evidence that" is the standard form
   of a negative result, so the rule tests the noun phrase for a lifted adjective,
   a *such*, a nominalization, or a generic noun, and keeps *no* before the thing
   itself after *be* and *have*. After a lexical verb, writers favor
   *not*-negation, as the corpus studies above found, so the rule negates the
   verb there even when the noun names the thing itself: "the review found no issue" becomes "the review did
   not find an issue". On the object, *no* also comes last. "The messages break
-  no rule" states a positive verb, and the reader learns at its last noun phrase
+  no rule" has a positive verb, and the reader learns at its last noun phrase
   that nothing broke. On the subject, *no* comes first, and the reader reads
   the claim as negative from its first word, so "no key appears twice" stays.
   Where the subject names the set, the quantifier can move to it: "none of the
   messages breaks a rule".
-- **Be concrete** (`G.be-concrete`). The generic noun is the referential form of the pressure that
-  **Consequence connectives** (`G.consequence-connectives`) describes. At the position where the noun is emitted,
+- **Be concrete** (`G.be-concrete`). The generic noun is the referential form of the pressure described under
+  **Consequence connectives** (`G.consequence-connectives`). At the position where the noun is emitted,
   "thing" fits every continuation and the specific noun commits to one, and an option that cannot be
   wrong accumulates probability across many positions. Preference tuning sharpens it, because a rater
-  can mark a specific noun wrong and cannot mark "aspect" wrong. The rule treats the empty noun as a
+  can mark a specific noun wrong and cannot mark "aspect" wrong. Under the rule, the empty noun is a
   symptom. Where the generator reached past what it had, the specific noun was never available, and
   substituting one hides the gap instead of closing it, which is why an unfillable blank goes to
   author judgment. No density signal applies, because thing, element, item, and factor are ordinary
   technical vocabulary. A vague change verb leaves the same gap. "The requirements shifted"
   leaves open whether a requirement was added, removed, or revised. Replacing "shifted" with
-  "changed" keeps that ambiguity. The revision must name the operation or resulting behavior,
+  "changed" keeps that ambiguity. The operation or resulting behavior must be named in the revision,
   and a reviewer must flag an unknown operation for author judgment rather than invent it.
   A verb of saying leaves a gap of the same kind. "The authors do not say whether the tool is
   available" leaves open whether they do not state it, do not report it, or do not discuss it,
   and the specific verb names the act.
   Version history belongs where the reader needs a comparison, an upgrade instruction, or
   enough detail to reproduce or understand a change. Current-use instructions usually need
-  the current behavior alone. A sentence about an actual relocation must name its source and
+  the current behavior alone. A sentence about an actual relocation must contain its source and
   destination, while physical movement and established technical senses remain precise
   uses of the words.
 - **Unstack noun chains** (`G.noun-stacks`). A chain of nouns is the shortest
@@ -325,7 +325,7 @@ benefit, and a generator tuned for fluency and concision strips redundancy.
   nouns as terms ("software engineering research", "unit test generation"),
   and in a research article most chains of three are terms that the reader
   resolves at once, which is why the rule tests whether a chain is a term or
-  a compression made for the occasion and treats a count as no signal. A
+  a compression made for the occasion, and why a count is no signal under the rule. A
   human writer coins a chain rarely and defines it when they do.
 
 ## Voice and verb tense
@@ -336,7 +336,7 @@ past tense for empirical actions performed during the study) lets a
 contributions list mix "we document" and "we analyzed" without inconsistency.
 The paper exists at the time of reading, while the study happened in the past.
 A single-author paper takes "I" (`S.we`) because "we" with one author
-misstates who did the work, and a venue that wants "we" regardless says so in
+misstates who did the work, and a venue that wants "we" regardless states this in
 its guidelines, which then take precedence.
 
 **Mark a requirement with a modal verb or an imperative** (`G.mark-requirements`)
@@ -347,30 +347,30 @@ generic sentences: Two contrasting views", in *The Generic Book*, 1995) calls
 this the rules-and-regulations reading of a generic. Requirements engineering
 draws the same line with the mood of the verb. Zave and Jackson ("Four dark
 corners of requirements engineering", ACM TOSEM 6(1), 1997) separate
-statements in the indicative mood, which describe the environment as it is,
-from statements in the optative mood, which describe what the system is
+statements in the indicative mood, about the environment as it is,
+from statements in the optative mood, about what the system is
 required to bring about. A requirement in the indicative mood hides which of
 the two it is. When a comment in the code base has eight lines, the reader of
-"A KDoc comment describes a type in at most six lines" cannot tell whether the
+"The KDoc comment of a type has at most six lines" cannot tell whether the
 comment or the sentence is wrong.
 
 The present tense also hides the strength of a requirement. RFC 2119 defines
 MUST, SHOULD, and MAY for specifications, and ISO and IEEE standards use
 *shall*, *should*, and *may*. A reader acts differently on a requirement, a
 recommendation, and a permission, and the present tense does not show which
-of them a sentence states. A general statement with *normally* ("a paragraph
-normally has more than two sentences") states a default with exceptions,
-which *should* states plainly.
+of them a sentence is. A general statement with *normally* ("a paragraph
+normally has more than two sentences") sets a default with exceptions,
+which *should* expresses plainly.
 
-German statutes state obligations in the present tense ("Das Gericht
+German statutes use the present tense for obligations ("Das Gericht
 entscheidet durch Beschluss"), so a reader could object that the form is an
 established convention for norms. In a statute, every sentence is a norm, and
 its readers know it. A style guide, a contribution guide, or an instruction
 file for an agent mixes requirements with descriptions of tools and with
 reasons, as the rule layers of this bundle do, and there the mood of the verb
-is often the only mark of the difference. The present tense stays where the
-sentence describes: the behavior of a system, a definition, and a convention
-that the text reports. A constitutive rule, which defines what counts as what
+is often the only mark of the difference. The present tense stays in a
+description of the behavior of a system, in a definition, and in a convention
+that the writer reports. A constitutive rule, which defines what counts as what
 ("a release is a commit with a tag"), is a definition and also stays in the
 present tense. An imperative marks a requirement as well as *must* does, and
 the rule layers use it for the writer or the reviewer who acts.
@@ -393,7 +393,7 @@ cannot tell a well-placed dash from a misplaced one.
 - **Literal em-dash glyphs in source** (`G.em-dash-glyphs`). Word processors autocorrect `--` into `—`.
   Code editors do not, so a literal `—` in Markdown, source, or `.tex` (where the
   em-dash is `---`) rarely comes from a human and usually marks pasted or
-  generated text. The rule says explicitly that swapping the glyph is not a fix
+  generated text. The rule explicitly excludes swapping the glyph as a fix
   for the dash, because a reviewer can otherwise close the finding by rewriting
   `—` as `--` while the sentence keeps the same mid-sentence break. The tropes.fyi
   catalog now lists `--` as the substitute that AI text uses, so the density signal
@@ -414,7 +414,7 @@ cannot tell a well-placed dash from a misplaced one.
   the period in the training data. The `acmart` exception was checked by
   compiling the class. `\paragraph{Title}` renders "Title.", `\paragraph{Title.}`
   renders a single period, and a caption ending in a colon or a question mark
-  renders as written. A review that asks for the period in the source therefore
+  renders as written. A period added in the source at the request of a review therefore
   changes nothing on the page, and an earlier review of an `acmart` paper had to
   clear such findings by hand.
 - **Capitalization after a colon** (`G.colon-capitalization`). Because AI text reliably lowercases the
@@ -423,9 +423,9 @@ cannot tell a well-placed dash from a misplaced one.
   catches a frequent tic.
 - **Semicolons** (`G.semicolons`). Like colons and em-dashes, semicolons become filler punctuation
   in AI text. Two sentences usually read more clearly.
-- **Name the relation with a connective** (`G.connectives`). The pause-mark rules above tell the reviewer
+- **Name the relation with a connective** (`G.connectives`). The pause-mark rules above define
   which marks to remove. This rule supplies the connective that those marks
-  replace. AI text tends to name a logical relation with a generic mid-sentence
+  replace. AI text tends to mark a logical relation with a generic mid-sentence
   pause (a dash or colon) rather than the explicit connective, so `e.g.`/`such as` and
   `i.e.`/`that is`/`namely` are comparatively under-produced even though they are
   routine in academic prose. Recommending them where the mark introduces an example or
@@ -471,7 +471,7 @@ cannot tell a well-placed dash from a misplaced one.
   about one topic, each true and each on topic, without the relation that would
   make them an argument. Each sentence opens with a new subject, and an
   additive transition such as *additionally* stands where a relation would be.
-  The trope catalog names surface forms of this habit (short punchy fragments,
+  The trope catalog lists surface forms of this habit (short punchy fragments,
   filler transitions such as "It's worth noting"), and the tests in the rule
   find the gap under them. Gopen and Swan ("The Science of Scientific Writing",
   *American Scientist* 78(6), 1990) put the old information that links a
@@ -504,7 +504,7 @@ cannot tell a well-placed dash from a misplaced one.
   first wall is... The second wall is..."), so banning lists alone displaces
   the list into the paragraphs instead of removing it. Dropping the ordinals
   alone can leave the same disconnected claims. Where the material develops an
-  argument, the revision must explain how the claims relate. Ordinals remain
+  argument, the revision must make clear how the claims relate. Ordinals remain
   useful for actual stages and numbered items within a paragraph.
 - **No list-cramming in a single sentence** (`G.no-list-cramming`). AI text maximizes information per
   sentence, flattening what should be several sentences into one colon- or
@@ -522,22 +522,22 @@ cannot tell a well-placed dash from a misplaced one.
   that develops it. Extending the rule to two-sentence paragraphs prevents a
   two-sentence pattern from becoming the default. Short paragraphs remain useful
   for a distinct structural purpose, such as a transition or an introduction to a
-  figure. The purpose must explain what the paragraph break contributes. A topic
+  figure. The paragraph break must serve that purpose. A topic
   sentence alone does not establish a reason to separate it from its development.
   Paragraphs should therefore develop a point fully, with short paragraphs as
   exceptions. Adding a filler sentence or splitting an existing sentence to meet
-  a minimum would preserve the same fragmentation. The rule instead calls for
+  a minimum would preserve the same fragmentation. The rule instead requires
   combining related material or developing a point with information already
   present, and leaves list items, captions, and complete short replies to their
   own formats.
 - **Cut padding at the paragraph level** (`G.paragraph-padding`). The windup rule
-  targets a sentence that announces what its own paragraph then does. Read at
+  targets a sentence with an announcement of what its own paragraph then does. Read at
   section level, it would remove every orienting paragraph and leave a heading
   followed directly by a subheading, so the reader would reach the first
-  subsection without learning what the section claims or how its parts relate.
-  The rule therefore names the section-opening paragraph as legitimate when it
-  states the claim of the section ("The two analyses for RQ2 disagree. This section
-  explains why.") or carries what the headings do not. Generic-truth sentences,
+  subsection without learning the claim of the section or how its parts relate.
+  The rule therefore exempts the section-opening paragraph when it
+  contains the claim of the section ("The two analyses for RQ2 disagree. We
+  explain why.") or carries what the headings do not. Generic-truth sentences,
   aphorisms, and evaluative sentences are handled like restricted words,
   hedges, and one-sentence paragraphs. In each case, density is a signal, and a
   single use is not banned. One such sentence can open a section or mark that
@@ -547,10 +547,10 @@ cannot tell a well-placed dash from a misplaced one.
   introducing a new fact. That function is substantive when readers need it to
   understand the progression. The subtractive test therefore includes continuity
   alongside meaning, emphasis, and precision. A shorter passage is worse when
-  readers must supply connections that the original explained.
+  readers must supply connections that were explicit in the original.
 - **Reformulate, do not delete** (`G.reformulate`). The concision and hedging rules license
   deletion, which a model can over-apply by resolving any flagged statement
-  through removal. This rule limits deletion. Deletion is for content that says
+  through removal. This rule limits deletion. Deletion is for content that adds
   nothing, while substantive claims, examples, and qualifications should be rewritten
   so the author's meaning survives the fix. Deleting a substantive statement is
   appropriate only on explicit author request.
@@ -563,10 +563,10 @@ cannot tell a well-placed dash from a misplaced one.
   reads the whole cited paper when its full text is available, not just the
   abstract. An abstract drops the caveats, scope conditions, and negative results
   that decide whether a claim is supported, so a sentence that matches the
-  abstract can still misstate what the study found.
+  abstract can still be wrong about what the study found.
 - **Do not use a citation as a noun** (`S.no-citation-nouns`). A numeric marker carries no
   information until the reader looks it up, so "[8] found" sends the reader to the reference
-  list to learn who found it, and the sentence treats the number as the name of the work. The
+  list to learn who found it, and the sentence uses the number as the name of the work. The
   names of the authors cost a few words and keep the sentence readable without the list.
 - **Avoid citations in the abstract** (`S.no-abstract-citations`). Because many ACM, EMSE, and IEEE author
   guidelines require the abstract to stand alone, references should move to the
@@ -655,14 +655,14 @@ at runtime. The rules and examples are written for this bundle.
   papers. When essential context is missing, follow `E.keep-original`, without
   an invented denominator or a guessed kind of average. The reviewer should not
   ask for context that is irrelevant to the claim.
-- **Match numerical detail to its purpose** (`E.number-precision`). The book
-  suggests limiting numerical density and rounding for general readers. A
+- **Match numerical detail to its purpose** (`E.number-precision`). The advice of the book
+  is to limit numerical density and to round for general readers. A
   fixed quota or automatic conversion to fractions would discard information
   needed in empirical papers, so the layer uses purpose and required precision
   instead. It retains scientific reporting and distinguishes statistical
   significance, practical importance, and causation.
 - **Keep the best version of the author's argument** (`E.keep-original`).
-  The editing chapter treats editing as improving the document that the author
+  In the editing chapter, editing means improving the document that the author
   intended, rather than substituting the editor's preferred document. This
   agrees with `G.context-first`. In a review, unresolved facts and interpretations
   belong under author judgment, where revise mode cannot apply a speculative
@@ -674,7 +674,7 @@ at runtime. The rules and examples are written for this bundle.
 The STE layer (`rules-ste.md`) loads only on request. Its rules come from
 ASD-STE100, a specification that makes technical documentation easier to
 understand for readers whose first language is not English. The entries below
-explain where the layer departs from full STE and how it fits with the general
+cover where the layer departs from full STE and how it fits with the general
 layer.
 
 - **Sentence length band** (`T.short-sentences`). ASD-STE100 limits a sentence
@@ -693,9 +693,9 @@ layer.
   counting their words would flag sentences that cannot be fixed.
 - **Varied length** (`T.vary-length`). A strict STE rewrite yields runs of short
   sentences of similar length. Uniform length is the low burstiness that the
-  general layer names as a mark of machine-written text (`G.sentence-length`),
+  general layer lists as a mark of machine-written text (`G.sentence-length`),
   so a strict rewrite makes prose plainer and more obviously generated at the
-  same time. The changed rule asks for contrast within the length band. Its
+  same time. The changed rule requires contrast within the length band. Its
   example pairs a five-word sentence with a 24-word one, which stays within the
   STE target.
 - **Active voice** (`T.active-voice`). A passive sentence can leave out its
@@ -705,7 +705,7 @@ layer.
   an irrelevant actor and a passive that reads better, are the judgments under
   which a writer leaves out an actor that the reader needs.
 - **Nominalizations** (`T.verbs-not-nouns`). "Make a decision" spends three
-  words on what "decide" says in one, and "validation of the input is
+  words on what "decide" expresses in one, and "validation of the input is
   performed" drops the actor along with the verb. `scan_sentences.py` lists a
   light verb followed by an action noun because a reviewer reading for fluency
   passes over the pattern.

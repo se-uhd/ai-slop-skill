@@ -60,7 +60,7 @@ caller must apply the rules before reporting. A lowercase or doubled name is a
 finding with a corrected revision. A hard-coded number is a finding when the
 label it stands for is identifiable, and a reference to the section or table
 of another paper ("Table 2 of \citet{...}") is not a finding. An unreferenced
-float is a finding that adds the reference when a sentence already discusses
+float is a finding that adds the reference when a sentence is already about
 it, and goes to author judgment otherwise, since only the author can write that
 sentence or remove the float.
 

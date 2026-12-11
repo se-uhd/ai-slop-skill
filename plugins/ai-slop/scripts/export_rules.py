@@ -14,10 +14,10 @@ Economist layer with `--economist`, and the STE layer with `--ste`.
 The scientific and LaTeX layers stay out, since they
 apply to research articles and LaTeX source, and `/ai-slop:writing` writes
 them into the WRITING.md of a paper project. Each layer goes under its own H2
-heading with a sentence that states where it applies, and its headings move one
-level down. The H1 title of a layer and its intro paragraph, which describe the file
-and the skills that load it, are left out. So is its self-check section, which
-restates the rules of the layer item by item. The opening paragraph of the file asks for
+heading with a sentence about where it applies, and its headings move one
+level down. The H1 title of a layer and its intro paragraph, which are about the file
+and the skills that load it, are left out. So is its self-check section, a
+restatement of the rules of the layer item by item. The opening paragraph of the file has a request for
 the check instead, and the rules carry every test and threshold. Leaving the
 section out keeps the file small, since every session loads all of it.
 
@@ -28,8 +28,8 @@ the review skills. The catalog loses its title and preamble (everything before
 the first `## ` heading), and its headings move one level down. Each entry
 loses the line with its status and category, the `**Avoid patterns like:**`
 label before its examples, and the `---` line after it. None of them is an
-instruction, and the sentence that introduces the catalog says that each entry
-lists examples. A blank line separates the description of an entry from its list.
+instruction, and according to the sentence that introduces the catalog, each entry
+contains a list of examples. A blank line separates the description of an entry from its list.
 
 An existing OUTPUT is replaced when it is an earlier export, which the
 generation sentence in its header marks. The sentence of an export from
@@ -243,8 +243,8 @@ def build(layers, catalog, catalog_hash, today, version):
         '## AI writing tropes to avoid',
         'The catalog below is from [tropes.fyi](https://tropes.fyi) by '
         f'[ossama.is](https://ossama.is), as fetched on {today} (sha256 '
-        f'{catalog_hash}). Each entry describes a pattern and lists examples '
-        'of it. Where the catalog and a rule above disagree, the rule above '
+        f'{catalog_hash}). Each entry contains a description of a pattern and '
+        'a list of examples. Where the catalog and a rule above disagree, the rule above '
         'applies.',
         catalog,
     ]

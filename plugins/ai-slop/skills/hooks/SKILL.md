@@ -46,7 +46,7 @@ Do not invoke when the user wants to audit existing text (use `/ai-slop:review`,
 
    With `--off`, the helper removes its groups from both JSON files, the pi extension, and `.ai-slop/` with the configuration.
 
-2. **Adjust the configuration on request.** When the user asks for a change, edit `.ai-slop/hooks.toml`. The comments in the file name each setting. `[texts]` turns each kind of text on or off: `edits`, `commits`, `posts`, `briefs`, `reports`, and `replies`. `[scans]` sets `ste` (true, or a list of kinds such as `["briefs"]`), the `glossary` file, and the `exclude` patterns of files that the check of an edit skips, such as a file that documents glyphs. A `[[post-tools]]` table names a tool that posts a text, such as the tool of an MCP server that posts to a chat, with a regular expression for its whole name and the fields that hold the text.
+2. **Adjust the configuration on request.** When the user asks for a change, edit `.ai-slop/hooks.toml`. The file has a comment on each setting. `[texts]` turns each kind of text on or off: `edits`, `commits`, `posts`, `briefs`, `reports`, and `replies`. `[scans]` sets `ste` (true, or a list of kinds such as `["briefs"]`), the `glossary` file, and the `exclude` patterns of files that the check of an edit skips, such as a file about glyphs. A `[[post-tools]]` table defines a tool that posts a text, such as the tool of an MCP server that posts to a chat, with a regular expression for its whole name and the fields that hold the text.
 
 3. **Report what happened.** Tell the user which files the helper wrote, kept, or removed, and pass on each warning about a file that Git ignores, since the hooks then do not reach another clone. Then tell the user these points:
    - Claude Code loads the hooks of `.claude/settings.json` at the start of the next session. `/hooks` lists them.
@@ -58,7 +58,7 @@ Do not invoke when the user wants to audit existing text (use `/ai-slop:review`,
 ## Bundled files
 
 - `../../scripts/setup_hooks.py` writes and removes the configuration (step 1).
-- `../../scripts/prose_hook.py` is the hook, `../../scripts/check_prose.py` sorts the rows of the scans into findings and candidates, and `../../scripts/shell_line.py` reads the texts that a shell command posts and the directories of its commits. Their module docstrings describe the events, the rules of each kind of text, and the limits of the parser.
+- `../../scripts/prose_hook.py` is the hook, `../../scripts/check_prose.py` sorts the rows of the scans into findings and candidates, and `../../scripts/shell_line.py` reads the texts that a shell command posts and the directories of its commits. The events, the rules of each kind of text, and the limits of the parser are in their module docstrings.
 - `../../hooks/pi-extension.ts` is the pi extension that the helper copies.
 
 ## Constraints
