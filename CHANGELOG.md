@@ -4,6 +4,8 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ## [Unreleased]
 
+## [2026-12_rev5] - 2026-12-11
+
 ### Added
 
 - `S.no-citation-nouns` does not allow a citation marker as a noun, as in "[8] found" or "as shown in [8]". The fix attaches the marker to the names of the authors, to the title, or to a noun that describes the work, as in "Smith et al. [8] found". Self-check item 2 of the scientific layer and the rationale changed with the rule.
