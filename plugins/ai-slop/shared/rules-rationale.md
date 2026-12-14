@@ -118,7 +118,7 @@ statistical results.
 
 "Need not" and "need only" (`G.phrases-to-avoid`) are grammatical in formal English. The bare modal *need* declined sharply in written British English between 1961 and 1992 (Leech, "Modality on the move", 2003), which makes it a marked choice in current prose. "Need not" is two words shorter than "does not have to", so the length pressure of post-training described under `G.keep-that` favors it. A reader of "need not" also has to infer whether it means "is not required to" or "is not necessarily", and each plain form names one sense. The frame "X need not be a Y" can state the requirement as a category. "The folder need not be a complete copy of the server" leaves the reader to work out which property of a copy is meant, and "contain every file on the server" names it.
 
-Several pressures converge on one connective (`G.consequence-connectives`). In general English corpora "so" outnumbers therefore, hence, and thus by a wide margin, and those three concentrate in academic, legal, and mathematical prose, a thin slice of the training text. Preference tuning adds to the base rate, because raters comparing two answers favor the one that reads as approachable and "therefore" reads as stiff. Post-training also narrows the variety of the choice, which means the top-ranked option is selected almost every time, where a human writer uses several for the same relation without deciding to. "So" is also the loosest in meaning, covering strict entailment, loose consequence, and a plain change of topic, where "therefore" asserts that the conclusion follows and can be shown wrong. Because "so" is rarely wrong in any one position, training leaves it with high probability in many. Sentence-initial "So," has a separate source, the spoken answer opener of the interview transcripts and question-and-answer text that instruction tuning is trained on.
+Several pressures converge on one connective (`G.consequence-connectives`). In general English corpora "so" outnumbers therefore, hence, and thus by a wide margin, and those three concentrate in academic, legal, and mathematical prose, a thin slice of the training text. Preference tuning adds to the base rate, because raters comparing two answers favor the one that reads as approachable and "therefore" reads as stiff. Post-training also narrows the variety of the choice, which means the top-ranked option is selected almost every time, where human writers use several for the same relation without deciding to. "So" is also the loosest in meaning, covering strict entailment, loose consequence, and a plain change of topic, where "therefore" asserts that the conclusion follows and can be shown wrong. Because "so" is rarely wrong in any one position, training leaves it with high probability in many. Sentence-initial "So," has a separate source, the spoken answer opener of the interview transcripts and question-and-answer text that instruction tuning is trained on.
 
 Which word the concentration lands on follows the register that the prompt sets. A chat answer or a blog draft gets "so", and a prompt for a paper gets "therefore" and "thus", because the same preference for the locally most likely option operates inside whichever register the model has adopted. A rule that replaced every "so" would therefore replace one monotony with another in an academic draft. That is why the rule counts the family together and makes substitution the last fix. Deletion helps only when the relation remains clear without extra effort. A consequence marker can distinguish an inference from a chronological sequence, and removing it can make the argument harder to follow. Sentence-initial position alone does not make a connective empty.
 
@@ -155,23 +155,23 @@ information goes into notes (6.4).
 
 ## Reference and clause boundaries
 
-Both rule sections target an asymmetry between a model and a reader. A model resolves a pronoun, a
+Both rule sections target an asymmetry between language models and readers. Models resolve a pronoun, a
 summarizing noun, a definite article, a stand-in word, or a dropped *that*
-against its whole context, where every candidate antecedent and the intended
-category are equally present. A reader has the surface text and a window of one
-or two sentences. Function words and head nouns are redundancy for the reader's
-benefit, and a generator tuned for fluency and concision strips redundancy.
+against the whole context, where every candidate antecedent and the intended
+category are equally present. Readers have the surface text and a window of one
+or two sentences. Function words and head nouns are redundancy for the benefit
+of readers, and generators tuned for fluency and concision strip redundancy.
 
 - **Reference** (`G.anchor-pronouns`, `G.summarizing-nouns`, `G.definite-article`). Bare *This* joins a claim to the comment on it ("This
   highlights..."). The head noun requires an editorial choice that the bare
   form defers. *It* over the repeated noun follows general anti-repetition advice
-  that the terminology rule does not allow. The model weighs an antecedent three
+  that the terminology rule does not allow. Models weigh an antecedent three
   sentences back as easily as a noun in the previous clause. The mismatched
   summarizing noun ("such tools" after a list of tasks)
   is the same mechanism one level up. The noun names the category that the writer
   had in mind, not the category that the text introduced. The first-mention
   *the* is the same mechanism applied to articles. *The* claims that the reader
-  can already identify the referent, and the generator treats as already known whatever is fixed in its own
+  can already identify the referent, and generators treat as already known whatever is fixed in their own
   plan. Habits from the training data add to this tendency: "the" before any noun
   followed by a purpose phrase ("the tools needed to ...") and the high rate of
   "the" in academic prose generally. A definite that places the reader in a
@@ -185,7 +185,7 @@ benefit, and a generator tuned for fluency and concision strips redundancy.
   flaky tests" and cannot go back to restructure the clause, so the only way
   left to avoid repeating *tests* is a stand-in at the current position. The
   advice not to repeat a word is enforced one token at a time, and "among the
-  [adjective] ones" is itself a frequent chunk. A human editor rewrites the
+  [adjective] ones" is itself a frequent chunk. Human editors rewrite the
   clause instead. The reader of the unedited version has to find the noun and
   work out the relation.
 - **Bare quantifiers** (`G.bare-quantifiers`). *Both*, *Neither*, and *Each* work as
@@ -232,8 +232,8 @@ benefit, and a generator tuned for fluency and concision strips redundancy.
   use it the same way. Usage guides have accepted *whose* for things since
   Fowler, and the Longman Grammar's corpus counts (Biber et al.) show it as rare
   in every register, academic prose included, so the rule is a test per instance and a
-  density signal rather than a ban. A human editor plans the sentence whole and
-  makes the property the subject or uses a verb.
+  density signal rather than a ban. Human editors plan the sentence whole and
+  make the property the subject or use a verb.
 - **Possessive 's on things** (`G.possessive-on-things`). The 's genitive is two
   words shorter than the of-phrase and keeps the possessor, usually the noun
   already under discussion, in front of the new information, so a model tuned
@@ -251,7 +251,7 @@ benefit, and a generator tuned for fluency and concision strips redundancy.
   and "of the report" once. Usage guides allow 's on things, so the rule tests
   each instance for the relation that it compresses (a part, an attribute, or
   content) and keeps the form for a person, a named tool, a fixed phrase, and a
-  topical possessor. A human editor writes the of-phrase or a preposition when
+  topical possessor. Human editors write the of-phrase or a preposition when
   the relation is not ownership, which also removes the mild personification
   that gives a sentence a purpose or a section a claim of its own.
 
@@ -314,19 +314,19 @@ benefit, and a generator tuned for fluency and concision strips redundancy.
   uses of the words.
 - **Unstack noun chains** (`G.noun-stacks`). A chain of nouns is the shortest
   way to write a relation, because it drops every preposition, article, and
-  verb that would name it, and a model under a length pressure selects it for
-  the reason that it selects the reduced relative and the 's genitive. Clark,
+  verb that would name it, and models under a length pressure select it for
+  the reason that they select the reduced relative and the 's genitive. Clark,
   Martin, and Mahowald (2026) count chains of three or more nouns and find most
   frontier models above the human baseline in chat and above paraphrases of
   their own output in chat and coding, with little change in essays. The
-  reading studies that they cite show the cost. The reader has to resolve the
-  bracketing, as in the headline "Squad Helps Dog Bite Victim", and reads a
+  reading studies that they cite show the cost. Readers have to resolve the
+  bracketing, as in the headline "Squad Helps Dog Bite Victim", and read a
   novel compound more slowly than a familiar one. Technical registers stack
   nouns as terms ("software engineering research", "unit test generation"),
   and in a research article most chains of three are terms that the reader
   resolves at once, which is why the rule tests whether a chain is a term or
-  a compression made for the occasion, and why a count is no signal under the rule. A
-  human writer coins a chain rarely and defines it when they do.
+  a compression made for the occasion, and why a count is no signal under the rule. Human
+  writers coin a chain rarely and define it when they do.
 
 ## Voice and verb tense
 
@@ -356,17 +356,17 @@ comment or the sentence is wrong.
 
 The present tense also hides the strength of a requirement. RFC 2119 defines
 MUST, SHOULD, and MAY for specifications, and ISO and IEEE standards use
-*shall*, *should*, and *may*. A reader acts differently on a requirement, a
+*shall*, *should*, and *may*. Readers act differently on a requirement, a
 recommendation, and a permission, and the present tense does not show which
-of them a sentence is. A general statement with *normally* ("a paragraph
-normally has more than two sentences") sets a default with exceptions,
+of them a sentence is. A norm with *normally* ("a paragraph normally
+has more than two sentences") sets a default with exceptions,
 which *should* expresses plainly.
 
 German statutes use the present tense for obligations ("Das Gericht
 entscheidet durch Beschluss"), so a reader could object that the form is an
 established convention for norms. In a statute, every sentence is a norm, and
-its readers know it. A style guide, a contribution guide, or an instruction
-file for an agent mixes requirements with descriptions of tools and with
+its readers know it. Style guides, contribution guides, and instruction
+files for agents mix requirements with descriptions of tools and with
 reasons, as the rule layers of this bundle do, and there the mood of the verb
 is often the only mark of the difference. The present tense stays in a
 description of the behavior of a system, in a definition, and in a convention
@@ -374,6 +374,48 @@ that the writer reports. A constitutive rule, which defines what counts as what
 ("a release is a commit with a tag"), is a definition and also stays in the
 present tense. An imperative marks a requirement as well as *must* does, and
 the rule layers use it for the writer or the reviewer who acts.
+
+**Use the plural for a generalization from observation** (`G.generic-plural`)
+targets the reverse case, an observation in the form of a rule. Lawler
+(*Studies in English Generics*, 1973) noted that an indefinite singular
+generic fits a property that defines the kind ("A madrigal is polyphonic")
+and not an incidental one ("A madrigal is popular"), while the bare plural
+takes both ("Madrigals are popular"). Cohen ("On the generic use of
+indefinite singulars", *Journal of Semantics* 18(3), 2001) explains the
+contrast. A bare plural generic can express a rule or an inductive
+generalization from cases, and an indefinite singular generic can only
+express a rule. A writer who reports what the developers in a study did and
+writes "A developer reruns the build" therefore states the finding as a rule
+about developers. The reader cannot tell the finding from a norm, which is
+the confusion that `G.mark-requirements` addresses from the other side, and
+the sentence does not have a place for the share of developers that the data
+supports. A generic definite ("The developer reruns the build") does not have
+the restriction to rules, but it hides the share in the same way, so the rule
+does not accept it as the fix.
+
+The same work explains the exceptions. A when-clause, an if-clause, or an
+adverb such as *always* makes an indefinite singular generic acceptable with
+an incidental property (Cohen 2001), so a condition on one instance keeps the
+singular. A definition and the behavior that a system implements are rules,
+and the singular states them accurately, as in the documentation of the
+scripts of this bundle ("A reply never blocks"). A plural requirement can be
+read as one obligation of the whole group ("Reviewers must submit a report"),
+and the singular puts the obligation on each member.
+
+The maintainers do not know of a study that compares how often AI text and
+human text use the singular generic. In the prose of this bundle, most
+sentences with an indefinite singular subject were definitions, requirements,
+and descriptions of what the scripts do, which the rule keeps. In observations
+about language models, readers, human writers and editors, style guides, and
+abstracts, the sweep for this rule changed the subject to the plural in 13
+sentences with an indefinite singular and in 3 with a generic definite. One
+plausible cause is the register of instructions, specifications, and
+documentation, in which the rule reading is correct and the singular is the
+usual form, and models that write in that register carry the form into
+descriptions. Another possible cause is the pronoun. The Chicago Manual of
+Style lists the plural among its techniques for gender-neutral writing, and a
+model that uses singular *they* without hesitation does not have this reason
+to switch to the plural.
 
 ## Punctuation
 
@@ -499,8 +541,8 @@ cannot tell a well-placed dash from a misplaced one.
   designs, and contribution lists, and removes it from running prose. The
   back-reference test ("the third of these") is the mechanical form of that
   distinction, and the reviewer does not have to judge the writer's intent.
-- **No enumerated list disguised as paragraphs** (`G.no-prose-listicle`). A model that is told to stop
-  emitting bullet lists produces a chain of paragraphs opened by ordinals ("The
+- **No enumerated list disguised as paragraphs** (`G.no-prose-listicle`). Models that are told to stop
+  emitting bullet lists produce a chain of paragraphs opened by ordinals ("The
   first wall is... The second wall is..."), so banning lists alone displaces
   the list into the paragraphs instead of removing it. Dropping the ordinals
   alone can leave the same disconnected claims. Where the material develops an
@@ -561,7 +603,7 @@ cannot tell a well-placed dash from a misplaced one.
   new citation must carry a `% GROUNDING` comment with a supporting quote. The audit
   trail lets co-authors verify without re-reading the source. The grounding check
   reads the whole cited paper when its full text is available, not just the
-  abstract. An abstract drops the caveats, scope conditions, and negative results
+  abstract. Abstracts drop the caveats, scope conditions, and negative results
   that decide whether a claim is supported, so a sentence that matches the
   abstract can still be wrong about what the study found.
 - **Do not use a citation as a noun** (`S.no-citation-nouns`). A numeric marker carries no

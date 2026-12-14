@@ -17,16 +17,16 @@ collapsed and capped at 120 characters.
 Categories (the codepoint -> name map in GLYPHS and the ASCII_DASH patterns are
 the authoritative lists):
 
-  - em-dash:     U+2014 (—). An editor never autocorrects `-`/`--` into `—`, so a
-                 literal one in code-edited Markdown, plain text, a comment, or
+  - em-dash:     U+2014 (—). Code editors never autocorrect `-`/`--` into `—`,
+                 so a literal one in code-edited Markdown, plain text, a comment, or
                  `.tex` is a tell. Replace with the ASCII form for the format (`:`, a
                  comma, a period, or `---` in LaTeX).
   - en-dash:     U+2013 (–). A tell as a `term – gloss` separator, but legitimate
                  in a numeric or page range (`pp. 12–18`). The caller must judge.
   - arrow:       U+2192 → and the rest of the family (← ↔ ⇒ ⇐ ⇔). "Claude loves
                  the -> arrow". Real writers type `->`.
-  - curly-quote: U+2018/2019/201C/201D and the low-9 variants (‚ „). A text editor
-                 produces straight quotes. Smart quotes are pasted in.
+  - curly-quote: U+2018/2019/201C/201D and the low-9 variants (‚ „). Text editors
+                 produce straight quotes. Smart quotes are pasted in.
   - ellipsis:    U+2026 (…). Typed as `...`.
   - nbsp:        U+00A0, a non-breaking space. Typed as a normal space (or `~` in
                  LaTeX). A literal one is a paste artifact.

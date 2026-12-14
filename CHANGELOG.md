@@ -4,6 +4,18 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ## [Unreleased]
 
+### Added
+
+- The general layer has a new rule, `G.generic-plural`, with self-check item 37 and an entry in the rationale. A claim from observation about the members of a group must use the plural, as in "Developers who encounter a flaky test rerun the build", and not the indefinite or the definite singular. With an indefinite singular subject, as in "A developer reruns the build", the sentence can only be a definition or a rule. The rule keeps the singular for a definition, a requirement, the behavior of a system, an indefinite in a condition, and an interaction between roles.
+
+### Changed
+
+- `G.mark-requirements` gives *should* only to a norm with *normally* or *usually*. An observation with these words, as in "developers usually rerun the build", stays as it is. Before, the rule gave *should* to every general statement with these words, and `G.generic-plural` gave the plural to the same observation.
+
+### Fixed
+
+- A sweep for `G.generic-plural` changed the subject to the plural in 16 sentences of `rules-rationale.md` and in 2 sentences of the docstring of `scan_glyphs.py`. The sentences contain observations about language models, readers, human writers and editors, text editors, style guides, and abstracts, as in "A human editor rewrites the clause instead".
+
 ## [2026-12_rev5] - 2026-12-11
 
 ### Added
