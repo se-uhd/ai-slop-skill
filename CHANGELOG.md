@@ -4,6 +4,8 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ## [Unreleased]
 
+## [2026-12_rev6] - 2026-12-14
+
 ### Added
 
 - The general layer has a new rule, `G.generic-plural`, with self-check item 37 and an entry in the rationale. A claim from observation about the members of a group must use the plural, as in "Developers who encounter a flaky test rerun the build", and not the indefinite or the definite singular. With an indefinite singular subject, as in "A developer reruns the build", the sentence can only be a definition or a rule. The rule keeps the singular for a definition, a requirement, the behavior of a system, an indefinite in a condition, and an interaction between roles.
