@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""dblp_bibtex.py [--db DB] [--dump DUMP] [--title TITLE ...] [--lean] [--drop FIELD ...] [KEY ...]
+"""dblp_bibtex.py [--db DB] [--dump DUMP] [--title TITLE ...] [--lean] [--drop FIELD ...]
+               [--update BIB] [KEY ...]
 
 Write the BibTeX entries that dblp.org exports for DBLP records, from the
 local DBLP dump. The export at dblp.org/rec/<key>.bib is behind a bot
@@ -35,6 +36,15 @@ and so are the further events of a joint conference, as in "Fortieth AAAI
 Conference on Artificial Intelligence, Thirty-Eighth Conference on ...,
 AAAI 2026", which becomes "Fortieth AAAI Conference on Artificial
 Intelligence, AAAI 2026".
+
+--update BIB rewrites the entries of a BibTeX file in place. Each entry
+with the key DBLP:<key> gets the entry of its record, with --lean and --drop
+applied, and the rest of the file stays as it is. An entry with the field
+`manualupdate` was changed by hand, for example to correct a title that
+DBLP has in lowercase, and the script leaves it as it is. The value of the
+field should state the change and the form in DBLP, as in
+`manualupdate = {Title of the paper. DBLP has "stack overflow posts".}`.
+BibTeX and biblatex do not print the field.
 
 Locations: the database is at --db, else at $AI_SLOP_DBLP, else at
 ~/dblp/dblp.db, and the dump is at --dump, else beside the database as
@@ -103,6 +113,8 @@ MONTH_RE = re.compile(r'\b(?:January|February|March|April|May|June|July|August|S
 # The end of the part of a title of proceedings that names the venue and its
 # year, as in "VISSOFT 2026", "(BPI 2013)", or "SPAA '97".
 VENUE_YEAR_RE = re.compile(r"(?:\b(?:19|20)\d\d|'\d\d)\)?$")
+# The field that marks an entry as changed by hand, which --update keeps.
+MANUAL_FIELD = 'manualupdate'
 # An event and an ordinal, which identify the further events in the title of
 # a joint conference, as in "Thirty-Eighth Conference on ...".
 EVENT_RE = re.compile(r'\b(?:Conference|Symposium|Workshop|Congress|Meeting|Forum)\b')
@@ -351,6 +363,76 @@ def bibtex(record, drop=(), lean=False):
 
 # ---------- command line ----------
 
+def unusable(key, record):
+    """Why `record` of `key` cannot be written, or None if it can."""
+    if record is None:
+        return f"key {key}"
+    if record['type'] not in ENTRY_TYPES:
+        return f"key {key} (a {record['type']} record, which dblp.org does not export)"
+    return None
+
+
+def render(key, record, drop=(), lean=False):
+    """The entry of `record`, after the notes about it on stderr: a title
+    with markup, a lean title of proceedings that could not be shortened, and
+    characters written as UTF-8."""
+    if record['markup']:
+        print(f"{key}: the title contains markup such as <sub> or <i>, which is written "
+              f"as plain text and may differ from the export of dblp.org", file=sys.stderr)
+    entry = bibtex(record, drop=drop, lean=lean)
+    container = record.get('container')
+    if (lean and record['type'] in ('inproceedings', 'incollection') and container
+            and first(container, 'title')
+            and short_booktitle(first(container, 'title').removesuffix('.')) is None):
+        print(f"{key}: the title of the proceedings has no part such as \"VISSOFT 2026\" "
+              f"before its location and dates, so it is written in full", file=sys.stderr)
+    other = sorted({ch for ch in entry if not ch.isascii()})
+    if other:
+        print(f"{key}: {' '.join(other)} written as UTF-8, because this script has no "
+              f"LaTeX form for them; the export of dblp.org may differ", file=sys.stderr)
+    return entry
+
+
+def update(path, dump, drop=(), lean=False):
+    """Rewrite the entries with a DBLP key in the BibTeX file `path` in place,
+    except the entries with the field manualupdate, and report the result on
+    stderr. Returns 1 if a record is not in the dump, else 0."""
+    from bib_parse import SKIP_TYPES, entry_spans, parse_entry
+    text = path.read_text(encoding='utf-8')
+    targets, manual = [], []
+    for start, end, etype, body in entry_spans(text):
+        if etype in SKIP_TYPES:
+            continue
+        key, fields = parse_entry(body)
+        if not key.startswith('DBLP:'):
+            continue
+        if MANUAL_FIELD in fields:
+            manual.append(key)
+        else:
+            targets.append((start, end, key.removeprefix('DBLP:')))
+    records = read_records(dump, [key for _, _, key in targets]) if targets else {}
+    parts, pos, written, changed, missing = [], 0, 0, 0, []
+    for start, end, key in targets:
+        problem = unusable(key, records.get(key))
+        if problem:
+            missing.append(problem)
+            continue
+        entry = render(key, records[key], drop, lean).removesuffix('\n')
+        written += 1
+        changed += entry != text[start:end]
+        parts += [text[pos:start], entry]
+        pos = end
+    new = ''.join(parts) + text[pos:]
+    if new != text:
+        path.write_text(new, encoding='utf-8')
+    print(f"{path}: {written} entries written from DBLP, {changed} of them changed", file=sys.stderr)
+    if manual:
+        print(f"kept, because the field {MANUAL_FIELD} marks them as changed by hand: "
+              f"{', '.join(manual)}", file=sys.stderr)
+    for item in missing:
+        print(f"not in the DBLP dump: {item}; the entry stays as it is", file=sys.stderr)
+    return 1 if missing else 0
+
 def keys_for_title(dblp, title):
     """The DBLP keys of the records that match `title`, best first. LaTeX in
     the title, such as {J}ava, is read as in a BibTeX entry."""
@@ -371,15 +453,26 @@ def main(argv):
                         'title of the proceedings')
     p.add_argument('--drop', action='append', default=[], metavar='FIELD',
                    help='leave out this field; repeat for more fields')
+    p.add_argument('--update', metavar='BIB',
+                   help=f'rewrite the entries with a DBLP key in this BibTeX file, except the '
+                        f'entries with the field {MANUAL_FIELD}')
     a = p.parse_args(argv)
-    if not a.keys and not a.title:
-        p.error('name at least one DBLP key or --title')
+    if a.update and (a.keys or a.title):
+        p.error('--update takes no DBLP key or --title')
+    if not a.update and not a.keys and not a.title:
+        p.error('name at least one DBLP key, --title, or --update')
     db = db_path(a.db)
     dump = Path(a.dump).expanduser() if a.dump else db.parent / 'dblp.xml.gz'
     if not dump.is_file():
         print(f"no DBLP dump at {dump}. Download it with: python3 "
               f"{Path(__file__).resolve().parent / 'setup_dblp.py'} --out {db}", file=sys.stderr)
         return 1
+    if a.update:
+        bib = Path(a.update).expanduser()
+        if not bib.is_file():
+            print(f"no BibTeX file at {bib}", file=sys.stderr)
+            return 1
+        return update(bib, dump, set(a.drop), a.lean)
     keys, missing = list(a.keys), []
     if a.title:
         from verify_references import LocalDblp
@@ -397,28 +490,11 @@ def main(argv):
     records = read_records(dump, keys)
     entries = []
     for key in keys:
-        record = records.get(key)
-        if record is None:
-            missing.append(f"key {key}")
+        problem = unusable(key, records.get(key))
+        if problem:
+            missing.append(problem)
             continue
-        if record['type'] not in ENTRY_TYPES:
-            missing.append(f"key {key} (a {record['type']} record, which dblp.org does not export)")
-            continue
-        if record['markup']:
-            print(f"{key}: the title contains markup such as <sub> or <i>, which is written "
-                  f"as plain text and may differ from the export of dblp.org", file=sys.stderr)
-        entry = bibtex(record, drop=set(a.drop), lean=a.lean)
-        container = record.get('container')
-        if (a.lean and record['type'] in ('inproceedings', 'incollection') and container
-                and first(container, 'title')
-                and short_booktitle(first(container, 'title').removesuffix('.')) is None):
-            print(f"{key}: the title of the proceedings has no part such as \"VISSOFT 2026\" "
-                  f"before its location and dates, so it is written in full", file=sys.stderr)
-        other = sorted({ch for ch in entry if not ch.isascii()})
-        if other:
-            print(f"{key}: {' '.join(other)} written as UTF-8, because this script has no "
-                  f"LaTeX form for them; the export of dblp.org may differ", file=sys.stderr)
-        entries.append(entry)
+        entries.append(render(key, records[key], set(a.drop), a.lean))
     print('\n'.join(entries), end='')
     for item in missing:
         print(f"not in the DBLP dump: {item}", file=sys.stderr)

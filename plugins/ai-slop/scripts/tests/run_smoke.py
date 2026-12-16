@@ -3402,12 +3402,12 @@ def test_dblp_bibtex_reproduces_the_exports_of_dblp():
         assert out.startswith('@article{DBLP:journals/tse/ChenCL24,') and 'bib' not in out[40:], out
 
 
-
 def test_dblp_bibtex_lean_entries():
     # --lean leaves out the editors, the publisher, and the URL and arXiv
     # number beside a DOI, and cuts the title of the proceedings after the
-    # venue and its year, without "Proceedings of the" and joint events. A paper without a DOI keeps its URL, and a title of
-    # proceedings without a part such as "ICPC 2021" stays in full.
+    # venue and its year, without "Proceedings of the" and joint events. A
+    # paper without a DOI keeps its URL, and a title of proceedings without a
+    # part such as "ICPC 2021" stays in full.
     with tempfile.TemporaryDirectory() as d:
         dump = str(_dblp_bibtex_dump(d))
         rc, out, err = run('dblp_bibtex.py', '--dump', dump, '--lean', 'conf/iwpc/LanghoutA21',
@@ -3450,6 +3450,38 @@ def test_dblp_bibtex_lean_entries():
     # A comma inside the name of the venue is not the start of a further event.
     saner = ('IEEE International Conference on Software Analysis, Evolution and Reengineering, SANER 2026')
     assert dblp_bibtex.lean_booktitle(saner + ', Limassol, Cyprus, March 17-20, 2026') == saner
+
+
+def test_dblp_bibtex_updates_a_bibliography():
+    # --update rewrites the entries with a DBLP key in place. It keeps the
+    # text between the entries, the entries without a DBLP key, the entries
+    # with the field manualupdate, and an entry whose record is not in the
+    # dump, and a second run changes nothing.
+    with tempfile.TemporaryDirectory() as d:
+        dump = str(_dblp_bibtex_dump(d))
+        rc, lean, err = run('dblp_bibtex.py', '--dump', dump, '--lean', 'conf/iwpc/LanghoutA21')
+        assert rc == 0, (rc, err)
+        manual = ('@article{DBLP:journals/tse/ChenCL24,\n'
+                  '  manualupdate = {Title of the paper. DBLP has "a title".},\n'
+                  '  title        = {A Title}\n}')
+        other = '@misc{site,\n  title = {A Site},\n  url = {https://example.org}\n}'
+        gone = '@article{DBLP:conf/x/None99,\n  title = {Gone}\n}'
+        bib = Path(d) / 'references.bib'
+        bib.write_text('% Papers.\n@inproceedings{DBLP:conf/iwpc/LanghoutA21,\n  title = {Old}\n}\n\n'
+                       f'{manual}\n\n{other}\n\n{gone}\n', encoding='utf-8')
+        rc, out, err = run('dblp_bibtex.py', '--dump', dump, '--lean', '--update', str(bib))
+        text = bib.read_text(encoding='utf-8')
+        assert rc == 1 and not out, (rc, out, err)
+        assert text == f'% Papers.\n{lean}\n{manual}\n\n{other}\n\n{gone}\n', text
+        assert '1 entries written from DBLP, 1 of them changed' in err, err
+        assert 'field manualupdate marks them as changed by hand: DBLP:journals/tse/ChenCL24' in err, err
+        assert 'not in the DBLP dump: key conf/x/None99; the entry stays as it is' in err, err
+        rc, out, err = run('dblp_bibtex.py', '--dump', dump, '--lean', '--update', str(bib))
+        assert bib.read_text(encoding='utf-8') == text and '1 of them changed' not in err, err
+        rc, out, err = run('dblp_bibtex.py', '--dump', dump, '--update', str(bib), 'conf/iwpc/LanghoutA21')
+        assert rc == 2 and '--update takes no DBLP key' in err, (rc, err)
+        rc, out, err = run('dblp_bibtex.py', '--dump', dump, '--update', str(Path(d) / 'none.bib'))
+        assert rc == 1 and 'no BibTeX file at' in err, (rc, err)
 
 
 def test_dblp_bibtex_finds_a_record_by_title():
@@ -5615,6 +5647,7 @@ TESTS = [
     test_verify_references_reads_the_local_dblp_database,
     test_dblp_bibtex_reproduces_the_exports_of_dblp,
     test_dblp_bibtex_lean_entries,
+    test_dblp_bibtex_updates_a_bibliography,
     test_dblp_bibtex_finds_a_record_by_title,
     test_dblp_bibtex_usage_and_missing_dump,
     test_dblp_bibtex_braces_names_and_unmapped_characters,

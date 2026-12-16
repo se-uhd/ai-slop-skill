@@ -4,6 +4,10 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ## [Unreleased]
 
+### Added
+
+- `dblp_bibtex.py --update <file>` writes the entries with a DBLP key in a BibTeX file again from the DBLP snapshot, in place. It keeps the text between the entries, the entries without a DBLP key, and each entry with the new field `manualupdate`. This field marks an entry that a person changed on purpose, for example to correct a title that DBLP has in lowercase, and its value gives the change. The review skill does not suggest the DBLP entry in place of an entry with this field.
+
 ## [2026-12_rev7] - 2026-12-16
 
 ### Added

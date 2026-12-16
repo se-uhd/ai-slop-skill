@@ -57,10 +57,11 @@ _FIELD_NAME = re.compile(r'(\w+)\s*=', re.IGNORECASE)
 _FIELD_VALUE = re.compile(r'(\w+)\s*=\s*', re.IGNORECASE)
 
 
-def find_entry_blocks(text):
-    """Yield (etype, body) for each @TYPE{...} entry, using brace counting
-    so entries with closing `}` on the same line as the last field, or
-    nested braces inside field values, are bounded correctly."""
+def entry_spans(text):
+    """Yield (start, end, etype, body) for each @TYPE{...} entry, where start
+    is the offset of the @ and end the offset after the closing brace. Brace
+    counting bounds entries with closing `}` on the same line as the last
+    field, or nested braces inside field values, correctly."""
     pos = 0
     while pos < len(text):
         m = ENTRY_HEAD.search(text, pos)
@@ -79,8 +80,14 @@ def find_entry_blocks(text):
             i += 1
         if depth != 0:
             raise ValueError(f"unbalanced braces in @{etype} starting at offset {m.start()}")
-        yield etype, text[body_start:i - 1]
+        yield m.start(), i, etype, text[body_start:i - 1]
         pos = i
+
+
+def find_entry_blocks(text):
+    """Yield (etype, body) for each @TYPE{...} entry, as entry_spans finds it."""
+    for _, _, etype, body in entry_spans(text):
+        yield etype, body
 
 
 def parse_entry(body):
