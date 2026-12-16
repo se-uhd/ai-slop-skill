@@ -112,7 +112,7 @@ When both LaTeX source and PDF are available for the same paper, prefer the LaTe
 ## Bundled files
 
 - `../../shared/rules-general.md`, `../../shared/rules-scientific.md`, and `../../shared/rules-latex.md` are the three rule layers that the scope selects from (general prose; research article conventions; LaTeX mechanics). `--economist` adds `../../shared/rules-economist.md`, and `--ste` adds `../../shared/rules-ste.md`. Load the subset that step 2 calls for.
-- `../../scripts/` holds the scripts of the steps. Inputs, outputs, exit codes, and known limitations are in their module docstrings. `../../scripts/setup_dblp.py` builds the local DBLP database that the reference check reads, and the review only names it.
+- `../../scripts/` holds the scripts of the steps. Inputs, outputs, exit codes, and known limitations are in their module docstrings. `../../scripts/setup_dblp.py` builds the local DBLP database that the reference check reads, and the review only names it. `../../scripts/dblp_bibtex.py` writes the BibTeX entry of a DBLP record for a suggested fix.
 - `references/optional-layers.md`, `references/metrics.md`, `references/citations.md`, and `references/report-template.md` hold the details of steps 4, 5, 6, and 7. Read each one at the step where its name appears.
 
 ## Constraints

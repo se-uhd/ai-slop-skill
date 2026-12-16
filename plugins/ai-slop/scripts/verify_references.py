@@ -520,7 +520,7 @@ class LocalDblp:
     def _query(self, match):
         try:
             return self.con.execute(
-                'SELECT p.title, p.year, p.venue, p.ee FROM publications_fts f '
+                'SELECT p.title, p.year, p.venue, p.ee, p.key FROM publications_fts f '
                 'JOIN publications p ON p.id = f.rowid '
                 'WHERE publications_fts MATCH ? LIMIT ?', (match, DBLP_MAX_ROWS)).fetchall()
         except sqlite3.Error:
@@ -546,12 +546,12 @@ class LocalDblp:
             if tokens:
                 rows += self._query(' AND '.join(f'"{t}"' for t in tokens))
         records, seen = [], set()
-        for t, year, venue, ee in rows:
+        for t, year, venue, ee, key in rows:
             if (t, year, venue) in seen or not title_match(title, t):
                 continue
             seen.add((t, year, venue))
             records.append({'title': t, 'venue': venue or '', 'year': str(year or ''),
-                            'doi': _doi_of(ee), 'source': 'dblp'})
+                            'doi': _doi_of(ee), 'key': key, 'source': 'dblp'})
         records.sort(key=lambda r: (_tokens(r['title']) != _tokens(title), r['venue'] == 'CoRR'))
         return records
 

@@ -3270,6 +3270,7 @@ def test_verify_references_reads_the_local_dblp_database():
         recs = dblp.by_title('{SWE}-bench: Can Language Models Resolve Real-world {G}ithub Issues?')
         assert [r['venue'] for r in recs] == ['ICLR', 'CoRR'], recs
         assert recs[1]['doi'] == '10.48550/arXiv.2310.06770', recs
+        assert [r['key'] for r in recs] == ['conf/iclr/Jimenez24', 'journals/corr/abs-2310-06770'], recs
         assert dblp.by_title('Using an {LLM} to help with code understanding')[0]['year'] == '2024'
         assert dblp.by_title('A title that no record has at all') == []
         assert 'no local DBLP database' in vref.LocalDblp(Path(d) / 'missing.db').error
@@ -3282,6 +3283,158 @@ def test_verify_references_reads_the_local_dblp_database():
         assert rc == 0, (rc, err)
         for token in ('setup_dblp.py', '--out', 'AI_SLOP_DBLP', 'DBLP not checked'):
             assert token in err, f"missing {token!r}: {err!r}"
+
+
+
+# Four DBLP records and the entries that dblp.org exported for them, without
+# the timestamp field. A paper comes before the proceedings that it names in
+# <crossref>, as in the dump. The entries cover editors and a series from the
+# proceedings, an ampersand, accents with a dotless i, braced words of
+# uppercase letters, escaped underscores, a CoRR preprint, and line breaks.
+DBLP_BIBTEX_DUMP = b"""<?xml version="1.0" encoding="ISO-8859-1"?>
+<!DOCTYPE dblp SYSTEM "dblp.dtd">
+<dblp>
+<inproceedings mdate="2023-03-10" key="conf/semweb/NiesMVCGMW13"><author>Tom De Nies</author><author>Sara Magliacane</author><author>Ruben Verborgh</author><author>Sam Coppens</author><author>Paul Groth</author><author>Erik Mannens</author><author>Rik Van de Walle</author><title>Git2PROV: Exposing Version Control System Content as W3C PROV.</title><pages>125-128</pages><year>2013</year><booktitle>ISWC (Posters &amp; Demos)</booktitle><ee type="oa">https://ceur-ws.org/Vol-1035/iswc2013_demo_32.pdf</ee><crossref>conf/semweb/2013p</crossref><url>db/conf/semweb/iswc2013p.html#NiesMVCGMW13</url></inproceedings>
+<proceedings mdate="2023-03-10" key="conf/semweb/2013p"><editor>Eva Blomqvist</editor><editor>Tudor Groza</editor><title>Proceedings of the ISWC 2013 Posters &amp; Demonstrations Track, Sydney, Australia, October 23, 2013</title><publisher>CEUR-WS.org</publisher><series href="db/series/ceurws/index.html">CEUR Workshop Proceedings</series><volume>1035</volume><year>2013</year><ee type="oa">https://ceur-ws.org/Vol-1035</ee><booktitle>ISWC (Posters &amp; Demos)</booktitle><url>db/conf/semweb/iswc2013p.html</url></proceedings>
+<article mdate="2026-01-26" key="journals/corr/abs-2512-22256" publtype="informal"><author>Zhonghao Jiang</author><author>David Lo 0001</author><author>Zhongxin Liu 0002</author><title>Agentic Software Issue Resolution with Large Language Models: A Survey.</title><year>2025</year><month>December</month><volume>abs/2512.22256</volume><journal>CoRR</journal><ee type="oa">https://doi.org/10.48550/arXiv.2512.22256</ee><url>db/journals/corr/corr2512.html#abs-2512-22256</url></article>
+<www key="homepages/x/JaneDoe"><author>Jane Doe</author><title>Home Page</title></www>
+<article mdate="2024-12-09" key="journals/tse/ChenCL24"><author orcid="0009-0005-6072-4064">Pengzhou Chen</author><author>Tao Chen 0001</author><author>Miqing Li</author><title>MMO: Meta Multi-Objectivization for Software Configuration Tuning.</title><pages>1478-1504</pages><year>2024</year><month>June</month><volume>50</volume><journal>IEEE Trans. Software Eng.</journal><number>6</number><ee type="oa">https://doi.org/10.1109/TSE.2024.3388910</ee><url>db/journals/tse/tse50.html#ChenCL24</url></article>
+<inproceedings mdate="2021-07-02" key="conf/iwpc/LanghoutA21"><author>Chris Langhout</author><author>Maur&iacute;cio Aniche</author><title>Atoms of Confusion in Java.</title><pages>25-35</pages><year>2021</year><booktitle>ICPC</booktitle><ee>https://doi.org/10.1109/ICPC52881.2021.00012</ee><crossref>conf/iwpc/2021</crossref><url>db/conf/iwpc/icpc2021.html#LanghoutA21</url></inproceedings>
+<proceedings mdate="2021-07-02" key="conf/iwpc/2021"><title>29th IEEE/ACM International Conference on Program Comprehension, ICPC 2021, Madrid, Spain, May 20-21, 2021</title><booktitle>ICPC</booktitle><publisher>IEEE</publisher><year>2021</year><isbn>978-1-6654-1403-6</isbn><ee>https://doi.org/10.1109/ICPC52881.2021</ee><url>db/conf/iwpc/icpc2021.html</url></proceedings>
+</dblp>
+"""
+
+DBLP_EXPORTS = {
+    'conf/semweb/NiesMVCGMW13': r"""@inproceedings{DBLP:conf/semweb/NiesMVCGMW13,
+  author       = {Tom De Nies and
+                  Sara Magliacane and
+                  Ruben Verborgh and
+                  Sam Coppens and
+                  Paul Groth and
+                  Erik Mannens and
+                  Rik Van de Walle},
+  editor       = {Eva Blomqvist and
+                  Tudor Groza},
+  title        = {Git2PROV: Exposing Version Control System Content as {W3C} {PROV}},
+  booktitle    = {Proceedings of the {ISWC} 2013 Posters {\&} Demonstrations Track,
+                  Sydney, Australia, October 23, 2013},
+  series       = {{CEUR} Workshop Proceedings},
+  volume       = {1035},
+  pages        = {125--128},
+  publisher    = {CEUR-WS.org},
+  year         = {2013},
+  url          = {https://ceur-ws.org/Vol-1035/iswc2013\_demo\_32.pdf},
+  biburl       = {https://dblp.org/rec/conf/semweb/NiesMVCGMW13.bib},
+  bibsource    = {dblp computer science bibliography, https://dblp.org}
+}
+""",
+    'journals/corr/abs-2512-22256': r"""@article{DBLP:journals/corr/abs-2512-22256,
+  author       = {Zhonghao Jiang and
+                  David Lo and
+                  Zhongxin Liu},
+  title        = {Agentic Software Issue Resolution with Large Language Models: {A}
+                  Survey},
+  journal      = {CoRR},
+  volume       = {abs/2512.22256},
+  year         = {2025},
+  url          = {https://doi.org/10.48550/arXiv.2512.22256},
+  doi          = {10.48550/ARXIV.2512.22256},
+  eprinttype   = {arXiv},
+  eprint       = {2512.22256},
+  biburl       = {https://dblp.org/rec/journals/corr/abs-2512-22256.bib},
+  bibsource    = {dblp computer science bibliography, https://dblp.org}
+}
+""",
+    'journals/tse/ChenCL24': r"""@article{DBLP:journals/tse/ChenCL24,
+  author       = {Pengzhou Chen and
+                  Tao Chen and
+                  Miqing Li},
+  title        = {{MMO:} Meta Multi-Objectivization for Software Configuration Tuning},
+  journal      = {{IEEE} Trans. Software Eng.},
+  volume       = {50},
+  number       = {6},
+  pages        = {1478--1504},
+  year         = {2024},
+  url          = {https://doi.org/10.1109/TSE.2024.3388910},
+  doi          = {10.1109/TSE.2024.3388910},
+  biburl       = {https://dblp.org/rec/journals/tse/ChenCL24.bib},
+  bibsource    = {dblp computer science bibliography, https://dblp.org}
+}
+""",
+    'conf/iwpc/LanghoutA21': r"""@inproceedings{DBLP:conf/iwpc/LanghoutA21,
+  author       = {Chris Langhout and
+                  Maur{\'{\i}}cio Aniche},
+  title        = {Atoms of Confusion in Java},
+  booktitle    = {29th {IEEE/ACM} International Conference on Program Comprehension,
+                  {ICPC} 2021, Madrid, Spain, May 20-21, 2021},
+  pages        = {25--35},
+  publisher    = {{IEEE}},
+  year         = {2021},
+  url          = {https://doi.org/10.1109/ICPC52881.2021.00012},
+  doi          = {10.1109/ICPC52881.2021.00012},
+  biburl       = {https://dblp.org/rec/conf/iwpc/LanghoutA21.bib},
+  bibsource    = {dblp computer science bibliography, https://dblp.org}
+}
+""",
+}
+
+
+def _dblp_bibtex_dump(d):
+    import gzip
+    dump = Path(d) / 'dblp.xml.gz'
+    with gzip.open(dump, 'wb') as f:
+        f.write(DBLP_BIBTEX_DUMP)
+    return dump
+
+
+def test_dblp_bibtex_reproduces_the_exports_of_dblp():
+    # The entries are those of dblp.org, in the order of the request. An
+    # unknown key is reported, and the entries of the other keys are written.
+    with tempfile.TemporaryDirectory() as d:
+        dump = str(_dblp_bibtex_dump(d))
+        keys = list(DBLP_EXPORTS)[::-1]
+        rc, out, err = run('dblp_bibtex.py', '--dump', dump, *keys)
+        assert rc == 0 and not err, (rc, err)
+        assert out == '\n'.join(DBLP_EXPORTS[k] for k in keys), out
+        rc, out, err = run('dblp_bibtex.py', '--dump', dump, '--drop', 'biburl',
+                           '--drop', 'bibsource', 'journals/tse/ChenCL24', 'conf/x/None99')
+        assert rc == 1 and 'not in the DBLP dump: key conf/x/None99' in err, (rc, err)
+        assert out.startswith('@article{DBLP:journals/tse/ChenCL24,') and 'bib' not in out[40:], out
+
+
+def test_dblp_bibtex_finds_a_record_by_title():
+    # --title asks the database that setup_dblp.py builds from the same dump.
+    with tempfile.TemporaryDirectory() as d:
+        dump = _dblp_bibtex_dump(d)
+        db = Path(d) / 'dblp.db'
+        rc, out, err = run('setup_dblp.py', '--dump', str(dump), '--out', str(db))
+        assert rc == 0, (rc, out, err)
+        rc, out, err = run('dblp_bibtex.py', '--db', str(db), '--title', 'Atoms of confusion in {J}ava')
+        assert rc == 0 and out == DBLP_EXPORTS['conf/iwpc/LanghoutA21'], (rc, out, err)
+        rc, out, err = run('dblp_bibtex.py', '--db', str(db), '--title', 'A title that no record has')
+        assert rc == 1 and "not in the DBLP dump: title 'A title that no record has'" in err, (rc, err)
+
+
+def test_dblp_bibtex_usage_and_missing_dump():
+    with tempfile.TemporaryDirectory() as d:
+        rc, out, err = run('dblp_bibtex.py', '--dump', str(Path(d) / 'dblp.xml.gz'))
+        assert rc == 2 and 'name at least one DBLP key' in err, (rc, err)
+        rc, out, err = run('dblp_bibtex.py', '--db', str(Path(d) / 'dblp.db'), 'conf/x/A20')
+        assert rc == 1 and 'no DBLP dump at' in err and 'setup_dblp.py' in err, (rc, err)
+
+
+def test_dblp_bibtex_braces_names_and_unmapped_characters():
+    # Words of uppercase letters are braced, except a single letter that starts
+    # the value and a word with a period. A quoted nickname is braced, and a
+    # homonym number is dropped. A Greek letter stays UTF-8.
+    sys.path.insert(0, str(SCRIPTS))
+    import dblp_bibtex
+    assert dblp_bibtex.protected('A Study of LLMs: A Survey') == 'A Study of LLMs: {A} Survey'
+    assert dblp_bibtex.protected('Why AI? The U.S. View of IEEE/ACM') == 'Why AI? The U.S. View of {IEEE/ACM}'
+    assert dblp_bibtex.protected('Ötzi and α-Tests') == r'{\"{O}}tzi and α-Tests'
+    assert dblp_bibtex.names(["Florian 'Floyd' Mueller", 'Hao Li 0094', 'Jean-Marc Jézéquel']) == (
+        "Florian {'}Floyd{'} Mueller and\n" + ' ' * 18 + 'Hao Li and\n' + ' ' * 18
+        + r"Jean{-}Marc J{\'{e}}z{\'{e}}quel")
 
 
 def test_verify_references_without_dblp_reports_unchecked():
@@ -5410,6 +5563,10 @@ TESTS = [
     test_setup_dblp_builds_the_database_from_a_dump,
     test_setup_dblp_resolves_an_entity_split_across_chunks,
     test_verify_references_reads_the_local_dblp_database,
+    test_dblp_bibtex_reproduces_the_exports_of_dblp,
+    test_dblp_bibtex_finds_a_record_by_title,
+    test_dblp_bibtex_usage_and_missing_dump,
+    test_dblp_bibtex_braces_names_and_unmapped_characters,
     test_verify_references_without_dblp_reports_unchecked,
     test_verify_references_resolves_datacite_dois_at_doi_org,
     test_verify_references_retries_a_rate_limit,
