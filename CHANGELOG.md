@@ -4,6 +4,8 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ## [Unreleased]
 
+## [2026-12_rev7] - 2026-12-16
+
 ### Added
 
 - The new `scripts/dblp_bibtex.py` writes the BibTeX entries that dblp.org exports for DBLP records. It reads the records from the DBLP snapshot that `setup_dblp.py` downloads, because dblp.org shows a bot check to scripts, and leaves out the `timestamp` field, which the snapshot does not contain. `--title` finds a record by its title. Of 225 exports in the layout of dblp.org of records that did not change after the export, 182 are identical to the output, and the other 43 come from an older format of dblp.org (9), lack the editors of the proceedings (12), or were edited by hand (22).
