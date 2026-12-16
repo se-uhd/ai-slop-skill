@@ -3402,6 +3402,45 @@ def test_dblp_bibtex_reproduces_the_exports_of_dblp():
         assert out.startswith('@article{DBLP:journals/tse/ChenCL24,') and 'bib' not in out[40:], out
 
 
+
+def test_dblp_bibtex_lean_entries():
+    # --lean leaves out the editors, the publisher, and the URL and arXiv
+    # number beside a DOI, and cuts the title of the proceedings after the
+    # venue and its year. A paper without a DOI keeps its URL, and a title of
+    # proceedings without a part such as "ICPC 2021" stays in full.
+    with tempfile.TemporaryDirectory() as d:
+        dump = str(_dblp_bibtex_dump(d))
+        rc, out, err = run('dblp_bibtex.py', '--dump', dump, '--lean', 'conf/iwpc/LanghoutA21',
+                           'journals/corr/abs-2512-22256', 'conf/semweb/NiesMVCGMW13')
+        assert rc == 0, (rc, err)
+        langhout, corr, nies = out.split('\n\n')
+        assert langhout == r"""@inproceedings{DBLP:conf/iwpc/LanghoutA21,
+  author       = {Chris Langhout and
+                  Maur{\'{\i}}cio Aniche},
+  title        = {Atoms of Confusion in Java},
+  booktitle    = {29th {IEEE/ACM} International Conference on Program Comprehension,
+                  {ICPC} 2021},
+  pages        = {25--35},
+  year         = {2021},
+  doi          = {10.1109/ICPC52881.2021.00012}
+}""", langhout
+        assert 'doi          = {10.48550/ARXIV.2512.22256}' in corr
+        assert not re.search(r'^  (url|eprint|eprinttype|biburl) ', corr, re.M), corr
+        assert 'url          = {https://ceur-ws.org/Vol-1035/iswc2013\\_demo\\_32.pdf}' in nies, nies
+        assert 'Sydney, Australia' in nies and not re.search(r'^  (editor|publisher) ', nies, re.M), nies
+        assert 'NiesMVCGMW13: the title of the proceedings has no part' in err, err
+    sys.path.insert(0, str(SCRIPTS))
+    import dblp_bibtex
+    assert dblp_bibtex.short_booktitle("Proceedings of the 2026 IEEE/ACM 3rd International Flaky Tests "
+                                       "Workshop, FTW 2026, Rio de Janeiro, Brazil, April 12-18, 2026") \
+        == 'Proceedings of the 2026 IEEE/ACM 3rd International Flaky Tests Workshop, FTW 2026'
+    assert dblp_bibtex.short_booktitle("Proceedings of the 9th Annual ACM Symposium on Parallel Algorithms "
+                                       "and Architectures, SPAA '97, Newport, RI, USA, June 23-25, 1997") \
+        == "Proceedings of the 9th Annual ACM Symposium on Parallel Algorithms and Architectures, SPAA '97"
+    assert dblp_bibtex.short_booktitle('Proceedings of the Workshop on X, January 20, 1994, Portland, '
+                                       'Oregon, USA, in conjunction with POPL 1994') is None
+
+
 def test_dblp_bibtex_finds_a_record_by_title():
     # --title asks the database that setup_dblp.py builds from the same dump.
     with tempfile.TemporaryDirectory() as d:
@@ -5564,6 +5603,7 @@ TESTS = [
     test_setup_dblp_resolves_an_entity_split_across_chunks,
     test_verify_references_reads_the_local_dblp_database,
     test_dblp_bibtex_reproduces_the_exports_of_dblp,
+    test_dblp_bibtex_lean_entries,
     test_dblp_bibtex_finds_a_record_by_title,
     test_dblp_bibtex_usage_and_missing_dump,
     test_dblp_bibtex_braces_names_and_unmapped_characters,

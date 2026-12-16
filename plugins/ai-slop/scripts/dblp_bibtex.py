@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""dblp_bibtex.py [--db DB] [--dump DUMP] [--title TITLE ...] [--drop FIELD ...] [KEY ...]
+"""dblp_bibtex.py [--db DB] [--dump DUMP] [--title TITLE ...] [--lean] [--drop FIELD ...] [KEY ...]
 
 Write the BibTeX entries that dblp.org exports for DBLP records, from the
 local DBLP dump. The export at dblp.org/rec/<key>.bib is behind a bot
@@ -24,6 +24,14 @@ is written. A title with markup such as <sub> is written as plain text, and
 a character without a LaTeX form in this script, such as a Greek letter, as
 UTF-8, and the script reports both on stderr.
 
+--lean writes shorter entries for a bibliography with little space. They
+leave out the editors, the publisher, the ISBN, `biburl`, and `bibsource`,
+and they give the URL and the arXiv number only when the record has no DOI.
+The title of the proceedings ends after the acronym and year of the venue,
+as in "..., VISSOFT 2026", which leaves out the location and the dates. A
+title without a part such as "VISSOFT 2026" is written in full, and the
+script reports it on stderr.
+
 Locations: the database is at --db, else at $AI_SLOP_DBLP, else at
 ~/dblp/dblp.db, and the dump is at --dump, else beside the database as
 dblp.xml.gz, where setup_dblp.py saves it.
@@ -32,6 +40,7 @@ Options:
   --db DB         the database for --title (see Locations)
   --dump DUMP     the DBLP dump (see Locations)
   --title TITLE   find the records with this title; repeat for more titles
+  --lean          write the shorter entries described above
   --drop FIELD    leave out this field, e.g., --drop timestamp; repeat for
                   more fields
 
@@ -83,6 +92,13 @@ HOMONYM_RE = re.compile(r' \d{4}$')
 # The characters other than uppercase letters and digits that a braced word
 # can contain, as in {IEEE/ACM}, {CD-ROM}, {(AI)}, and {FAIL:}.
 BRACED_PUNCTUATION = set("-/:()+&'")
+# The fields that --lean leaves out of every entry.
+LEAN_DROP = ('editor', 'publisher', 'isbn', 'biburl', 'bibsource')
+MONTH_RE = re.compile(r'\b(?:January|February|March|April|May|June|July|August|September|'
+                      r'October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\b')
+# The end of the part of a title of proceedings that names the venue and its
+# year, as in "VISSOFT 2026", "(BPI 2013)", or "SPAA '97".
+VENUE_YEAR_RE = re.compile(r"(?:\b(?:19|20)\d\d|'\d\d)\)?$")
 # A DOI in a link to doi.org or to the /doi/ path of a publisher.
 DOI_RE = re.compile(r'(?:doi\.org/|/doi/(?:abs/|full/|pdf/)?)(10\.\d{4,9}/\S+)$')
 
@@ -221,8 +237,27 @@ def names(values):
 
 # ---------- the entry ----------
 
-def fields_of(record):
-    """The BibTeX fields of `record` as (name, value) pairs in dblp.org order."""
+def _is_date(part):
+    return bool(MONTH_RE.search(part) or re.fullmatch(r'\(?(?:19|20)\d\d\)?', part.strip())
+                or re.search(r'\d\.', part))
+
+
+def short_booktitle(title):
+    """`title` of proceedings cut after the comma-separated part that names
+    the venue and its year, which leaves out the location and the dates that
+    follow it. None when no such part comes before the dates."""
+    parts = title.split(', ')
+    for i, part in enumerate(parts):
+        if _is_date(part):
+            return None
+        if VENUE_YEAR_RE.search(part):
+            return ', '.join(parts[:i + 1])
+    return None
+
+
+def fields_of(record, lean=False):
+    """The BibTeX fields of `record` as (name, value) pairs in dblp.org order,
+    or the shorter fields of --lean."""
     kind = record['type']
     container = record.get('container')
     source = {}
@@ -241,7 +276,10 @@ def fields_of(record):
     if kind in ('inproceedings', 'incollection'):
         booktitle = first(container, 'title') if container else first(record, 'booktitle')
         if booktitle:
-            fields['booktitle'] = wrap(protected(booktitle.removesuffix('.')))
+            booktitle = booktitle.removesuffix('.')
+            if lean:
+                booktitle = short_booktitle(booktitle) or booktitle
+            fields['booktitle'] = wrap(protected(booktitle))
     for name in ('journal', 'series', 'publisher', 'school', 'volume', 'number'):
         value = first(take(name), name)
         if value:
@@ -268,13 +306,17 @@ def fields_of(record):
             fields['isbn'] = isbn
     fields['biburl'] = f"https://dblp.org/rec/{record['key']}.bib"
     fields['bibsource'] = BIBSOURCE
+    if lean:
+        for name in LEAN_DROP + (('url', 'eprinttype', 'eprint') if doi else ()):
+            fields.pop(name, None)
     return [(name, fields[name]) for name in FIELD_ORDER if name in fields]
 
 
-def bibtex(record, drop=()):
-    """The BibTeX entry of `record` in the layout of dblp.org."""
+def bibtex(record, drop=(), lean=False):
+    """The BibTeX entry of `record` in the layout of dblp.org, with the
+    shorter fields of --lean if `lean` is true."""
     lines = []
-    for name, value in fields_of(record):
+    for name, value in fields_of(record, lean):
         if name in drop:
             continue
         lines.append(f"  {name:<13}= {{{value}}}")
@@ -297,6 +339,9 @@ def main(argv):
     p.add_argument('--db', help='the database for --title (default: $AI_SLOP_DBLP, else ~/dblp/dblp.db)')
     p.add_argument('--dump', help='the DBLP dump (default: dblp.xml.gz beside the database)')
     p.add_argument('--title', action='append', default=[], help='find the records with this title')
+    p.add_argument('--lean', action='store_true',
+                   help='leave out editors, publisher, ISBN, a URL or arXiv number beside a DOI, '
+                        'and the location and dates in the title of the proceedings')
     p.add_argument('--drop', action='append', default=[], metavar='FIELD',
                    help='leave out this field; repeat for more fields')
     a = p.parse_args(argv)
@@ -335,7 +380,13 @@ def main(argv):
         if record['markup']:
             print(f"{key}: the title contains markup such as <sub> or <i>, which is written "
                   f"as plain text and may differ from the export of dblp.org", file=sys.stderr)
-        entry = bibtex(record, drop=set(a.drop))
+        entry = bibtex(record, drop=set(a.drop), lean=a.lean)
+        container = record.get('container')
+        if (a.lean and record['type'] in ('inproceedings', 'incollection') and container
+                and first(container, 'title')
+                and short_booktitle(first(container, 'title').removesuffix('.')) is None):
+            print(f"{key}: the title of the proceedings has no part such as \"VISSOFT 2026\" "
+                  f"before its location and dates, so it is written in full", file=sys.stderr)
         other = sorted({ch for ch in entry if not ch.isascii()})
         if other:
             print(f"{key}: {' '.join(other)} written as UTF-8, because this script has no "
