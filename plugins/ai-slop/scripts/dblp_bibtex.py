@@ -30,7 +30,11 @@ and they give the URL and the arXiv number only when the record has no DOI.
 The title of the proceedings ends after the acronym and year of the venue,
 as in "..., VISSOFT 2026", which leaves out the location and the dates. A
 title without a part such as "VISSOFT 2026" is written in full, and the
-script reports it on stderr.
+script reports it on stderr. A leading "Proceedings of the" is left out,
+and so are the further events of a joint conference, as in "Fortieth AAAI
+Conference on Artificial Intelligence, Thirty-Eighth Conference on ...,
+AAAI 2026", which becomes "Fortieth AAAI Conference on Artificial
+Intelligence, AAAI 2026".
 
 Locations: the database is at --db, else at $AI_SLOP_DBLP, else at
 ~/dblp/dblp.db, and the dump is at --dump, else beside the database as
@@ -99,6 +103,12 @@ MONTH_RE = re.compile(r'\b(?:January|February|March|April|May|June|July|August|S
 # The end of the part of a title of proceedings that names the venue and its
 # year, as in "VISSOFT 2026", "(BPI 2013)", or "SPAA '97".
 VENUE_YEAR_RE = re.compile(r"(?:\b(?:19|20)\d\d|'\d\d)\)?$")
+# An event and an ordinal, which identify the further events in the title of
+# a joint conference, as in "Thirty-Eighth Conference on ...".
+EVENT_RE = re.compile(r'\b(?:Conference|Symposium|Workshop|Congress|Meeting|Forum)\b')
+ORDINAL_RE = re.compile(r'^(?:\d+(?:st|nd|rd|th)|(?:[A-Z][a-z]+-)?(?:First|Second|Third|Fourth|'
+                        r'Fifth|Sixth|Seventh|Eighth|Ninth|Tenth|Eleventh|Twelfth|[A-Z][a-z]+teenth|'
+                        r'[A-Z][a-z]+ieth))\b')
 # A DOI in a link to doi.org or to the /doi/ path of a publisher.
 DOI_RE = re.compile(r'(?:doi\.org/|/doi/(?:abs/|full/|pdf/)?)(10\.\d{4,9}/\S+)$')
 
@@ -255,6 +265,22 @@ def short_booktitle(title):
     return None
 
 
+def lean_booktitle(title):
+    """`title` of proceedings as --lean writes it: shortened by
+    short_booktitle, without a leading "Proceedings of the", and without the
+    further events of a joint conference. A part between the first one and
+    the venue counts as a further event when it starts with an ordinal and
+    names an event, and the rule applies only when every such part does and
+    the venue is an acronym and a year."""
+    title = short_booktitle(title) or title
+    parts = title.split(', ')
+    if (len(parts) > 2 and EVENT_RE.search(parts[0])
+            and re.fullmatch(r"\S+ (?:(?:19|20)\d\d|'\d\d)", parts[-1])
+            and all(ORDINAL_RE.match(p) and EVENT_RE.search(p) for p in parts[1:-1])):
+        title = f"{parts[0]}, {parts[-1]}"
+    return re.sub(r'^Proceedings(?: of(?: the)?)? ', '', title)
+
+
 def fields_of(record, lean=False):
     """The BibTeX fields of `record` as (name, value) pairs in dblp.org order,
     or the shorter fields of --lean."""
@@ -278,7 +304,7 @@ def fields_of(record, lean=False):
         if booktitle:
             booktitle = booktitle.removesuffix('.')
             if lean:
-                booktitle = short_booktitle(booktitle) or booktitle
+                booktitle = lean_booktitle(booktitle)
             fields['booktitle'] = wrap(protected(booktitle))
     for name in ('journal', 'series', 'publisher', 'school', 'volume', 'number'):
         value = first(take(name), name)
@@ -341,7 +367,8 @@ def main(argv):
     p.add_argument('--title', action='append', default=[], help='find the records with this title')
     p.add_argument('--lean', action='store_true',
                    help='leave out editors, publisher, ISBN, a URL or arXiv number beside a DOI, '
-                        'and the location and dates in the title of the proceedings')
+                        'and the location, dates, "Proceedings of the", and joint events in the '
+                        'title of the proceedings')
     p.add_argument('--drop', action='append', default=[], metavar='FIELD',
                    help='leave out this field; repeat for more fields')
     a = p.parse_args(argv)

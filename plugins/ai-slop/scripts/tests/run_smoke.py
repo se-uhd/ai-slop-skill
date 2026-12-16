@@ -3406,7 +3406,7 @@ def test_dblp_bibtex_reproduces_the_exports_of_dblp():
 def test_dblp_bibtex_lean_entries():
     # --lean leaves out the editors, the publisher, and the URL and arXiv
     # number beside a DOI, and cuts the title of the proceedings after the
-    # venue and its year. A paper without a DOI keeps its URL, and a title of
+    # venue and its year, without "Proceedings of the" and joint events. A paper without a DOI keeps its URL, and a title of
     # proceedings without a part such as "ICPC 2021" stays in full.
     with tempfile.TemporaryDirectory() as d:
         dump = str(_dblp_bibtex_dump(d))
@@ -3439,6 +3439,17 @@ def test_dblp_bibtex_lean_entries():
         == "Proceedings of the 9th Annual ACM Symposium on Parallel Algorithms and Architectures, SPAA '97"
     assert dblp_bibtex.short_booktitle('Proceedings of the Workshop on X, January 20, 1994, Portland, '
                                        'Oregon, USA, in conjunction with POPL 1994') is None
+    assert dblp_bibtex.lean_booktitle("Proceedings of the 15th International Conference on Mining "
+                                      "Software Repositories, MSR 2018, Gothenburg, Sweden, May 28-29, 2018") \
+        == '15th International Conference on Mining Software Repositories, MSR 2018'
+    assert dblp_bibtex.lean_booktitle(
+        'Fortieth AAAI Conference on Artificial Intelligence, Thirty-Eighth Conference on Innovative '
+        'Applications of Artificial Intelligence, Sixteenth Symposium on Educational Advances in '
+        'Artificial Intelligence, AAAI 2026, Singapore, January 20-27, 2026') \
+        == 'Fortieth AAAI Conference on Artificial Intelligence, AAAI 2026'
+    # A comma inside the name of the venue is not the start of a further event.
+    saner = ('IEEE International Conference on Software Analysis, Evolution and Reengineering, SANER 2026')
+    assert dblp_bibtex.lean_booktitle(saner + ', Limassol, Cyprus, March 17-20, 2026') == saner
 
 
 def test_dblp_bibtex_finds_a_record_by_title():
