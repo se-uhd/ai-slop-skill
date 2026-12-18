@@ -3,9 +3,10 @@
 `/ai-slop:glossary` and `/ai-slop:glossary-repo` write and maintain
 `GLOSSARY.md` in this format. A glossary gives one term for each concept that
 readers of a project have to tell apart, defines the term, and lists the words
-that the project does not use for it. It records decisions and their sources.
-The uses of each term in the text are evidence for a check, so they belong in
-the terminology report (`ai-slop-report.md`), which a later check writes again.
+that the project does not use for it. It records decisions, their sources, and
+whether sources outside the project use each term for its concept. The uses of
+each term in the text are evidence for a check, so they belong in the
+terminology report (`ai-slop-report.md`), which a later check writes again.
 
 ## Principles
 
@@ -27,6 +28,9 @@ the terminology report (`ai-slop-report.md`), which a later check writes again.
    study or the parts of a system, roles, data, units, measures, and named
    artifacts. An ordinary word needs an entry only when the project gives it a
    special meaning or uses it for two concepts.
+5. Use the terms of the field. A term should be one that sources outside the
+   project use for the concept, and a coined term must have an argument in its
+   row (see Term check).
 
 ## Structure
 
@@ -122,12 +126,16 @@ column when no code names the concepts, as in the glossary of a paper.
   such as a type, a module, a file, a configuration key, a command, or a route.
   An identifier that keeps an avoided word must carry the reason in
   parentheses, as in `` `items` (the name in the API response) ``.
-- **Source.** The location that supports the definition (`path:line`, a section
-  of the document, a PDF page, or a link to an external source with its
-  section) and a verbatim passage of at most about twelve words in double
-  quotes. A definition inferred from use must start with "Proposed," and give
-  the location of a typical use. Authors confirm a definition by deleting
-  "Proposed,".
+- **Source.** The source that supports the definition, followed by the
+  verdict of the term check (see Term check). A source in the project is a
+  location (`path:line`, a section of the document, or a PDF page) with a
+  verbatim passage of at most about twelve words in double quotes. A source
+  outside the project, such as a standard, must be cited by a link with its
+  title and section, followed by the whole sentence of the source that
+  contains the term, in double quotes. A definition inferred from use must
+  start with "Proposed," and give the location of a typical use. Authors
+  confirm a definition by deleting "Proposed,". The Source cell of a coined
+  term starts with "Coined:" instead (see Term check).
 
 ### Deficient definitions
 
@@ -198,15 +206,114 @@ An avoided word that is also a term is a defect in any structure, and every
 update must remove the word from the avoided vocabulary and state the
 distinction in a note of the term. A deficient definition is also a defect in
 any structure. A check must report it, and an update must rewrite the
-definitions that it adds or changes in the form of the Definition column.
+definitions that it adds or changes in the form of the Definition column. The
+verdict of the term check fits into the Source cell of any table that has a
+Source column, so an update can add it without a change of the structure.
 
 In a conversion, keep the content of every definition, variant, restriction,
-and decision. Rewrite each definition in the form of the Definition column, and
-move the other sentences of the old definition into notes or into the
-documentation that the Source cell lists. Move accepted variants into the Term
-cells, identifier lists into the Code cells, decisions into the definitions or
-the rows of the avoid table that they settle, and a status column into the
-"Proposed," marker. Drop the columns that list where a word is used.
+and decision. Give each old entry a concept row in the group of concepts that
+it belongs to, with the file or section that defines the concept in the
+Source cell. Rewrite each definition in the form of the Definition column, and
+move the other sentences of the old definition into notes, or into the
+documentation that the Source cell lists when a note would only repeat it.
+Move accepted variants and abbreviations into the Term cells, identifier lists
+into the Code cells, decisions into the definitions or the rows of the avoid
+table that they settle, and a status column into the "Proposed," marker. Move
+the avoided words into the avoid table with the replacement and the sense that
+the old entry gave. Drop the columns that list where a word is used.
+
+## Term check
+
+The term check determines whether sources outside the project use the terms
+of the glossary for their concepts. A term is established only when such a
+source uses the exact term as the name of the concept. The evidence is the
+sentence of the source that contains the term, copied from a page that was
+read and never quoted from memory. For an entry of a glossary, the evidence is
+the term, a colon, and the definition of the entry. An inflection, such as the
+plural, counts as the term. A passage about the concept without the term is not
+evidence, and neither is a sentence in which the words of the term belong to
+another phrase.
+
+### Verdicts
+
+The Source cell ends with the verdict of the term check, after the label
+`Term check:`:
+
+| Verdict | Meaning |
+|---|---|
+| `established` | A source uses the term for the concept of the glossary. |
+| `narrower` | A source uses the term for a narrower concept, such as one kind of the concept of the glossary. |
+| `broader` | A source uses the term for a broader concept, which includes the concept of the glossary. |
+| `not established` | None of the sources that the search found uses the term for the concept. |
+| `unchecked` | The term check did not run, for example because the client could not search the web or read a page. |
+
+A Source cell without the label counts as `unchecked`, so that a glossary
+written before the term check stays valid. The verdict determines what
+follows it:
+
+- After `established`, `narrower`, or `broader`, cite the source as the
+  Source column requires:
+  `Term check: established, [<title>, <section>](<URL>), "<sentence>"`. When
+  the same sentence also supports the definition, cite it only after the
+  verdict. For `narrower` and `broader`, a note of the definition must state
+  the concept for which the source uses the term.
+- Nothing follows `not established` and `unchecked`. A term that is
+  `not established` may stay only as a coined term. Otherwise, the authors
+  replace it with the term of a source or remove its row.
+
+### Coined terms
+
+A coined term is a term that no source outside the project uses for the
+concept. Avoid coined terms. For a concept without an established
+term, the text should use its identifier, such as a command, a setting, or a
+class, or describe the concept, and the glossary should not list a term for
+it. A coined term may stay in the glossary or enter it only when no
+established term exists and its row contains a strong argument for it. Its
+Source cell must have this form:
+
+`Coined: <the sources that the search read, and why none of their terms fits>; <why the text needs a term instead of an identifier or a description>; <the defining source in the project, with its location and passage>. Term check: not established`
+
+The argument contains a defining source, so the definition of a coined term is
+not inferred from use, and the cell does not start with "Proposed,". A
+metaphor, a personification, or an invented compound (`G.no-coinages`,
+`G.no-figurative-language`) is never a coined term.
+
+### Procedure
+
+The term check needs a tool that searches the web and a tool that reads a
+page. Without them, the skill must tell the user that the check did not run
+and give each term that it would check the verdict `unchecked`. The kinds of
+source to search and the terms to check are in the section Term check of each
+skill.
+
+1. **Search.** Search for a source that uses the term word for word for the
+   concept. A page that copies the entry of another source counts as that
+   source.
+2. **Evidence.** Read the page, and copy the evidence with the title, the
+   section, and the URL of the source. Note the date on which you read the
+   page for the report of the skill, since the glossary row does not record
+   it.
+3. **Verdict.** Compare the concept of the source with the concept of the
+   glossary, and give one of the verdicts.
+4. **Other terms.** Where a source names the concept with another term,
+   propose that term with its evidence and its verdict. Never propose a term
+   that no source uses word for word, such as an invented term or a term
+   composed from the words of sources (`G.no-coinages`). Never propose a
+   metaphor or a personification either (`G.no-figurative-language`), even
+   when a source uses it as a name.
+5. **Record.** Write each verdict with its source into the Source cell, and
+   run `scan_glossary.py <glossary> --term-check`. It lists each Source cell
+   that does not have the form of its verdict, such as a cell with a quoted
+   sentence that does not contain the term. Ask the authors before you replace
+   the term of a row with the term of a source, and before you remove the row
+   of a term that is `not established`. For each term of a source that the
+   authors accept, change the Term cell, and move the old term into the table
+   of vocabulary to avoid, with the source in the reason.
+
+With many terms, the check may run in subagents, each with a batch of terms,
+the kinds of source from the skill, and the full text of this section.
+Before you take the result of a subagent, check that each quoted sentence
+contains its term.
 
 ## Sources
 
@@ -234,10 +341,9 @@ definition inferred from use, which the maintainers have not confirmed.
 
 | Term | Definition | Code | Source |
 |---|---|---|---|
-| bundle | archive that the server installs, with one directory for the executable and the manifest. | `Bundle`, `dist/<id>.tar.gz` | `README.md:41`, "The bundle is the archive that the server installs" |
-| release tag (the tag) | signed git tag `v<version>` that marks a published version. Note: Write *the tag* only after the first mention in a section. | `RELEASE_TAG_RE` | Proposed, `docs/releasing.md:12` |
-| release | published version of the project, made up of its release tag, its changelog section, and its bundle. | `publish_release()` | `docs/releasing.md:8`, "A release is the tag, the changelog section, and the bundle" |
-| test build | bundle built from uncommitted changes. Note: A test build cannot be the bundle of a release. | `build.py --dirty` | `README.md:52`, "a test build skips the check for uncommitted changes" |
+| bundle | archive that the server installs, with one directory for the executable and the manifest. | `Bundle`, `dist/<id>.tar.gz` | `README.md:41`, "The bundle is the archive that the server installs". Term check: unchecked. |
+| release tag (the tag) | signed git tag `v<version>` that marks a published version. Note: Write *the tag* only after the first mention in a section. | `RELEASE_TAG_RE` | Proposed, `docs/releasing.md:12`. Term check: unchecked. |
+| release | published version of the project, made up of its release tag, its changelog section, and its bundle. | `publish_release()` | `docs/releasing.md:8`, "A release is the tag, the changelog section, and the bundle". Term check: established, [GitHub Docs, About releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases), "Releases are deployable software iterations you can package and make available for a wider audience to download and use." |
 
 `build.json` records the state of a build:
 
@@ -247,12 +353,19 @@ definition inferred from use, which the maintainers have not confirmed.
 | `built` | The bundle exists, and its checksum is recorded. |
 | `failed` | The build stopped with an error, and the log contains the name of the step. |
 
+## Tests
+
+| Term | Definition | Code | Source |
+|---|---|---|---|
+| system under test (SUT) | part of the software that a test checks. Note: The SUT of a unit test is one class or method. | `sut` | `README.md:12`, "the system under test is the code that a test checks". Term check: established, [xUnit Test Patterns, Glossary: SUT](http://xunitpatterns.com/SUT.html), "When we are writing unit tests the system under test (SUT) is whatever class (a.k.a. CUT), object (a.k.a. OUT) or method(s) (a.k.a. MUT) we are testing; when we are writing customer tests, the SUT is probably the entire application (a.k.a. AUT) or at least a major subsystem of it." |
+| flaky test | test that passes and fails on the same code. | `FlakyTest` | `docs/design.md:8`, "a flaky test passes and fails on the same commit". Term check: established, [Luo et al., An Empirical Analysis of Flaky Tests, Abstract](https://mir.cs.illinois.edu/lamyaa/publications/fse14.pdf), "Unfortunately, in practice, some tests—often called flaky tests—have non-deterministic outcomes." |
+| test smell | pattern in the code of a test that suggests a problem in the design of the test. Note: The ISTQB Glossary uses *test smell* for an aspect of any testware, not only of the code of a test. | `TestSmell` | `README.md:30`, "a test smell is a pattern in test code that suggests a design problem". Term check: broader, [ISTQB Glossary, test smell](https://glossary.istqb.org/en_US/term/test-smell), "test smell: An aspect of the testware that suggests potential problems, inefficiencies, or risks related to this testware." |
+
 ## Vocabulary to avoid
 
 | Avoid | Use instead | Scope and reason |
 |---|---|---|
 | artifact, package | bundle | For the archive. "Package" remains correct for a Go package. |
-| dev build | test build | One name for a bundle built from uncommitted changes. |
 | ship, shipping | publish | For making a release available. `publish_release()` performs the step. |
 
 ## Open questions

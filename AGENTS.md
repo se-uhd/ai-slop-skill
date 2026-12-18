@@ -182,11 +182,13 @@ a pushed tag that others can pull:
   `shared/glossary-format.md` defines the `GLOSSARY.md` format for
   `/ai-slop:glossary` and `/ai-slop:glossary-repo`, and neither `SKILL.md`
   may repeat it. `scan_glossary.py` parses the table of vocabulary to avoid in
-  that format and in the older formats that its docstring lists, so a change
-  to the Avoid column must change the parser and its smoke tests in the same
-  rev. A glossary term must never be a word to avoid. `scan_glossary.py --lint`
-  reports a glossary that lists one, both glossary skills run it after writing
-  a glossary, and `test_scan_glossary_reports_avoided_terms` covers it.
+  that format and in the older formats that its docstring lists, and
+  `--term-check` reads the verdicts of the term check in the Source cells. A
+  change to the Avoid column or to the form of a verdict must therefore change
+  the parser and its smoke tests in the same rev. A glossary term must never
+  be a word to avoid. `scan_glossary.py --lint` reports a glossary that lists
+  one, both glossary skills run it after writing a glossary, and
+  `test_scan_glossary_reports_avoided_terms` covers it.
   `scan_repo.py` extracts the text for `/ai-slop:review-repo` and
   `/ai-slop:glossary-repo`, and `scan_glossary.py` imports its `extract_file`
   to read files in the same way.

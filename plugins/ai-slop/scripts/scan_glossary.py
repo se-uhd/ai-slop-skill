@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """scan_glossary.py GLOSSARY [FILE ...] [--exclude=GLOB ...] [--root=DIR] [--no-strings]
-                        [--counts] [--lint] [--definitions]
+                        [--counts] [--lint] [--definitions] [--term-check]
 
 Recall aid for the terminology checks. It reads the vocabulary to avoid from a
 glossary and lists every use of an avoided word in the text, so
@@ -76,6 +76,34 @@ Definitions:
     The caller must apply the substitution test to each definition and judge
     each candidate. A summary with the count of each kind goes to stderr.
 
+Term check:
+    With `--term-check`, the script checks only the glossary, as with
+    `--lint`, and reads the verdict of the term check from the Source cell of
+    each row of a concept table, a table whose first header is Term
+    (shared/glossary-format.md, section Term check). The verdict follows the
+    label "Term check:" and ends at a comma, a period, a semicolon, or the end
+    of the cell. A cell without the label counts as unchecked. The script prints one
+    line per cell that does not have the form of its verdict:
+
+        <glossary>:<line>\\t<kind>\\t<term>\\t<source cell>
+
+    Kinds:
+
+      - verdict:  the label holds a word other than established, narrower,
+                  broader, not established, or unchecked.
+      - evidence: established, narrower, or broader without a URL or without
+                  a sentence in double quotes after the verdict.
+      - quote:    none of the sentences in double quotes after the verdict
+                  contains the term, a plural of it, or another term of the
+                  Term cell outside its parentheses.
+      - coined:   the cell starts with "Coined:" and the verdict is not
+                  "not established", or the verdict is "not established"
+                  and the cell does not start with "Coined:".
+
+    The lines are candidates. The script cannot tell whether the source uses
+    the term for the concept, so the caller must read the evidence. A summary
+    with the count of each verdict and of each kind goes to stderr.
+
 Input:
     With FILE arguments, each file is read the way scan_repo.py reads it:
     Markdown and other prose files in full without code blocks, LaTeX with its
@@ -143,7 +171,7 @@ Matching:
 Exit codes:
     0  the scan ran, with or without candidates, including a glossary that
        does not list vocabulary to avoid (noted on stderr), and with
-       `--lint` or `--definitions`, no avoided word is a term
+       `--lint`, `--definitions`, or `--term-check`, no avoided word is a term
     1  the glossary lists a term as vocabulary to avoid (named on stderr); the
        scan of the other words ran
     2  usage error, the glossary cannot be read, or none of the FILE
@@ -355,10 +383,35 @@ SENTENCE_BREAK_RE = re.compile(r'[.!?]["\')\]]?\s+(?=[A-Z0-9"\'(\[])')
 DEFINITION_KINDS = ('article', 'sentences', 'own-term', 'mutual', 'negative')
 
 
+def concept_cells(text, column):
+    """Yield (line, Term cell, cell) for each row of a table whose first header
+    is Term, with the cell under the header `column` (in lowercase), outside
+    fenced code."""
+    fence_open = False
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if scan_repo.FENCE_RE.match(line):
+            fence_open = not fence_open
+        if (fence_open or not line.lstrip().startswith('|') or i + 1 >= len(lines)
+                or not SEPARATOR_RE.match(lines[i + 1].strip())):
+            continue
+        header = [plain(c).lower() for c in split_row(line)]
+        if header[0] != 'term' or column not in header:
+            continue
+        col = header.index(column)
+        for k, row in enumerate(lines[i + 2:]):
+            if not row.lstrip().startswith('|'):
+                break
+            cells = split_row(row)
+            if col < len(cells):
+                yield i + 3 + k, cells[0], cells[col]
+
+
 def read_definitions(text):
     """Return (line, terms, definition) for each concept row of a table with a
-    Definition column and for each list entry `- **term**: definition`. The
-    terms are the variants of the Term cell or the entry name."""
+    Definition column and for each list entry `- **term**: definition`, in the
+    order of the glossary. The terms are the variants of the Term cell or the
+    entry name."""
     found, fence_open = [], False
     lines = text.splitlines()
     for i, line in enumerate(lines):
@@ -375,19 +428,8 @@ def read_definitions(text):
                     break
                 parts.append(more.strip())
             found.append((i + 1, term_variants(m.group('term').rstrip(':')), ' '.join(parts).strip()))
-        elif (line.lstrip().startswith('|') and i + 1 < len(lines)
-              and SEPARATOR_RE.match(lines[i + 1].strip())):
-            header = [plain(c).lower() for c in split_row(line)]
-            if not header or header[0] != 'term' or 'definition' not in header:
-                continue
-            col = header.index('definition')
-            for k, row in enumerate(lines[i + 2:]):
-                if not row.lstrip().startswith('|'):
-                    break
-                cells = split_row(row)
-                if col < len(cells):
-                    found.append((i + 3 + k, term_variants(cells[0]), cells[col]))
-    return found
+    found += [(line, term_variants(term), cell) for line, term, cell in concept_cells(text, 'definition')]
+    return sorted(found, key=lambda f: f[0])
 
 
 def statement(definition):
@@ -447,6 +489,63 @@ def report_definitions(glossary_path, definitions):
         counts[kind] += 1
     summary = ' '.join(f'{kind}={n}' for kind, n in counts.items())
     print(f"{len(definitions)} definition(s) in {glossary_path}; "
+          f"{sum(counts.values())} candidate(s) [{summary}].", file=sys.stderr)
+
+
+TERM_CHECK_RE = re.compile(r'\bTerm check:\s*(?P<verdict>[^,.;]*)(?P<rest>.*)$', re.IGNORECASE)
+COINED_RE = re.compile(r'^Coined:', re.IGNORECASE)
+URL_RE = re.compile(r'https?://', re.IGNORECASE)
+VERDICTS = ('established', 'narrower', 'broader', 'not established', 'unchecked')
+EVIDENCE_VERDICTS = ('established', 'narrower', 'broader')
+TERM_CHECK_KINDS = ('verdict', 'evidence', 'quote', 'coined')
+
+
+def term_check(cell):
+    """Return the verdict of a Source cell in lowercase, 'unchecked' for a
+    cell without the label "Term check:", and the text after the verdict."""
+    m = TERM_CHECK_RE.search(cell)
+    if not m:
+        return 'unchecked', ''
+    return ' '.join(plain(m.group('verdict')).lower().split()), m.group('rest')
+
+
+def term_check_candidates(sources):
+    """Yield (line, kind, term, source cell) for each Source cell that does not
+    have the form of its verdict, for (line, Term cell, Source cell) triples;
+    see "Term check" in the module docstring."""
+    for line, term_cell, cell in sources:
+        names = term_variants(re.sub(r'\([^)]*\)', ' ', plain(term_cell)))
+        name = names[0] if names else plain(term_cell)
+        verdict, rest = term_check(cell)
+        context = truncate(cell, CONTEXT_CAP)
+        if verdict not in VERDICTS:
+            yield line, 'verdict', name, context
+            continue
+        if verdict in EVIDENCE_VERDICTS:
+            quotes = [a or b for a, b in QUOTED_RE.findall(rest)]
+            if not quotes or not URL_RE.search(rest):
+                yield line, 'evidence', name, context
+            elif not any(word_pattern(n).search(q) for n in names for q in quotes):
+                yield line, 'quote', name, context
+        if (verdict == 'not established') != bool(COINED_RE.match(plain(cell))):
+            yield line, 'coined', name, context
+
+
+def report_term_check(glossary_path, sources):
+    """Print the term check candidates and a summary with a count per verdict
+    and per kind."""
+    verdicts = dict.fromkeys(VERDICTS, 0)
+    for _, _, cell in sources:
+        verdict = term_check(cell)[0]
+        if verdict in verdicts:
+            verdicts[verdict] += 1
+    counts = dict.fromkeys(TERM_CHECK_KINDS, 0)
+    for line, kind, term, context in sorted(term_check_candidates(sources)):
+        print(f"{glossary_path}:{line}\t{kind}\t{term}\t{context}")
+        counts[kind] += 1
+    found = ', '.join(f'{verdict} {n}' for verdict, n in verdicts.items())
+    summary = ' '.join(f'{kind}={n}' for kind, n in counts.items())
+    print(f"{len(sources)} term(s) with a Source cell in {glossary_path} ({found}); "
           f"{sum(counts.values())} candidate(s) [{summary}].", file=sys.stderr)
 
 
@@ -623,7 +722,7 @@ def report_conflicts(glossary_path, entries, conflicts):
 
 def main(argv):
     excludes, strings, counts, lint, root, positional = [], True, False, False, None, []
-    definitions = False
+    definitions = terms_checked = False
     for arg in argv[1:]:
         if arg.startswith('--exclude='):
             excludes.append(arg.split('=', 1)[1])
@@ -637,6 +736,8 @@ def main(argv):
             lint = True
         elif arg == '--definitions':
             definitions = True
+        elif arg == '--term-check':
+            terms_checked = True
         elif arg.startswith('--'):
             print(f"scan_glossary: unknown option {arg}", file=sys.stderr)
             return 2
@@ -644,7 +745,8 @@ def main(argv):
             positional.append(arg)
     if not positional:
         print("usage: scan_glossary.py GLOSSARY [FILE ...] [--exclude=GLOB ...] "
-              "[--root=DIR] [--no-strings] [--counts] [--lint] [--definitions]", file=sys.stderr)
+              "[--root=DIR] [--no-strings] [--counts] [--lint] [--definitions] [--term-check]",
+              file=sys.stderr)
         return 2
     glossary_path, files = positional[0], positional[1:]
     try:
@@ -659,7 +761,9 @@ def main(argv):
     report_conflicts(glossary_path, entries, conflicts)
     if definitions:
         report_definitions(glossary_path, read_definitions(glossary_text))
-    if lint or definitions:
+    if terms_checked:
+        report_term_check(glossary_path, list(concept_cells(glossary_text, 'source')))
+    if lint or definitions or terms_checked:
         print(f"{len(terms)} term(s) and {len(entries)} avoided word(s) in {glossary_path}; "
               f"{len({w for w, _ in conflicts})} avoided word(s) that are terms.",
               file=sys.stderr)

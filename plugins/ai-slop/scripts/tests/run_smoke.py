@@ -1821,6 +1821,68 @@ def test_scan_glossary_lists_deficient_definitions():
             f"{name}: does not check the definitions"
 
 
+def _format_example():
+    fmt = (SCRIPTS.parent / 'shared' / 'glossary-format.md').read_text(encoding='utf-8')
+    example = fmt[fmt.index('## Example'):]
+    return example[example.index('```markdown\n') + len('```markdown\n'):example.rindex('```')]
+
+
+def test_scan_glossary_checks_the_term_check():
+    """--term-check reads the verdict after "Term check:" in the Source cell of
+    each concept row, counts a cell without the label as unchecked, and lists
+    each cell that does not have the form of its verdict. The example of the
+    format passes, the exit code stays the one of --lint, and both glossary
+    skills run the check."""
+    link = '[Guide, section 2](https://example.org/guide#s2)'
+    rows = [
+        ('bundle', f'`a.md:1`, "the archive". Term check: established, {link}, "Two bundles are archives."'),
+        ('release', 'Proposed, `a.md:2`'),
+        ('release tag', 'Proposed, `a.md:3`. Term check: unchecked.'),
+        ('test build', 'Coined: The guide names only builds of a commit. Defined in `a.md:4`, "a test build". '
+                       'Term check: not established.'),
+        ('snapshot', '`a.md:5`. Term check: established, "A snapshot is a build."'),
+        ('dev bundle', f'`a.md:6`. Term check: narrower, {link}, "A bundle for developers."'),
+        ('Global South (GS)', f'`a.md:7`. Term check: broader, {link}, "The GS countries."'),
+        ('nightly', '`a.md:8`. Term check: maybe.'),
+        ('hotfix', '`a.md:9`. Term check: not established.'),
+        ('patch', f'Coined: No guide uses it. Term check: established, {link}, "A patch is a change."'),
+        ('preview', 'Proposed, `a.md:11`. Coined: No guide uses it. Term check: not established.'),
+    ]
+    table = ('# Glossary\n\n'
+             '| Term | Definition | Source |\n|---|---|---|\n'
+             + ''.join(f'| {term} | build of a kind. | {source} |\n' for term, source in rows))
+    with tempfile.TemporaryDirectory() as d:
+        write(Path(d) / 'GLOSSARY.md', table)
+        rc, out, err = run('scan_glossary.py', str(Path(d) / 'GLOSSARY.md'), '--term-check')
+        found = {(row[2], row[1], row[0].rsplit(':', 1)[1]) for row in _glossary_rows(out)}
+        assert rc == 0 and found == {
+            ('snapshot', 'evidence', '9'), ('dev bundle', 'quote', '10'), ('Global South', 'quote', '11'),
+            ('nightly', 'verdict', '12'), ('hotfix', 'coined', '13'), ('patch', 'coined', '14'),
+            ('preview', 'coined', '15')}, f"table: rc={rc} {sorted(found)!r} {err!r}"
+        assert ('11 term(s) with a Source cell' in err and '(established 3, narrower 1, broader 1, '
+                'not established 3, unchecked 2)' in err and 'verdict=1 evidence=1 quote=2 coined=3' in err), \
+            f"table: summary: {err!r}"
+        write(Path(d) / 'GLOSSARY.md', _format_example())
+        rc, out, err = run('scan_glossary.py', str(Path(d) / 'GLOSSARY.md'), '--term-check')
+        assert rc == 0 and not out and ('6 term(s) with a Source cell' in err and '(established 3, narrower 0, '
+                                        'broader 1, not established 0, unchecked 2)' in err), \
+            f"format example: rc={rc} {out!r} {err!r}"
+        assert 'example.org' not in _format_example(), "format example: cites a made-up source"
+        write(Path(d) / 'GLOSSARY.md', '# Glossary\n\n- **bundle**: The archive.\n  Source: `a.md:1`\n')
+        rc, out, err = run('scan_glossary.py', str(Path(d) / 'GLOSSARY.md'), '--term-check')
+        assert rc == 0 and not out and '0 term(s) with a Source cell' in err, f"list format: rc={rc} {err!r}"
+        write(Path(d) / 'GLOSSARY.md', table + '\n| Avoid | Use instead | Scope and reason |\n|---|---|---|\n'
+              '| hotfix | patch | Never. |\n')
+        rc, out, err = run('scan_glossary.py', str(Path(d) / 'GLOSSARY.md'), '--term-check')
+        assert rc == 1 and '"hotfix" as vocabulary to avoid' in err, f"avoided term: rc={rc} err={err!r}"
+    fmt = (SCRIPTS.parent / 'shared' / 'glossary-format.md').read_text(encoding='utf-8')
+    assert '\n## Term check\n' in fmt and '`Term check:`' in fmt, "glossary-format.md: no section Term check"
+    for name in ('glossary', 'glossary-repo'):
+        text = (SCRIPTS.parent / 'skills' / name / 'SKILL.md').read_text(encoding='utf-8')
+        assert '\n## Term check\n' in text and 'scan_glossary.py" <glossary> --term-check' in text, \
+            f"{name}: does not run the term check"
+
+
 def test_scan_glossary_exit_codes():
     with tempfile.TemporaryDirectory() as d:
         write(Path(d) / 'GLOSSARY.md', '# Glossary\n\nNo table of avoided words.\n')
@@ -1847,8 +1909,7 @@ def test_glossary_format_example_parses():
     example = example[example.index('```markdown\n') + len('```markdown\n'):example.rindex('```')]
     entries = scan_glossary.read_entries(example)
     assert [(word, use) for word, use, _ in entries] == [
-        ('artifact', 'bundle'), ('package', 'bundle'), ('dev build', 'test build'),
-        ('ship', 'publish'), ('shipping', 'publish')], entries
+        ('artifact', 'bundle'), ('package', 'bundle'), ('ship', 'publish'), ('shipping', 'publish')], entries
     assert entries[0][2] == 'For the archive. "Package" remains correct for a Go package.', entries
     for name in ('glossary', 'glossary-repo'):
         text = (SCRIPTS.parent / 'skills' / name / 'SKILL.md').read_text(encoding='utf-8')
@@ -5592,6 +5653,7 @@ TESTS = [
     test_scan_glossary_skips_terms_and_identifier_references,
     test_scan_glossary_reports_avoided_terms,
     test_scan_glossary_lists_deficient_definitions,
+    test_scan_glossary_checks_the_term_check,
     test_scan_glossary_exit_codes,
     test_glossary_format_example_parses,
     test_rule_layers_exist,

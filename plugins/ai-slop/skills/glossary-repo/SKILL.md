@@ -1,6 +1,6 @@
 ---
 name: glossary-repo
-description: Build or maintain GLOSSARY.md for a whole repository and check its terminology. Use when the user asks for a glossary of a code base, a project, or a paper repository, or for a check that its documentation, code comments, user-facing messages, and LaTeX or Markdown files use one term for each concept. Reads every text file of the repository through the shared repository scan, including the comments and prose string literals of source code, and the identifiers that name each concept. Flags competing names, conflicting meanings, undefined terms, avoided vocabulary, and newly invented labels for existing concepts. Writes a glossary and a terminology report grouped by file, validates an existing glossary with --check, or converts it to the format and to ISO 704 definitions with --convert. --ste adds the Simplified Technical English layer. Does not change the repository files that it checks.
+description: Build or maintain GLOSSARY.md for a whole repository and check its terminology. Use when the user asks for a glossary of a code base, a project, or a paper repository, or for a check that its documentation, code comments, user-facing messages, and LaTeX or Markdown files use one term for each concept. Reads every text file of the repository through the shared repository scan, including the comments and prose string literals of source code, and the identifiers that name each concept. Checks each term against sources outside the repository. Flags competing names, conflicting meanings, undefined terms, avoided vocabulary, and newly invented labels for existing concepts. Writes a glossary and a terminology report grouped by file, validates an existing glossary with --check, or converts it to the format and to ISO 704 definitions with --convert. --ste adds the Simplified Technical English layer. Does not change the repository files that it checks.
 license: CC-BY-4.0
 metadata:
   version: "2026-12_rev8"
@@ -107,7 +107,8 @@ searches.
 
 Read `../../shared/rules-general.md`, especially `G.one-term`,
 `G.define-once`, `G.distinct-synonyms`, `G.definition-form`, `G.no-coinages`,
-and `G.context-first`, and read `../../shared/glossary-format.md`. With `--ste`,
+`G.no-figurative-language`, and `G.context-first`, and read
+`../../shared/glossary-format.md`. With `--ste`,
 also read `../../shared/rules-ste.md`. Check only terminology, and do
 not fetch the trope catalog or audit unrelated style. Existing project
 terminology, an explicitly designated codebook, and the wording of a user
@@ -138,12 +139,14 @@ synonyms.
 
 Skip this section in check mode.
 
-Prefer an established glossary term, then an explicit definition in a defining
-source, then the wording that users see in the interface and messages, then
-the predominant term across the repository. Do not invent a new label to
-replace several existing labels. A preference inferred from usage is a
-proposal. Do not silently replace an existing definition when a later
-passage disagrees with it. Record the disagreement in the report.
+Prefer a term of the existing glossary, then the term of an explicit
+definition in a defining source, then the wording that users see in the
+interface and messages, then the predominant term across the repository. The
+term check (below) then shows whether sources outside the repository use the
+term. Do not invent a new label to replace several existing labels. A
+preference inferred from usage is a proposal. Do not silently replace an
+existing definition when a later passage disagrees with it. Record the
+disagreement in the report.
 
 Write the glossary in the format of `../../shared/glossary-format.md`, with the
 Code column. The scope paragraph must list the directories and kinds of text that
@@ -164,30 +167,29 @@ its authors, unless the user asks to convert it to the format or passes `--conve
 (see Convert an existing glossary). Add new
 concepts to the matching section, with "Proposed," in the Source cell.
 
+## Term check
+
+Run the term check of `../../shared/glossary-format.md` on each term that the
+run writes or adds, and with `--convert` on every term of the glossary. Search
+standards and their glossaries, specifications, the documentation of tools,
+books, and papers. When a term is not established and the argument for a
+coined term is weak, propose under author judgment that the files use the
+identifier or a description, and list the uses of the term. Then run
+`python3 "<skill-dir>/../../scripts/scan_glossary.py" <glossary> --term-check`
+and correct each Source cell that it lists. In check mode, do not search, and
+list the rows of this command under author judgment.
+
 ## Convert an existing glossary
 
-With `--convert`, rewrite the existing glossary into the format of
-`../../shared/glossary-format.md` before the check. Without the flag,
-convert only when the user asks for it.
-
-1. Read every entry of the old glossary and give it a concept row in the group
-   of concepts that it belongs to. Put accepted variants and abbreviations into
-   the Term cell, identifiers into the Code cell, and the file or section that
-   defines the concept into the Source cell.
-2. Rewrite each definition in the form of `G.definition-form`: one statement
-   without an article that starts with the superordinate concept and names
-   the delimiting characteristics. Apply the substitution test to it. Move
-   every other sentence of the old definition into a note that starts with
-   "Note:", or into the documentation that the Source cell lists when the note
-   would only repeat it. Keep every restriction and decision.
-3. Move the avoided words into the avoid table with the replacement and the
-   sense that the old entry gave. Resolve each avoided word that is also a
-   term as "Existing glossaries" in the format describes.
-4. Run `scan_glossary.py <glossary> --lint --definitions` and revise each
-   listed definition until only the exceptions of its kind remain.
-5. List the conversion in the report: for each old entry its new row, and each
-   sentence that moved into a note, into the documentation, or out of the
-   glossary, so that the author can check that no content was lost.
+With `--convert`, convert the existing glossary as the section "Existing
+glossaries" of `../../shared/glossary-format.md` describes, before the check.
+Without the flag, convert only when the user asks for it. Apply the
+substitution test to each rewritten definition, and run
+`scan_glossary.py <glossary> --lint --definitions`. Revise each listed
+definition until only the exceptions of its kind remain, and run the term
+check on every term. List the conversion in the report: for each old entry its
+new row, and each sentence that moved into a note, into the documentation, or
+out of the glossary, so that the author can check that no content was lost.
 
 Never list a term of the glossary as vocabulary to avoid. Before finishing, run
 `python3 "<skill-dir>/../../scripts/scan_glossary.py" <glossary> --lint --definitions`.
@@ -308,8 +310,13 @@ Use `Cross-cutting metrics`, in place of the subsections of the template, for
 the scope actually checked: the directories read in full and those covered by
 searches, the excluded records and data, the counts from
 `scan_glossary.py --counts`, and the counts of confirmed terminology issues.
-Put proposed definitions, open questions, identifiers that use another name,
-and uses in records under `Items requiring author judgment`. Write each
+After a term check, add the subsection `### Term check` there: whether the
+client could search the web, and a table with the columns Term, Verdict,
+Source, Sentence with the term, Date read, and Proposed term, in which a
+proposed term gets a row of its own below the term that it would replace.
+Put proposed definitions, proposed terms, coined terms with their arguments,
+open questions, identifiers that use another name, and uses in records under
+`Items requiring author judgment`. Write each
 proposed definition in full, in the format of the glossary and with its
 source, so that the authors can confirm it as written. State when no
 confirmed issue was found.

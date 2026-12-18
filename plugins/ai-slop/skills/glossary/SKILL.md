@@ -1,6 +1,6 @@
 ---
 name: glossary
-description: Extract or maintain GLOSSARY.md for a document and validate its terminology. Use when the user asks for a glossary, proposed definitions, a synonym audit, or a check that a paper or document uses one term for each concept. Flags competing names, conflicting meanings, undefined terms, and newly invented labels for existing concepts. Supports LaTeX, PDF, Markdown, and plain text, and finds the main document when no filename is supplied. Writes a glossary and a terminology report, validates an existing glossary with --check, or converts it to the format and to ISO 704 definitions with --convert. --ste adds the Simplified Technical English layer. Does not rewrite the document. For the text of a whole repository, use glossary-repo.
+description: Extract or maintain GLOSSARY.md for a document and validate its terminology. Use when the user asks for a glossary, proposed definitions, a synonym audit, a check that the literature of a field uses each term, or a check that a paper or document uses one term for each concept. Checks each term against the literature and the standards of the field of the document. Flags competing names, conflicting meanings, undefined terms, and newly invented labels for existing concepts. Supports LaTeX, PDF, Markdown, and plain text, and finds the main document when no filename is supplied. Writes a glossary and a terminology report, validates an existing glossary with --check, or converts it to the format and to ISO 704 definitions with --convert. --ste adds the Simplified Technical English layer. Does not rewrite the document. For the text of a whole repository, use glossary-repo.
 license: CC-BY-4.0
 metadata:
   version: "2026-12_rev8"
@@ -81,8 +81,8 @@ and the files actually read in the scope of the glossary and the report.
 ## Establish the concepts
 
 Read `../../shared/rules-general.md`, especially `G.one-term`, `G.define-once`,
-`G.distinct-synonyms`, `G.definition-form`, `G.no-coinages`, and
-`G.context-first`, and read
+`G.distinct-synonyms`, `G.definition-form`, `G.no-coinages`,
+`G.no-figurative-language`, and `G.context-first`, and read
 `../../shared/glossary-format.md`. With `--ste`, also read
 `../../shared/rules-ste.md`. Check only terminology, and do not fetch
 the trope catalog or audit unrelated style, citations, or statistics. Existing project terminology and an explicitly
@@ -110,16 +110,19 @@ a definition or treating the terms as confirmed synonyms.
 
 ## Write or maintain the glossary
 
-Prefer an established glossary term, then an explicit definition in the document,
-then the author's predominant term for the same concept. Do not invent a new
-label to replace several existing labels. A preference inferred from usage is a
-proposal. Do not silently replace an existing definition when a later
-passage disagrees with it. Record the disagreement in the report.
+Prefer a term of the existing glossary, then the term of an explicit
+definition in the document, then the author's predominant term for the same
+concept. The term check (below) then shows whether the field uses the term. Do
+not invent a new label to replace several existing labels. A preference
+inferred from usage is a proposal. Do not silently replace an existing
+definition when a later passage disagrees with it. Record the disagreement in
+the report.
 
 Write the glossary in the format of `../../shared/glossary-format.md`. Leave
 out the Code column unless the document uses identifiers for concepts, as
 the documentation of a library does. Each concept row must give a concise
-definition and a source location with a short verbatim supporting passage.
+definition and a Source cell in the form of the format, with the verdict of
+the term check.
 Mark a definition as proposed ("Proposed," at the start of the Source cell)
 unless the source explicitly supplies it, and state any uncertainty that
 affects its scope. Write each definition in the form that the format
@@ -141,30 +144,35 @@ information under open questions instead of adding each competing name as a new
 accepted concept. In `--check` mode, put all proposed additions in the report,
 each written in full in the format of the glossary.
 
+## Term check
+
+Run the term check of `../../shared/glossary-format.md` on each term that the
+run writes or adds, and with `--convert` on every term of the glossary. The
+concepts of a paper are those of its field, so search the literature and the
+standards of that field, such as the works that the document cites, textbooks,
+and standards with their vocabularies. A term is established only when a work
+by other authors uses it. An earlier work by the authors of the document that
+introduced the term is the defining source of a coined term, not evidence that
+the term is established. A term that the document introduces for a concept of
+its own, such as a new measure, is a coined term too. Write its argument as
+the format requires. When the argument is weak, list the row under author
+judgment with a description that could replace the term in the document.
+
+Then run `python3 "<skill-dir>/../../scripts/scan_glossary.py" <glossary> --term-check`
+and correct each Source cell that it lists. In `--check` mode, do not search,
+and list the rows of this command under author judgment.
+
 ## Convert an existing glossary
 
-With `--convert`, rewrite the existing glossary into the format of
-`../../shared/glossary-format.md` before the check. Without the flag,
-convert only when the user asks for it.
-
-1. Read every entry of the old glossary and give it a concept row in the group
-   of concepts that it belongs to. Put accepted variants and abbreviations into
-   the Term cell, identifiers into the Code cell, and the file or section that
-   defines the concept into the Source cell.
-2. Rewrite each definition in the form of `G.definition-form`: one statement
-   without an article that starts with the superordinate concept and continues with
-   the delimiting characteristics. Apply the substitution test to it. Move
-   every other sentence of the old definition into a note that starts with
-   "Note:", or into the documentation that the Source cell lists when the note
-   would only repeat it. Keep every restriction and decision.
-3. Move the avoided words into the avoid table with the replacement and the
-   sense that the old entry gave. Resolve each avoided word that is also a
-   term as "Existing glossaries" in the format describes.
-4. Run `scan_glossary.py <glossary> --lint --definitions` and revise each
-   listed definition until only the exceptions of its kind remain.
-5. List the conversion in the report: for each old entry its new row, and each
-   sentence that moved into a note, into the documentation, or out of the
-   glossary, so that the author can check that no content was lost.
+With `--convert`, convert the existing glossary as the section "Existing
+glossaries" of `../../shared/glossary-format.md` describes, before the check.
+Without the flag, convert only when the user asks for it. Apply the
+substitution test to each rewritten definition, and run
+`scan_glossary.py <glossary> --lint --definitions`. Revise each listed
+definition until only the exceptions of its kind remain, and run the term
+check on every term. List the conversion in the report: for each old entry its
+new row, and each sentence that moved into a note, into the documentation, or
+out of the glossary, so that the author can check that no content was lost.
 
 Never list a term of the glossary as vocabulary to avoid. After writing the
 glossary, run `python3 "<skill-dir>/../../scripts/scan_glossary.py" <glossary> --lint --definitions`.
@@ -248,9 +256,14 @@ source quote that revise mode can locate. Put a supporting passage elsewhere in 
 location, and make replacements preserve the surrounding argument.
 
 Use `Cross-cutting metrics` for the scope actually checked and counts of confirmed
-terminology issues, not word quotas. Put proposed definitions, ambiguous synonym
-groups, and conflicts in `Items requiring author judgment`. State when no
-confirmed issue was found. For PDF input, explain that applying suggestions
+terminology issues, not word quotas. After a term check, add the subsection
+`### Term check` there: whether the client could search the web, and a table
+with the columns Term, Verdict, Source, Sentence with the term, Date read, and
+Proposed term, in which a proposed term gets a row of its own below the term
+that it would replace. Put proposed definitions, proposed terms, coined terms with
+their arguments, terms that are not established with their uses, ambiguous
+synonym groups, and conflicts in `Items requiring author judgment`. State when
+no confirmed issue was found. For PDF input, explain that applying suggestions
 requires editable source.
 
 The report is a generated artifact. If the working directory is in a git

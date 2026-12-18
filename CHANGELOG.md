@@ -4,6 +4,20 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ## [Unreleased]
 
+### Added
+
+- The glossary format has a term check, and the Source cell of each concept row ends with its verdict after the label "Term check:". The verdicts are established, narrower, broader, not established, and unchecked. A term is established only when a source outside the project uses the exact term for the concept. A Source cell without the label counts as unchecked, so existing glossaries stay valid.
+- A coined term is a term that no source outside the project uses for the concept, and a glossary can keep it only with an argument. The Source cell of a coined term starts with "Coined:". The argument gives the sources that the search read, the reason why the text needs a term, and the defining source in the project. A metaphor, a personification, or an invented compound is never a coined term.
+- `/ai-slop:glossary` and `/ai-slop:glossary-repo` run the term check on each term that they write or add, and with `--convert` on each term. The glossary skill searches the literature and the standards of the field of the document. The repository skill searches standards, specifications, the documentation of tools, books, and papers. Without a tool that searches the web and a tool that reads a page, the skills tell the user and give each term the verdict unchecked.
+- For a paper, `/ai-slop:glossary` accepts only a work by other authors as evidence that a term is established. An earlier work by the authors of the document that introduced the term is the defining source of a coined term.
+- The report of each glossary skill has a table of the term check with the date on which the skill read each page. The glossary row does not record this date.
+- `scan_glossary.py --term-check` lists each Source cell that does not have the form of its verdict. The script lists an unknown verdict, a verdict without a URL or a quoted sentence, and a quoted sentence without the term. It also lists a coined term with a verdict other than not established, and a verdict of not established without "Coined:".
+
+### Changed
+
+- A glossary cites a source outside the project by the whole sentence that contains the term, copied from a page that the skill read. For an entry of a glossary, the evidence is the term, a colon, and the definition. Before, the format allowed a passage of about twelve words for every source. A source in the project keeps the short passage.
+- The steps of the conversion of an existing glossary are now in the section "Existing glossaries" of the format, and both glossary skills refer to it. Before, each skill repeated three of these steps. This change keeps the body of the `SKILL.md` of `/ai-slop:glossary-repo` below 5,000 tokens with the new section on the term check.
+
 ## [2026-12_rev8] - 2026-12-16
 
 ### Added

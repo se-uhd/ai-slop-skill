@@ -40,8 +40,8 @@ Ten slash commands become available:
 | `/ai-slop:review-repo` | Reviews the files, code comments, user-facing strings, and commit messages of a whole repository. |
 | `/ai-slop:revise` | Applies the suggested revisions of a report to the source. |
 | `/ai-slop:ground` | Fills the missing `% GROUNDING` comments of a LaTeX paper with quotes from the cited sources. |
-| `/ai-slop:glossary` | Creates or maintains `GLOSSARY.md` for one document and checks the document for competing terms. |
-| `/ai-slop:glossary-repo` | Creates or maintains `GLOSSARY.md` for a whole repository and checks its files for competing terms. |
+| `/ai-slop:glossary` | Creates or maintains `GLOSSARY.md` for one document, checks each term against the literature of its field, and checks the document for competing terms. |
+| `/ai-slop:glossary-repo` | Creates or maintains `GLOSSARY.md` for a whole repository, checks each term against sources outside the repository, and checks its files for competing terms. |
 | `/ai-slop:writing` | Copies the rules into a project-local `WRITING.md` and references it from `AGENTS.md`. |
 | `/ai-slop:init` | Sets up the general rules for the current client across projects. |
 | `/ai-slop:hooks` | Turns on, updates, or turns off the hooks that check the prose that agents write in one project. |

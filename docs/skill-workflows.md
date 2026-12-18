@@ -31,11 +31,22 @@ tables for variants, identifiers, or decisions. Each definition follows ISO 704
 (*Terminology work: Principles and methods*): it contains the broader concept and
 what sets the concept apart, without an article, and it can replace the term in
 a sentence without a change in meaning. Notes hold the other information.
-Definitions carry source locations and short supporting passages, and an
+Definitions carry source locations and supporting passages, and an
 inferred definition is marked as proposed until the authors confirm it. Existing
 definitions, distinctions, accepted abbreviations, and scoped vocabulary
 restrictions are preserved rather than replaced by newly extracted preferences,
 and an existing glossary keeps its structure unless you ask for a conversion.
+
+The skill also checks each term that it writes against the literature and the
+standards of the field of the document. A term is established only when a
+work by other authors uses the exact term for the concept. The glossary then
+cites the whole sentence of that source, copied from a page that the skill
+read, and the report records the date on which the skill read the page. The Source cell of each row ends with the verdict of this term
+check: established, narrower, broader, not established, or unchecked. A coined
+term, which no source uses for the concept, stays in the glossary only with an
+argument in its row. When the client cannot search the web or read a page,
+the skill marks each term as unchecked. `scripts/scan_glossary.py --term-check` lists each
+Source cell that does not have the form of its verdict.
 
 The same invocation validates the document against the glossary and writes
 `ai-slop-report.md` with concrete source suggestions and questions for the author.
@@ -67,8 +78,8 @@ and the glossary definitions follow the STE rules.
 `--convert` rewrites an existing glossary into the format and its definitions
 into the form of ISO 704 before the check.
 `--glossary=<path>` selects a glossary instead of `GLOSSARY.md` in the working
-directory. Glossary mode works offline and loads the general terminology rules
-without fetching the trope catalog. The glossary is maintained project content,
+directory. Glossary mode loads the general terminology rules without fetching
+the trope catalog, and only the term check needs the web. The glossary is maintained project content,
 while the generated report is ignored by git. `/ai-slop:review`, `/ai-slop:review-diff`, and
 `/ai-slop:review-repo` also check terminology against the project glossary.
 
@@ -84,7 +95,9 @@ into defining sources, such as the README, design documents, and decision
 records, and into using sources, records that keep the terms of their date,
 and data. A changelog and other records supply former names for the table of
 vocabulary to avoid, but they are not checked. A directory of collected data
-is excluded with `--exclude=<glob>`.
+is excluded with `--exclude=<glob>`. The term check of `/ai-slop:glossary`
+applies to each term too, with standards, specifications, the documentation
+of tools, books, and papers as the sources outside the repository.
 
 The check covers the whole repository and writes `ai-slop-report.md` with
 findings grouped by file. A finding on a string literal lists the tests and
