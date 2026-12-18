@@ -4,6 +4,8 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ## [Unreleased]
 
+## [2026-12_rev11] - 2026-12-18
+
 ### Changed
 
 - The bundle uses "issue" in place of "finding" for a broken rule at a place in a text. A report has the headings "Issues by section", "Issues by file", and "#### Issue N". The SonarQube documentation and Wiegers (1995) use "issue" for a problem that a review detects, and code-slop uses the same term.

@@ -6,7 +6,7 @@ The report must keep this schema so that revise mode can parse it. Each issue mu
 # AI Slop Review
 
 **Paper:** <path>
-**Skill version:** 2026-12_rev10
+**Skill version:** 2026-12_rev11
 **Reviewed:** <ISO 8601 date>
 
 > This report applies the writing rules at
