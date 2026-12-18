@@ -1,0 +1,402 @@
+{
+  "source": "https://tropes.fyi/tropes-md",
+  "sha256": "e6a703ee30d9d9ad8a1282fbdeac7858e3970f658fa63f0a8da690459459d46d",
+  "entries": [
+    {
+      "name": "Negative parallelism",
+      "status": "`consistent` · Sentence Structure",
+      "sha256": "f8ec5e81d5be6f8b91144b549f03aa39243e9941ec624417d0d50a20ffa14cbe",
+      "keys": [
+        "G.negative-parallelism"
+      ]
+    },
+    {
+      "name": "Em-dash addiction",
+      "status": "`consistent` · Formatting",
+      "sha256": "d0c8f55af594e7d6b75033e6c0a8016f7577811a825353ca157a7a7b319ccd1d",
+      "keys": [
+        "G.em-dashes",
+        "G.em-dash-glyphs"
+      ]
+    },
+    {
+      "name": "Short punchy fragments",
+      "status": "`rising` · Paragraph Structure",
+      "sha256": "f035747f3db6def772a35f2cb58af9122b3b7e93080883ffc771727b106e14c4",
+      "keys": [
+        "G.no-fragments",
+        "G.paragraph-length"
+      ]
+    },
+    {
+      "name": "Reasoning leak",
+      "status": "`new` · Composition",
+      "sha256": "4a5cbd92c4d29a5a8d2065e672f5de38a08a92aa8f090d6c2bf07384875cf7f1",
+      "keys": [
+        "G.no-metacommentary"
+      ]
+    },
+    {
+      "name": "Premise stacking",
+      "status": "`new` · Composition",
+      "sha256": "230a0242aa45973356501c26070f3f37928c8852efdbba8e70a3e622cd35a853",
+      "keys": [
+        "G.point-first"
+      ]
+    },
+    {
+      "name": "Preamble (announce-then-answer)",
+      "status": "`new` · Composition",
+      "sha256": "eb4aeda69abca20da8bf91322a2d9fe1a269b9234077842cc03a640f4fd40ef7",
+      "keys": [
+        "G.no-formulaic-openings",
+        "G.no-announced-counts"
+      ]
+    },
+    {
+      "name": "Grandiose stakes inflation",
+      "status": "`rising` · Tone",
+      "sha256": "1bee2f419503e025d1707165345c4586c9bbd3c4c1aff75621d584fd68df7ccd",
+      "keys": [
+        "G.no-inflation"
+      ]
+    },
+    {
+      "name": "Compulsive counting",
+      "status": "`new` · Tone",
+      "sha256": "d4bb93b1a95a7b5fa995e675702b0d1cbe6fbf0f5494dc8ccacb8327ac6114f0",
+      "keys": [
+        "G.no-announced-counts"
+      ]
+    },
+    {
+      "name": "Invented concept labels",
+      "status": "`rising` · Tone",
+      "sha256": "6522397a40b552a94ab0bbe50271790d80eb9eec02eb521845beaacf33dec76a",
+      "keys": [
+        "G.no-coinages"
+      ]
+    },
+    {
+      "name": "Rule of Three pattern",
+      "status": "`consistent` · Sentence Structure",
+      "sha256": "792f8d6a0a72cd037990ec90889b4352cc34967891124ce13cac65ce0c092952",
+      "keys": [
+        "G.no-rule-of-three"
+      ]
+    },
+    {
+      "name": "Belaboring the unnecessary",
+      "status": "`new` · Composition",
+      "sha256": "f95bee18401d548b5537da5ada454bb47d45c182e9db24b4b26683d7bc420192",
+      "keys": [
+        "G.no-unneeded-defense"
+      ]
+    },
+    {
+      "name": "\"Quietly\" and other magic adverbs",
+      "status": "`consistent` · Word Choice",
+      "sha256": "6c00b8da48e20a08ed88a70a9a2b19d268faa03b7df949e409d14d75b6d74d8a",
+      "keys": [
+        "G.magic-adverbs"
+      ]
+    },
+    {
+      "name": "The Tie-Back",
+      "status": "`consistent` · Composition",
+      "sha256": "c71e193f54d52632553fc0bb2ef0f47f87eae4b938750efded0912f105dd596c",
+      "keys": [
+        "G.no-formulaic-closings"
+      ]
+    },
+    {
+      "name": "Vague attributions",
+      "status": "`consistent` · Tone",
+      "sha256": "09ce32f43c7c5faeb2345cac675c2ddd3749425345e520f8839a224013a017cb",
+      "keys": [
+        "G.name-sources"
+      ]
+    },
+    {
+      "name": "Self-echo",
+      "status": "`new` · Composition",
+      "sha256": "5ae41ceb07182a73459577a08d851db611beef869d0e3fbcf11271adad1ae23a",
+      "keys": [
+        "G.no-callbacks"
+      ]
+    },
+    {
+      "name": "Quotable one-liners",
+      "status": "`new` · Tone",
+      "sha256": "2c4caea1c6bde5e85d5da3aeb457e953072a44321bb9d8e538da18ebb1c0926d",
+      "keys": [
+        "G.paragraph-padding"
+      ]
+    },
+    {
+      "name": "Forced figurative language",
+      "status": "`new` · Tone",
+      "sha256": "0f348118dc58a769852a6c784afb84a740b9c431332a6fbfa5efc77573a70b02",
+      "keys": [
+        "G.no-figurative-language"
+      ]
+    },
+    {
+      "name": "Never-ending conclusion",
+      "status": "`new` · Composition",
+      "sha256": "b3a120bfd1e642865828af6350d6a6c41f474828c5698dbfa72bd15ad1d03fe3",
+      "keys": [
+        "G.no-formulaic-closings"
+      ]
+    },
+    {
+      "name": "Comma-clipped trailing phrase",
+      "status": "`new` · Sentence Structure",
+      "sha256": "242f8bc1e6ee860e8211e8578c793f704c390df75c7e178b89f513356c9ba373",
+      "keys": [
+        "G.trailing-phrases"
+      ]
+    },
+    {
+      "name": "Synonym cycling",
+      "status": "`new` · Word Choice",
+      "sha256": "a1ad1cd8ce097b65e19b94032195db2dc514714afedf135fc156b69028c2c070",
+      "keys": [
+        "G.one-term"
+      ]
+    },
+    {
+      "name": "Appeal to familiarity",
+      "status": "`new` · Tone",
+      "sha256": "88c55b25f5b7ea2db333fefac688d34c8e866a3e54efadf552f70a31ba1471a3",
+      "keys": [
+        "G.phrases-to-avoid"
+      ]
+    },
+    {
+      "name": "Promotional language",
+      "status": "`new` · Tone",
+      "sha256": "2ae1ef77e741871d058de818e1599c5d009744bb84f3b47d28c95cae6ff2f025",
+      "keys": [
+        "G.no-inflation"
+      ]
+    },
+    {
+      "name": "\"Where / What / Why\" Headers",
+      "status": "`new` · Formatting",
+      "sha256": "dc941d736ff3426fd02323a65dc04c3a22ee1dce0c3aae1b439ab009c1b57edc",
+      "keys": [
+        "G.headings"
+      ]
+    },
+    {
+      "name": "\"Where it actually lives\"",
+      "status": "`new` · Word Choice",
+      "sha256": "e6737fa1c5d2ae022e939d0e787df693a704f05034afa7e97ef3b8110734226d",
+      "keys": [
+        "G.plain-words"
+      ]
+    },
+    {
+      "name": "Collaborative communication",
+      "status": "`consistent` · Tone",
+      "sha256": "e36a51aa48ac1ba79c36edb4abce9a306c669063964ff390ff1ae648cf63247e",
+      "keys": [
+        "G.match-voice"
+      ]
+    },
+    {
+      "name": "\"Not X. Not Y. Just Z.\"",
+      "status": "`consistent` · Sentence Structure",
+      "sha256": "6bf4575d2070843d90d659ac351791a97eae56c84d7c060c5466f9600a98f958",
+      "keys": [
+        "G.negative-parallelism"
+      ]
+    },
+    {
+      "name": "\"Here's the kicker\"",
+      "status": "`consistent` · Tone",
+      "sha256": "58cd3d92b46777a13e3de84647bbd0f93170b0638c7dc1efd37222570bf55286",
+      "keys": [
+        "G.no-false-suspense"
+      ]
+    },
+    {
+      "name": "Fractal summaries",
+      "status": "`rising` · Composition",
+      "sha256": "c0f26fb9b0cad21640f24c2fe8677638a7cf383cf1a019dfab879d20f207a2ed",
+      "keys": [
+        "G.refer-back",
+        "G.no-formulaic-closings"
+      ]
+    },
+    {
+      "name": "Excessive enumeration",
+      "status": "`rising` · Paragraph Structure",
+      "sha256": "1e22666040404033b0cafa4aee4f6f7fd102da8ffee44270a7b5a645b5788726",
+      "keys": [
+        "G.no-prose-listicle"
+      ]
+    },
+    {
+      "name": "Title case headings",
+      "status": "`consistent` · Formatting",
+      "sha256": "e28681732d265133be311b908c8f0b118f9c969a4e708d1e787e3e8abd948db5",
+      "keys": [
+        "G.headings"
+      ]
+    },
+    {
+      "name": "\"Tapestry\" and \"Landscape\"",
+      "status": "`consistent` · Word Choice",
+      "sha256": "58e7987f6cf57ddd7c047a6f2698aa2ed1a368518bf02563c9f71b175b40bc97",
+      "keys": [
+        "G.restricted-words"
+      ]
+    },
+    {
+      "name": "\"The X? A Y.\"",
+      "status": "`fading` · Sentence Structure",
+      "sha256": "5fbbb80f6a737ae5c56bd954bc1a8ad49fa986c609bff3903afaef0257849025",
+      "keys": [
+        "G.no-false-suspense"
+      ]
+    },
+    {
+      "name": "Anaphora abuse",
+      "status": "`fading` · Sentence Structure",
+      "sha256": "f2316e3ea4b357391f72fd2d2113882fe688f070106f7c01adc9d574d469ac6b",
+      "keys": [
+        "G.repeated-openings"
+      ]
+    },
+    {
+      "name": "Bold-first bullets",
+      "status": "`fading` · Formatting",
+      "sha256": "80e7b15fd57656ff40edd2dc93f062f599f5b43860e4726de268c5616d6d0e1e",
+      "keys": [
+        "G.no-excess-bold"
+      ]
+    },
+    {
+      "name": "\"Think of it as...\"",
+      "status": "`fading` · Tone",
+      "sha256": "e3bb4a0abe18ff4481d75be7178cf2ec3186ed6a8bbe4a74c4e6041562c992e2",
+      "keys": [
+        "G.no-figurative-language"
+      ]
+    },
+    {
+      "name": "Unicode decoration",
+      "status": "`fading` · Formatting",
+      "sha256": "240d00d3cfd04a5bdea8ab189f225cb04ae8170bd67b283cc8f8060c353ccc16",
+      "keys": [
+        "G.ascii-glyphs"
+      ]
+    },
+    {
+      "name": "Rapid-fire historical analogies",
+      "status": "`fading` · Composition",
+      "sha256": "e04984286204279729edc541bd0e07f17e7b38575a810bd851e556dd0f3c1f73",
+      "keys": [
+        "G.name-sources"
+      ]
+    },
+    {
+      "name": "\"Imagine a world where...\"",
+      "status": "`fading` · Tone",
+      "sha256": "ca02e6c2a363c8585f80efbf397b2635a1f21102700a455489e4c5c1116ac88f",
+      "keys": [
+        "G.no-inflation"
+      ]
+    },
+    {
+      "name": "False vulnerability",
+      "status": "`fading` · Tone",
+      "sha256": "22bf07504d7ef5927aedb8489689cb4f8c93b5b23a95f7cf4b78d2f2f35794a0",
+      "keys": [
+        "G.no-metacommentary"
+      ]
+    },
+    {
+      "name": "False ranges",
+      "status": "`fading` · Sentence Structure",
+      "sha256": "d75040d3dafcdb263be3ac6706df9ec93436e077e5fc041fd1a730ba6b56903b",
+      "keys": [
+        "G.false-ranges"
+      ]
+    },
+    {
+      "name": "The \"Serves As\" dodge",
+      "status": "`fading` · Word Choice",
+      "sha256": "db57572bd72f387925e7910542f3cafe7ee2bece8b6409613e5ddecb80e63d1c",
+      "keys": [
+        "G.plain-copula"
+      ]
+    },
+    {
+      "name": "One-point dilution",
+      "status": "`fading` · Composition",
+      "sha256": "f35d3727771227b89116baaf790e95e7463488bee40087071fbf57cf51691fbf",
+      "keys": [
+        "G.refer-back"
+      ]
+    },
+    {
+      "name": "Content duplication",
+      "status": "`fading` · Composition",
+      "sha256": "a44b4e27874177b7d828443de4b4d8b6bd71b28f630dae2e6e3b4e701c27bef4",
+      "keys": [
+        "G.refer-back"
+      ]
+    },
+    {
+      "name": "\"Delve\" and friends",
+      "status": "`fading` · Word Choice",
+      "sha256": "0eea9a8500b130cc084d8cc1708c24c99b3c89ecf6b21b6c52555421407a0d39",
+      "keys": [
+        "G.restricted-words"
+      ]
+    },
+    {
+      "name": "\"It's worth noting\"",
+      "status": "`fading` · Sentence Structure",
+      "sha256": "f02657fcb266afb130543a0e6505e7a8de657e1553af04cd1dc69a8665e43a07",
+      "keys": [
+        "G.sentence-padding"
+      ]
+    },
+    {
+      "name": "\"Let's break this down\"",
+      "status": "`fading` · Tone",
+      "sha256": "e723752c42aba9047fbdfc956ab0191c17daab3f2d4af6ec06050c9b45e68dfe",
+      "keys": [
+        "G.no-metacommentary"
+      ]
+    },
+    {
+      "name": "Superficial analyses",
+      "status": "`fading` · Sentence Structure",
+      "sha256": "c77e18fdcc2b49a57c006a6334369f8ffe677ba679349ac09ca0620bc795ece1",
+      "keys": [
+        "G.trailing-phrases"
+      ]
+    },
+    {
+      "name": "\"Despite its challenges...\"",
+      "status": "`fading` · Composition",
+      "sha256": "48d476f5f315352cfad2f089a672aea9ff7ed2f5e1e0d4043eeca4a551414631",
+      "keys": [
+        "G.dismissed-challenges"
+      ]
+    },
+    {
+      "name": "Signposted conclusion",
+      "status": "`consistent` · Composition",
+      "sha256": "1045f84f56cfe3bf3895184756ac3a40f88495ceed0c821bc84fd83ec1290ccf",
+      "keys": [
+        "G.no-formulaic-closings"
+      ]
+    }
+  ]
+}

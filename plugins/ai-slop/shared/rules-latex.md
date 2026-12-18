@@ -9,7 +9,7 @@ layer. The rationale behind the rules that a reader might push back on is in
 
 ## Quotation marks
 
-- **LaTeX quotation marks** (`L.quotes`). Use LaTeX-style quotes, not straight `"` or `'`. Double quotes: <code>``...''</code> (two backticks to open, two apostrophes to close). Single quotes: <code>`...'</code> (one backtick to open, one apostrophe to close). Straight quotes render as two closing quotes in typeset output.
+- **Write LaTeX quotation marks** (`L.quotes`). Double quotes: <code>``...''</code> (two backticks to open, two apostrophes to close). Single quotes: <code>`...'</code> (one backtick to open, one apostrophe to close). Straight quotes render as two closing quotes in typeset output.
 
 ## Dashes
 
@@ -17,7 +17,7 @@ layer. The rationale behind the rules that a reader might push back on is in
 
 ## Caption punctuation
 
-- **Caption punctuation** (`L.caption-punctuation`). Run-in paragraph captions should end with a period. These are `\paragraph{Title.}`, `\subparagraph{Title.}`, and the LaTeX-template pattern `\textbf{Title.}` used to lead a paragraph. The caption is a self-contained label, and the body that follows is a separate sentence on the captioned topic. Substitute a colon when the caption grammatically introduces what follows: a list (`itemize` / `enumerate` / a `(1) ... (2) ... (3) ...` numbered structure), a definition or paraphrase that completes the phrase of the caption, or a run of examples. AI text systematically defaults to `.` here. A document class can supply the period itself. In `acmart`, `\paragraph{Title}` renders as "Title." because the class appends a period unless the caption already ends in punctuation, so a caption without one is correct as written and is no finding. A colon or a question mark still renders as written, so the colon rule applies unchanged. The class adds nothing to a `\textbf{}` caption. Display headings (`\section{}`, `\subsection{}`, `\subsubsection{}`) should not end with a punctuation mark.
+- **End a run-in caption with a period** (`L.caption-punctuation`). Run-in paragraph captions should end with a period. These are `\paragraph{Title.}`, `\subparagraph{Title.}`, and the LaTeX-template pattern `\textbf{Title.}` used to lead a paragraph. The caption is a self-contained label, and the body that follows is a separate sentence on the captioned topic. Substitute a colon when the caption grammatically introduces what follows: a list (`itemize` / `enumerate` / a `(1) ... (2) ... (3) ...` numbered structure), a definition or paraphrase that completes the phrase of the caption, or a run of examples. AI text systematically defaults to `.` here. A document class can supply the period itself. In `acmart`, `\paragraph{Title}` renders as "Title." because the class appends a period unless the caption already ends in punctuation, so a caption without one is correct as written and is no finding. A colon or a question mark still renders as written, so the colon rule applies unchanged. The class adds nothing to a `\textbf{}` caption. Display headings (`\section{}`, `\subsection{}`, `\subsubsection{}`) should not end with a punctuation mark.
 
 ## Cross-references
 

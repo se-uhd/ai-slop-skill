@@ -7,7 +7,7 @@ metadata:
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 
-# AI Slop Review: Repository Glossary Mode
+# AI Slop Review: repository glossary mode
 
 Read the text of a whole repository to establish its concepts, record one term
 for each concept in `GLOSSARY.md`, and check how the repository names them.
@@ -110,7 +110,7 @@ Read `../../shared/rules-general.md`, especially `G.one-term`,
 `G.no-figurative-language`, and `G.context-first`, and read
 `../../shared/glossary-format.md`. With `--ste`,
 also read `../../shared/rules-ste.md`. Check only terminology, and do
-not fetch the trope catalog or audit unrelated style. Existing project
+not audit unrelated style. Existing project
 terminology, an explicitly designated codebook, and the wording of a user
 interface that the project names as its reference take precedence over a newly
 proposed preference.

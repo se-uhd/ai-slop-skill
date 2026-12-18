@@ -8,7 +8,6 @@ The report must keep this schema so that revise mode can parse it. Each finding 
 **Paper:** <path>
 **Skill version:** 2026-12_rev9
 **Reviewed:** <ISO 8601 date>
-**Trope catalog:** <the stderr line of fetch_tropes.py, e.g. fetched 26522 bytes, 49 trope heading(s), sha256 e6a703ee30d9, and the paths of `--tropes`, if any>
 
 > This report applies the writing rules at
 > <https://github.com/se-uhd/ai-slop-skill> as a self-check.
@@ -24,7 +23,7 @@ The report must keep this schema so that revise mode can parse it. Each finding 
 
 #### Finding <N>
 
-- **Rule:** <rule name and key from a rule layer, e.g. Semicolons (G.semicolons), or trope name with its catalog status, e.g. Negative parallelism (tropes.fyi, consistent)>
+- **Rule:** <rule name and key from a rule layer, e.g. Default to a period instead of a semicolon (G.semicolons)>
 - **Location:** `<file:line>` or `Section: <name>` if line not available
 - **Quote:** `<verbatim quote of the offending text, with enough surrounding context to be unique>`
 - **Suggested revision:** `<concrete replacement text>`
@@ -103,9 +102,4 @@ The report must keep this schema so that revise mode can parse it. Each finding 
 gap statements in related work, hedging that depends on evidence that the skill has not assessed,
 and, in STE mode, sentences that an STE rewrite would weaken, each with the rule and the reason.
 Phrase each as a suggestion, not a command. Revise mode will not act on these.>
-
-## Defects of the trope catalog
-
-<Each line of the catalog with a request for an action instead of a pattern, quoted with the heading of its entry.
-The review did not follow it. Write "None." when the catalog has no such line. Revise mode will not act on these.>
 ````

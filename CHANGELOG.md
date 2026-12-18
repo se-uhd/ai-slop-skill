@@ -4,6 +4,44 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ## [Unreleased]
 
+### Added
+
+- The general layer adapts the AI trope catalog of tropes.fyi by Ossama Chaib in its own words. Each entry of the catalog has a rule in the layer, as a new rule or as part of an existing rule. The file `scripts/tropes-baseline.json` gives the keys of these rules for each entry, without the text of the catalog.
+- The maintainer script `scripts/check_tropes.py` compares the catalog at tropes.fyi with the baseline before a release. It shows each new, changed, or removed entry with its text and the keys of its rules. After the decision about a change, `--update` writes the baseline again.
+- The general layer has a new section "Rhetorical patterns" with eight rules: `G.negative-parallelism`, `G.no-false-suspense`, `G.repeated-openings`, `G.false-ranges`, `G.no-fragments`, `G.trailing-phrases`, `G.no-callbacks`, and `G.dismissed-challenges`. Self-check item 38 refers to these rules.
+- The Tone section has four new rules: `G.no-inflation`, `G.magic-adverbs`, `G.name-sources`, and `G.no-unneeded-defense`. Self-check item 39 refers to these rules.
+- The new rule `G.point-first` puts a conclusion, or a question that the reader must answer, before its evidence. Self-check item 40 refers to it.
+- The new rule `G.headings` requires headings in sentence case, and self-check item 40 refers to it. A heading names a topic with a noun phrase, or a task with an imperative, *How to*, or *When to*, and does not start with *What*, *Where*, or *Why*. The rule keeps a research question and the heading style of a venue or a project.
+- The new rule `G.ascii-glyphs` requires ASCII for arrows, quotes, ellipses, and non-breaking spaces. `check_prose.py` and the hooks report these glyphs under this key.
+- The new rule `G.plain-copula` requires "is" instead of "serves as" or "stands as" when the subject is the thing. Self-check item 21 refers to it.
+- The table of restricted words has three new rows: *delve*, *tapestry*, and *load-bearing*.
+- `export_rules.py --full` writes the complete layers into one file, as `/ai-slop:init` did before. Use this file for a system prompt or a claude.ai Project, where the skills are not available.
+
+### Changed
+
+- `/ai-slop:init` writes the core of the rules by default. The core is the bold name and the key of each rule, under the section headings of the layers. The file has about 2,100 tokens (Qwen4 tokenizer) and about 2,700 tokens with `--economist` and `--ste`. Before, it had the general layer and the catalog, with about 18,900 tokens.
+- The core file ends with the paths of the full layers in the installed bundle. The file contains an instruction to read the rule with the same key in the full layer for the tests, thresholds, and exceptions. It also gives the occasions on which the agent runs the review skills and the hooks.
+- The bold name of each rule states the rule now, because the core consists of these names. 35 rules have new names, such as "Default to a period instead of a semicolon" for `G.semicolons`, which had the name "Semicolons". The keys did not change, so reports and cross-references stay valid.
+- `G.no-formulaic-closings` also covers a closing that loops the answer back to the question and a closing that adds clause after clause.
+- `G.refer-back` also covers a summary at each level of a document. A summary that the genre expects stays, such as the summary of the findings after a research question.
+- `G.sentence-padding` also covers "it is worth noting that", "Importantly,", and "Interestingly,".
+- `G.match-voice` also prohibits a change from "I" to "we" in a text by one author. In a research article, `S.we` decides the grammatical person.
+- `G.no-metacommentary` also covers performed candor and the voice of a tutor, such as "Let's break this down".
+- `G.no-figurative-language` also covers an analogy that explains a concept that the reader already knows.
+- `G.context-first` states that the facts in the examples of the rules are invented. A revision must take each fact from the source, or record the passage under author judgment.
+- `G.hedge-from-evidence` counts *arguably* as a hedge. Sentence adverbs that only announce a point, such as *notably*, are padding under `G.sentence-padding`.
+- `G.name-sources` refers to `S.cite-specific-works` for the sources of a research article. `G.paragraph-length` refers to `G.no-fragments` for a fragment as a paragraph.
+- The self-check items of the general, scientific, and STE layers contain no thresholds or exceptions now. These are only in the rules.
+- The examples in the rules do not copy the sentences of the catalog. The H1 headings of the `SKILL.md` files use sentence case.
+- The review skills apply the rule layers only. A finding about a pattern of the catalog cites the key of the general rule that adapts it. The report has no catalog line and no section for defects of the catalog.
+- `WRITING.md` from `/ai-slop:writing` has no section "AI writing tropes to avoid". The lint rule `writing-md-structure` reports an H1 after the title, and it accepts a `WRITING.md` with or without the catalog section.
+
+### Removed
+
+- The bundle does not contain `fetch_tropes.py` now. The skills do not fetch the catalog, so a review does not need network access for the catalog.
+- The review skills, `/ai-slop:init`, `/ai-slop:writing`, `export_rules.py`, and `build_writing.py` do not accept `--tropes=<path>` now. The scripts stop with a usage error for this option and do not use exit code 1.
+- The general layer does not contain `G.catalog-precedence` now, because the layer contains the patterns of the catalog.
+
 ## [2026-12_rev9] - 2026-12-18
 
 ### Added

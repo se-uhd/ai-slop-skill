@@ -7,7 +7,7 @@ metadata:
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 
-# AI Slop Review: Glossary Mode
+# AI Slop Review: glossary mode
 
 Read the document to establish its concepts, propose definitions where needed, and
 use the glossary to check which terms the document uses for those concepts. The glossary is
@@ -84,8 +84,8 @@ Read `../../shared/rules-general.md`, especially `G.one-term`, `G.define-once`,
 `G.distinct-synonyms`, `G.definition-form`, `G.no-coinages`,
 `G.no-figurative-language`, and `G.context-first`, and read
 `../../shared/glossary-format.md`. With `--ste`, also read
-`../../shared/rules-ste.md`. Check only terminology, and do not fetch
-the trope catalog or audit unrelated style, citations, or statistics. Existing project terminology and an explicitly
+`../../shared/rules-ste.md`. Check only terminology, and do not audit
+unrelated style, citations, or statistics. Existing project terminology and an explicitly
 designated codebook take precedence over a newly proposed preference.
 
 Read the full document before choosing preferred terms. For LaTeX, follow

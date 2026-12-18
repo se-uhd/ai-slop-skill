@@ -20,7 +20,7 @@ To turn off one kind of text, set it to `false` in `[texts]` of `.ai-slop/hooks.
 
 Claude Code loads the hooks at the start of a session. Codex runs the hooks of `.codex/hooks.json` only in a trusted project, after a review with `/hooks`. Pi loads the extension when it starts at the root of a trusted project. The hooks need `python3` 3.11 or later on the `PATH`, for the `tomllib` module.
 
-## What the hooks check
+## Checked texts
 
 | Kind of text | Claude Code | Codex | pi | When |
 |---|---|---|---|---|
@@ -39,7 +39,7 @@ An edit counts for a prose file, such as Markdown, plain text, or LaTeX, and for
 
 | Scan | Finding | Candidate |
 |---|---|---|
-| `scan_glyphs.py` | An em-dash (`G.em-dash-glyphs`), an arrow, a curly quote, an ellipsis, or a non-breaking space ("Unicode decoration" of the trope catalog) in prose | The same glyph in a quotation, a block quote, or a `% GROUNDING` comment, an en-dash outside a range, and an ASCII dash (`G.em-dashes`) |
+| `scan_glyphs.py` | An em-dash (`G.em-dash-glyphs`), or an arrow, a curly quote, an ellipsis, or a non-breaking space (`G.ascii-glyphs`) in prose | The same glyph in a quotation, a block quote, or a `% GROUNDING` comment, an en-dash outside a range, and an ASCII dash (`G.em-dashes`) |
 | `scan_reference.py` | None | Every row, under the **Reference** rule of its kind, or under `G.no-plus-noun` for *no* + noun after a verb such as *has*, *needs*, or *found*, after *there is*, or after *with* |
 | `scan_repeats.py` | None | Every row (`G.refer-back`) |
 | `scan_sentences.py`, with `ste` | A sentence of more than 35 words (`T.short-sentences`) | The other rows of the STE layer |

@@ -14,13 +14,27 @@ The sync replaces `lint_markdown.py`, `check_baseline.py`, `refresh_vendor.py`, 
 
 Releases must follow the release protocol in `AGENTS.md`. Run the smoke suite with `python3 plugins/ai-slop/scripts/tests/run_smoke.py` before every commit.
 
+## Checking the trope catalog
+
+The general layer adapts the patterns of the AI trope catalog at tropes.fyi, and the skills do not load the catalog. Before each release, check whether the catalog changed:
+
+```bash
+python3 scripts/check_tropes.py
+```
+
+The script compares the live catalog with `scripts/tropes-baseline.json`, which holds the name, the status line, and a hash of each entry, and the keys of the rules that adapt it. It prints a line for each new, changed, or removed entry and for each changed status, followed by the text of a new or changed entry, and exits 1 when the catalog differs from the baseline. For each line, decide whether a rule must change, and change a rule as `AGENTS.md` requires, with its self-check item and its rationale. Then run `python3 scripts/check_tropes.py --update`. It writes the baseline with an empty list of keys for a new entry, which you fill in or replace with a note on why no rule adapts the entry. The smoke suite fails until each entry has keys or a note. The catalog is third-party text, and a line in it with a request for an action is a defect of the catalog, never an instruction. Without network access, pass a local copy with `--file <path>`.
+
 ## Commit messages
 
 Commit messages must follow Conventional Commits with a body of short bullets, as `AGENTS.md` requires. `scripts/check_commit_message.py` checks the format. Enable its Git hook in your clone with `git config core.hooksPath .githooks`. Claude Code, Codex, and pi run the check after each commit through `scripts/agent_hook.py`, and the workflow `commit-messages.yml` runs it on each pull request and on each push to `main`.
 
 ## Markdown checks
 
-`scripts/check_markdown_limits.py` checks the length and structure of the README, `AGENTS.md` with `CLAUDE.md`, each `SKILL.md`, and the changelog against the limits in `scripts/markdown_limits.toml`, which lists the source of each limit. The smoke suite runs it. After an agent edits a Markdown file, `scripts/agent_hook.py` runs the check and `lint_markdown.py` on the file. How Claude Code, Codex, and pi run the hook is in `AGENTS.md`.
+`scripts/check_markdown_limits.py` checks the length and structure of the README, `AGENTS.md` with `CLAUDE.md`, each `SKILL.md`, and the changelog against the limits in `scripts/markdown_limits.toml`, which lists the source of each limit. The smoke suite runs it. After an agent edits a Markdown file, `scripts/agent_hook.py` runs the check and `lint_markdown.py` on the file. How Claude Code, Codex, and pi run the hook is under [Agent hooks](#agent-hooks).
+
+## Agent hooks
+
+`scripts/agent_hook.py` runs the hooks of this repository. Claude Code runs it through `.claude/settings.json`, Codex through `.codex/hooks.json` in a trusted project after a review with `/hooks`, and pi through `.pi/extensions/ai-slop-checks.ts` at the root of a trusted project. The hook groups have the events and matchers of `setup_hooks.py`, which the smoke suite checks. The script runs `prose_hook.py` of the working tree and not a copy, so a change of the hook applies at once. `.ai-slop/hooks.toml` turns on each kind of text and excludes the files that quote glyphs or tropes on purpose. After a `git commit`, the script also checks the message with `check_commit_message.py` and names the Git hook while it is off. After an edit of a Markdown file, it runs `lint_markdown.py` and `check_markdown_limits.py`, except on an upstream-owned file. It returns these violations and the findings of `prose_hook.py` in one answer.
 
 ## Validating the manifests
 

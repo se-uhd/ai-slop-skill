@@ -57,9 +57,9 @@ BULLET = re.compile(r'- \S')
 CONTINUATION = re.compile(r'  \S')
 SCISSORS = re.compile(r'# -+ >8 -+')
 EXAMPLE = (
-    'fix(scripts): name the cause of a failed catalog download',
+    'fix(scripts): name the cause of a failed DBLP request',
     '',
-    '- fetch_tropes.py printed "no catalog" after a DNS or TLS error.',
+    '- dblp_bibtex.py reported a failed request without its cause.',
     '- It now names the cause, such as an HTTP status or a timeout.',
 )
 

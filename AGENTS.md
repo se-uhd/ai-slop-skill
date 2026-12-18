@@ -50,6 +50,8 @@ a pushed tag that others can pull:
    this.
 5. **Run the smoke suite before every commit:**
    `python3 plugins/ai-slop/scripts/tests/run_smoke.py`. It must be green.
+   Before a release, also run `python3 scripts/check_tropes.py`, which
+   reports the entries of the trope catalog that changed since the baseline.
 6. **Release tags must be ancestors of `main`.** The release history is linear:
    `... revN -> revN+1 -> ...`. If a tag is not reachable from `main`, the history is
    broken and must be repaired before the next release.
@@ -69,19 +71,22 @@ a pushed tag that others can pull:
   `python3 plugins/ai-slop/scripts/lint_markdown.py <file>`.
 - **Changing the rules is an edit in three places.** A new or reworded rule in
   `shared/rules-general.md`, `shared/rules-scientific.md`,
-  `shared/rules-latex.md`, `shared/rules-economist.md`, or `shared/rules-ste.md`
-  also needs a self-check item of that layer with its key, either a new
-  item or an existing one, and an entry in
-  `shared/rules-rationale.md` whenever a reader could push back on it. A
-  self-check item must contain the name of the scan and the key, and the test,
-  the thresholds, and the exceptions must be only in the rule. Every
-  rule must carry a stable key (`G.`/`S.`/`L.`/`E.`/`T.` plus a slug) that reports and
-  cross-references use. `test_rule_keys_unique_and_resolvable` in the smoke
-  suite enforces the key invariants: one key per rule bullet, unique across the
-  layers, a key in every self-check item, and no dangling key in the layers,
-  the rationale, or a `SKILL.md`. `test_every_rule_key_in_a_self_check_item`
-  fails when a key is in no self-check item of its layer. Its exempt list contains
-  the rules that have nothing to scan for, such as the scope of a layer.
+  `shared/rules-latex.md`, `shared/rules-economist.md`, or
+  `shared/rules-ste.md` also needs a self-check item of that layer with its
+  key, either a new item or an existing one, and an entry in
+  `shared/rules-rationale.md` whenever a reader could push back on it. The
+  bold name of a rule must state the rule as an imperative or a short claim,
+  since `/ai-slop:init` exports the names as the core, which must stay below
+  3,000 tokens. A self-check item must contain the name of the scan and the key, and
+  the test, the thresholds, and the exceptions must be only in the rule. Every
+  rule must carry a stable key (`G.`/`S.`/`L.`/`E.`/`T.` plus a slug) that
+  reports and cross-references use. `test_rule_keys_unique_and_resolvable` in
+  the smoke suite enforces the key invariants: one key per rule bullet, unique
+  across the layers, a key in every self-check item, and no dangling key in the
+  layers, the rationale, or a `SKILL.md`.
+  `test_every_rule_key_in_a_self_check_item` fails when a key is in no
+  self-check item of its layer. Its exempt list contains the rules that have
+  nothing to scan for, such as the scope of a layer.
 - **Commit messages must follow Conventional Commits with length limits.** The
   subject must have the form `type(scope)!: description`, at most 72
   characters, and no final period. The description must be an imperative,
@@ -106,20 +111,11 @@ a pushed tag that others can pull:
   print `.githooks`. The workflow `commit-messages.yml` checks the commits of
   a pull request and of a push to `main`. The check skips the commits up to
   the tag `2026-11_rev9`, since rule 3 keeps their released messages.
-- **`scripts/agent_hook.py` runs the hooks of this repository.** Claude Code
-  runs it through `.claude/settings.json`, Codex through `.codex/hooks.json`
-  in a trusted project after a review with `/hooks`, and pi through
-  `.pi/extensions/ai-slop-checks.ts` at the root of a trusted project. The
-  hook groups have the events and matchers of `setup_hooks.py`, which the
-  smoke suite checks. The script runs `prose_hook.py` of the working tree and
-  not a copy, so a change of the hook applies at once. `.ai-slop/hooks.toml`
-  turns on each kind of text and excludes the files that quote glyphs or
-  tropes on purpose. After a `git commit`, the script also checks the message
-  with `check_commit_message.py` and names the Git hook while it is off.
-  After an edit of a Markdown file, it runs `lint_markdown.py` and
-  `check_markdown_limits.py`, except on an upstream-owned file. It returns
-  these violations and the findings of `prose_hook.py` in one answer. Do not
-  run `/ai-slop:hooks` here, since it would add a copy of the hook.
+- **`scripts/agent_hook.py` runs the hooks of this repository** in Claude
+  Code, Codex, and pi with the `prose_hook.py` of the working tree, as
+  `docs/maintainer-notes.md` describes. Do not run `/ai-slop:hooks` here,
+  since it would add a copy of the hook. `.ai-slop/hooks.toml` must exclude
+  each file that quotes glyphs or tropes on purpose.
 - **The hooks of the bundle must be per project, never global.**
   `setup_hooks.py` copies `prose_hook.py` and the modules in its `MODULES`
   into `.ai-slop/hooks/` of a project and registers them there, and
@@ -134,13 +130,11 @@ a pushed tag that others can pull:
   recurring failures are a semicolon joining two independent clauses, a literal
   em-dash glyph (U+2014), a British spelling, and a comma splice. A semicolon
   in a parenthetical list, in quoted output, or in a code span may stay.
-- **The trope catalog must have one source and no bundled copy.** `fetch_tropes.py`
-  reads tropes.fyi and exits non-zero when it cannot. Do not add a mirror or a
-  bundled snapshot. A stale copy that outranks the live catalog is worse than
-  failing to fetch the catalog. `--tropes=<path>` supplies the catalog for an
-  offline or pinned run, and `fetch_tropes.py --file` checks it as a download.
-  The review skills treat the catalog as data and report a line in it with
-  a request for an action as a defect of the catalog.
+- **The general layer adapts the trope catalog of tropes.fyi.** The skills
+  do not load the catalog, and the bundle must not contain a copy of it. When
+  `scripts/check_tropes.py` reports a new or changed entry, decide whether a
+  rule must change, write the change in the words of the bundle, and then run
+  `--update` and record the keys of the rules in `scripts/tropes-baseline.json`.
 - **The bundle must follow its own rules.** When a rule is added or tightened,
   sweep the prose of the repository itself for the pattern in the same rev: the
   Markdown files, the skill files, and the Python docstrings and

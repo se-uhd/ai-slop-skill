@@ -7,7 +7,7 @@ metadata:
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 
-# AI Slop Review: Hooks Mode
+# AI Slop Review: hooks mode
 
 This skill turns on the hooks of ai-slop in one project, or turns them off. The hooks check the prose that an agent writes while it works, with the same deterministic scans that the review skills run first: the glyph scan, the reference scan, and the repeat scan, plus the sentence scan of the STE layer and the glossary scan when the configuration asks for them. A finding is a row that a script decides, such as an em-dash or an arrow in prose. The hooks give it back to the agent with its rule and its line, and they refuse a post, a brief, or a report that has one. A candidate needs judgment, so it is a note and never blocks. The rules that need judgment stay with `/ai-slop:review` and its variants.
 

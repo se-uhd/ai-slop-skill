@@ -5,13 +5,10 @@ This file records the *why* behind the rules in the rule layers
 `rules-economist.md` and `rules-ste.md`). It is documentation only. The
 `ai-slop:review`, `ai-slop:review-diff`, `ai-slop:review-repo`,
 `ai-slop:writing`, and `ai-slop:init` skills load the layers that their scope
-calls for, plus the trope catalog, which `fetch_tropes.py` fetches from
-tropes.fyi.
-`ai-slop:revise` and `ai-slop:ground` reference only
-the layers (revise applies a finished report, so it does not need the trope
-catalog, and ground reads the grounding convention of the LaTeX layer). `ai-slop:glossary` reads
-the general terminology rules and the project glossary without the trope
-catalog. None of them read this file. Keeping the
+calls for. `ai-slop:revise` and `ai-slop:ground` reference only the layers
+(revise applies a finished report, and ground reads the grounding convention of
+the LaTeX layer). `ai-slop:glossary` reads the general terminology rules and
+the project glossary. None of them read this file. Keeping the
 justification here lets the layers carry only the operative directive, example,
 and exception for each rule, while the explanatory background that does not
 change how a rule is applied is kept in one place that a maintainer can consult.
@@ -28,7 +25,7 @@ principle in a lower layer and its mechanics in the LaTeX layer.
 
 ## Context before replacement
 
-**Judge the passage before changing it** (`G.context-first`) protects the
+**Use the rules as diagnostics, and judge each passage before changing it** (`G.context-first`) protects the
 argument from edits that satisfy a local wording test but weaken the passage.
 A sentence can contain more than facts: a writer can use it to state a purpose, distinguish
 competing claims, connect evidence to an inference, or establish the level of
@@ -54,7 +51,7 @@ A contrast that corrects a competing claim carries argumentative content; a
 formulaic contrast with an alternative nobody raised may add only rhetoric.
 The context determines the difference.
 
-Counts and catalog frequency ratings help a reviewer decide where to look.
+Counts help a reviewer decide where to look.
 They do not establish that an individual passage is unclear or that its author
 used an LLM. Concrete conventions, such as American spelling or required
 citation syntax, remain requirements, but a review should report a correction
@@ -88,10 +85,18 @@ The rules draw on these bodies of evidence:
   2022), for the form of definitions (`G.definition-form`) and the entries of
   `GLOSSARY.md` (`shared/glossary-format.md`).
 
-The general AI trope catalog (named patterns such as negative parallelism and
-em-dash addiction, each tagged with a status) is fetched at runtime from
-tropes.fyi. The rule layers add patterns beyond that catalog and define the exceptions where the
-two overlap (see **Precedence over the trope catalog** (`G.catalog-precedence`)).
+The general layer adapts the patterns of the AI trope catalog at tropes.fyi
+by Ossama Chaib (e.g., negative parallelism, magic adverbs, the "serves as"
+dodge), in the words of this bundle and with its exceptions. Up to 2026-12_rev9,
+the skills fetched the catalog at runtime and a rule settled the conflicts between
+the catalog and the layers. An adapted rule has one wording, one key, and the
+exceptions of the bundle, so a report cites it like any other rule. The skills do
+not need the network for it, and text from a web page no longer enters the prompt
+of a review. `scripts/check_tropes.py` keeps the adaptation current. Before
+each release, it compares the live catalog with a baseline of the hash of each
+entry and the keys of the rules that adapt it, and it reports each new,
+changed, or removed entry for a decision. The baseline does not contain text
+of the catalog.
 
 ## Language
 
@@ -114,7 +119,7 @@ statistical meaning. Used as a generic intensifier it creates ambiguity about
 whether a statistical test was actually run, so it is reserved for reporting
 statistical results.
 
-"Navigate" is restricted only in its metaphorical sense (e.g., navigating complexity, challenges, or a landscape), because that sense reads as AI prose. Its literal sense, moving through a UI, website, menu, or file tree, is precise and not flagged. "Worked example" is listed under **Phrases to avoid** (`G.phrases-to-avoid`) because the "worked" qualifier is usually empty padding that "example" already carries, with the lone exception of a fully solved problem presented step by step.
+"Navigate" is restricted only in its metaphorical sense (e.g., navigating complexity, challenges, or a landscape), because that sense reads as AI prose. Its literal sense, moving through a UI, website, menu, or file tree, is precise and not flagged. "Worked example" is listed under **Replace stock phrases such as "worked example" and "famously"** (`G.phrases-to-avoid`) because the "worked" qualifier is usually empty padding that "example" already carries, with the lone exception of a fully solved problem presented step by step.
 
 "Need not" and "need only" (`G.phrases-to-avoid`) are grammatical in formal English. The bare modal *need* declined sharply in written British English between 1961 and 1992 (Leech, "Modality on the move", 2003), which makes it a marked choice in current prose. "Need not" is two words shorter than "does not have to", so the length pressure of post-training described under `G.keep-that` favors it. A reader of "need not" also has to infer whether it means "is not required to" or "is not necessarily", and each plain form names one sense. The frame "X need not be a Y" can state the requirement as a category. "The folder need not be a complete copy of the server" leaves the reader to work out which property of a copy is meant, and "contain every file on the server" names it.
 
@@ -188,7 +193,7 @@ of readers, and generators tuned for fluency and concision strip redundancy.
   [adjective] ones" is itself a frequent chunk. Human editors rewrite the
   clause instead. The reader of the unedited version has to find the noun and
   work out the relation.
-- **Bare quantifiers** (`G.bare-quantifiers`). *Both*, *Neither*, and *Each* work as
+- **Attach the noun to a quantifier used as a pronoun** (`G.bare-quantifiers`). *Both*, *Neither*, and *Each* work as
   a determiner and as a pronoun, and the pronoun saves the noun that the previous
   sentence supplied. The anti-repetition pressure that selects *It* over the
   repeated noun selects the bare quantifier too, and the length pressure of
@@ -207,7 +212,7 @@ of readers, and generators tuned for fluency and concision strip redundancy.
   German *jedem* fits a masculine and a neuter noun in the dative, so "zu
   jedem" after "drei Fehler in Listing 1" can point at the listing as well as
   at the defects.
-- **Explicit *that*** (`G.keep-that`). Leaving out *that* is standard in conversation and fiction and
+- **Keep *that* in formal prose** (`G.keep-that`). Leaving out *that* is standard in conversation and fiction and
   rare in academic prose (Biber et al., *Longman Grammar of Spoken and Written
   English*). Its appearance in formal text is a conversational default imported
   by the model, reinforced by the copyediting advice to cut *that*. In "the results
@@ -221,7 +226,7 @@ of readers, and generators tuned for fluency and concision strip redundancy.
   clauses that the training never showed. That transfer is why the rule covers
   the adjective complement and "so that" beside the relative and the reporting
   verb.
-- **Relative *whose* on things** (`G.whose-on-things`). *Whose* is the only relative pronoun that attaches
+- **Rewrite *whose* clauses on things** (`G.whose-on-things`). *Whose* is the only relative pronoun that attaches
   a property of the head noun in one word. *With* needs a noun phrase for the
   property, a participle needs a verb that the head can take, and a conditional
   needs the sentence restructured from its start. Once the model has written
@@ -234,7 +239,7 @@ of readers, and generators tuned for fluency and concision strip redundancy.
   in every register, academic prose included, so the rule is a test per instance and a
   density signal rather than a ban. Human editors plan the sentence whole and
   make the property the subject or use a verb.
-- **Possessive 's on things** (`G.possessive-on-things`). The 's genitive is two
+- **Prefer an of-phrase to 's on things** (`G.possessive-on-things`). The 's genitive is two
   words shorter than the of-phrase and keeps the possessor, usually the noun
   already under discussion, in front of the new information, so a model tuned
   for concision and topic continuity selects it for every relation that a
@@ -293,7 +298,7 @@ of readers, and generators tuned for fluency and concision strip redundancy.
   Where the subject names the set, the quantifier can move to it: "none of the
   messages breaks a rule".
 - **Be concrete** (`G.be-concrete`). The generic noun is the referential form of the pressure described under
-  **Consequence connectives** (`G.consequence-connectives`). At the position where the noun is emitted,
+  **Mark a consequence with a connective only where the reader needs it** (`G.consequence-connectives`). At the position where the noun is emitted,
   "thing" fits every continuation and the specific noun commits to one, and an option that cannot be
   wrong accumulates probability across many positions. Preference tuning sharpens it, because a rater
   can mark a specific noun wrong and cannot mark "aspect" wrong. Under the rule, the empty noun is a
@@ -426,13 +431,13 @@ primary test is per mark, asking whether each pause is the right choice, and the
 per-page counts are a secondary signal of over-reliance, since a raw count
 cannot tell a well-placed dash from a misplaced one.
 
-- **Em-dashes** (`G.em-dashes`). An em-dash (and the parenthesis that it is often swapped for) usually
+- **Reserve em-dashes for interruptions and appositives that need setting off** (`G.em-dashes`). An em-dash (and the parenthesis that it is often swapped for) usually
   signals a sentence that carries too much. Splitting into two sentences is the
   fix. The exceptions (comma-bearing appositives, nested-parenthesis avoidance,
   quoted material) are cases where commas or parentheses would be ambiguous or
   nested, or where the dash belongs to a quotation, so they do not count as
   over-reliance.
-- **Literal em-dash glyphs in source** (`G.em-dash-glyphs`). Word processors autocorrect `--` into `—`.
+- **Type dashes in their ASCII form in source** (`G.em-dash-glyphs`). Word processors autocorrect `--` into `—`.
   Code editors do not, so a literal `—` in Markdown, source, or `.tex` (where the
   em-dash is `---`) rarely comes from a human and usually marks pasted or
   generated text. The rule explicitly excludes swapping the glyph as a fix
@@ -440,10 +445,15 @@ cannot tell a well-placed dash from a misplaced one.
   `—` as `--` while the sentence keeps the same mid-sentence break. The tropes.fyi
   catalog now lists `--` as the substitute that AI text uses, so the density signal
   counts the dash rather than the character.
-- **Colons** (`G.colons`). AI text defaults to colons for a generic mid-sentence pause and
+- **Type arrows, quotes, and ellipses in ASCII** (`G.ascii-glyphs`). Curly
+  quotes and the ellipsis character are typographically correct, and word
+  processors insert them. In a source file that a renderer or a typesetter
+  processes, the ASCII forms are the convention, the renderer can produce the
+  typographic forms, and the glyphs mark text that was pasted or generated.
+- **Use a colon only before a list, a definition, or a payoff** (`G.colons`). AI text defaults to colons for a generic mid-sentence pause and
   reflexively puts a colon before a list, which is why both are flagged
   even when each individual colon is defensible.
-- **Colon before a list or continuation** (`G.introducer-colon`). AI text systematically puts a period at the end of a
+- **End a sentence that introduces a list with a colon** (`G.introducer-colon`). AI text systematically puts a period at the end of a
   clause that introduces a list or a continuation, for reasons that reinforce one another.
   Periods vastly outnumber colons after clause-final tokens in the training data.
   The visual break of a blank line or list markers makes a period look complete
@@ -451,7 +461,7 @@ cannot tell a well-placed dash from a misplaced one.
   about what follows, which RLHF tends to reward. The mechanical
   test in the introducer-punctuation rule resolves each case without relying on
   this background.
-- **Caption punctuation** (`L.caption-punctuation`). The run-in caption default (`.`, switching to `:` before
+- **End a run-in caption with a period** (`L.caption-punctuation`). The run-in caption default (`.`, switching to `:` before
   a list or grammatical continuation) follows the same bias toward
   the period in the training data. The `acmart` exception was checked by
   compiling the class. `\paragraph{Title}` renders "Title.", `\paragraph{Title.}`
@@ -459,11 +469,11 @@ cannot tell a well-placed dash from a misplaced one.
   renders as written. A period added in the source at the request of a review therefore
   changes nothing on the page, and an earlier review of an `acmart` paper had to
   clear such findings by hand.
-- **Capitalization after a colon** (`G.colon-capitalization`). Because AI text reliably lowercases the
+- **Capitalize a complete sentence after a colon** (`G.colon-capitalization`). Because AI text reliably lowercases the
   first word after a colon regardless of whether a full sentence follows, the
   project convention to capitalize after a colon followed by a complete sentence
   catches a frequent tic.
-- **Semicolons** (`G.semicolons`). Like colons and em-dashes, semicolons become filler punctuation
+- **Default to a period instead of a semicolon** (`G.semicolons`). Like colons and em-dashes, semicolons become filler punctuation
   in AI text. Two sentences usually read more clearly.
 - **Name the relation with a connective** (`G.connectives`). The pause-mark rules above define
   which marks to remove. This rule supplies the connective that those marks
@@ -475,12 +485,12 @@ cannot tell a well-placed dash from a misplaced one.
   a construction that AI text under-uses, and the under-use is itself a tell. The rule is deliberately
   dependent on meaning (illustrates vs. renames vs. sets up a payoff clause) so it does not
   become a mechanical swap of each dash for `e.g.` that merely shifts the load onto a new formula.
-- **Sentence length** (`G.sentence-length`). Uniform length can make a passage
+- **Let sentence length follow the argument** (`G.sentence-length`). Uniform length can make a passage
   monotonous, but length variation is useful only when it improves the reading.
   A longer sentence can express a relation that a sequence of short sentences
   leaves implicit. Inspect the rhythm in context rather than alternating lengths
   to satisfy a metric (`G.connected-prose`).
-- **Hyphenation of compound modifiers** (`G.compound-hyphens`). AI text over-hyphenates noun-noun stacks
+- **Leave noun-noun modifiers unhyphenated** (`G.compound-hyphens`). AI text over-hyphenates noun-noun stacks
   placed before another noun ("code-generation benchmarks"). The hyphen is needed
   only when dropping it invites a real misread, typically when one element
   is a participle that could re-attach as a verb.
@@ -513,9 +523,9 @@ cannot tell a well-placed dash from a misplaced one.
   about one topic, each true and each on topic, without the relation that would
   make them an argument. Each sentence opens with a new subject, and an
   additive transition such as *additionally* stands where a relation would be.
-  The trope catalog lists surface forms of this habit (short punchy fragments,
-  filler transitions such as "It's worth noting"), and the tests in the rule
-  find the gap under them. Gopen and Swan ("The Science of Scientific Writing",
+  Fragments for emphasis (`G.no-fragments`) and filler transitions such as "It
+  is worth noting" (`G.sentence-padding`) are surface forms of this habit, and
+  the tests in the rule find the gap under them. Gopen and Swan ("The Science of Scientific Writing",
   *American Scientist* 78(6), 1990) put the old information that links a
   sentence to the one before at its start and the new information at its end,
   which the repair in the rule adopts. The test of changing places follows from
@@ -531,24 +541,24 @@ cannot tell a well-placed dash from a misplaced one.
 - **Formulaic openings and closings** (`G.no-formulaic-openings`, `G.no-formulaic-closings`). "In today's...", "In summary," and similar
   stock phrases appear often in AI text and do not add content. They are allowed
   only where they consolidate content.
-- **No rule-of-three defaults** (`G.no-rule-of-three`). AI text groups items in threes by habit. The rule
+- **List as many items as there are** (`G.no-rule-of-three`). AI text groups items in threes by habit. The rule
   forces the count to match the actual number of items.
 - **Announce a count only when the reader tracks it** (`G.no-announced-counts`). Models open with the number of
-  items that they are about to produce ("Two constraints shape the design.", "for
-  three reasons"), a signpost that reads as planning made visible rather than as
+  items that they are about to produce ("Three factors decide the design.",
+  "for three reasons"), a signpost that reads as planning made visible rather than as
   content. The count is useful only where the reader checks items against
   it, which is why the rule keeps it for specifications, checklists, study
   designs, and contribution lists, and removes it from running prose. The
   back-reference test ("the third of these") is the mechanical form of that
   distinction, and the reviewer does not have to judge the writer's intent.
-- **No enumerated list disguised as paragraphs** (`G.no-prose-listicle`). Models that are told to stop
+- **Set a list as a list, or open each paragraph with its own claim** (`G.no-prose-listicle`). Models that are told to stop
   emitting bullet lists produce a chain of paragraphs opened by ordinals ("The
   first wall is... The second wall is..."), so banning lists alone displaces
   the list into the paragraphs instead of removing it. Dropping the ordinals
   alone can leave the same disconnected claims. Where the material develops an
   argument, the revision must make clear how the claims relate. Ordinals remain
   useful for actual stages and numbered items within a paragraph.
-- **No list-cramming in a single sentence** (`G.no-list-cramming`). AI text maximizes information per
+- **Give independent claims their own sentences** (`G.no-list-cramming`). AI text maximizes information per
   sentence, flattening what should be several sentences into one colon- or
   dash-led chain of semicolon-joined clauses. The pile-up reads as machine prose
   and makes the reader hold several claims in one sentence. Splitting lets each
@@ -559,7 +569,7 @@ cannot tell a well-placed dash from a misplaced one.
   colon introducing a series of independent clauses falls
   between the two halves of that rule (capitalize a sentence, lowercase a list).
   Once the clauses are separate sentences, the question does not arise.
-- **Paragraph length** (`G.paragraph-length`). A sequence of one- or two-sentence
+- **Write paragraphs of more than two sentences in running prose** (`G.paragraph-length`). A sequence of one- or two-sentence
   paragraphs can separate a claim from the explanation, evidence, or qualification
   that develops it. Extending the rule to two-sentence paragraphs prevents a
   two-sentence pattern from becoming the default. Short paragraphs remain useful
@@ -590,12 +600,45 @@ cannot tell a well-placed dash from a misplaced one.
   understand the progression. The subtractive test therefore includes continuity
   alongside meaning, emphasis, and precision. A shorter passage is worse when
   readers must supply connections that were explicit in the original.
+- **Put the point before its evidence** (`G.point-first`). An inductive order,
+  in which the evidence comes first, is legitimate where the reader has to
+  follow a derivation, as in teaching or in a proof, and the rule keeps it where
+  the genre requires it. The rule targets a summary of evidence that precedes a
+  conclusion or a request that the reader could have read first, as in a
+  message to a colleague.
 - **Reformulate, do not delete** (`G.reformulate`). The concision and hedging rules license
   deletion, which a model can over-apply by resolving any flagged statement
   through removal. This rule limits deletion. Deletion is for content that adds
   nothing, while substantive claims, examples, and qualifications should be rewritten
   so the author's meaning survives the fix. Deleting a substantive statement is
   appropriate only on explicit author request.
+
+## Rhetorical patterns
+
+- **Contrast a claim only with a claim that someone holds** (`G.negative-parallelism`).
+  Contrast is a legitimate way to correct a claim, so the rule keeps a contrast
+  with a claim that the text names or that the readers hold. It targets a
+  claim that the text introduces only to reject it. In the catalog at
+  tropes.fyi, Ossama Chaib calls this pattern the most commonly identified tell
+  of AI text.
+- **Vary the openings of consecutive sentences** (`G.repeated-openings`).
+  Anaphora is a device of classical rhetoric, and a speech can use it on
+  purpose. In expository prose, three identical openings in a row usually hold
+  items that a series or a list states in fewer words, so the rule keeps
+  parallel openings only for items of one kind that the reader compares.
+- **Use the plain word where a striking phrase would recur** (`G.no-callbacks`).
+  Repetition gives a text cohesion, and `G.one-term` requires one term for one
+  concept. The rule targets only a figurative or striking phrase that returns
+  as a motif, which a reader notices as a device. A term or a plain word may
+  recur as often as the text needs it.
+- **Write headings in sentence case, as the name of a topic or a task** (`G.headings`). A heading that opens
+  with *What*, *Where*, or *Why* ("Where the time goes") is a clause that
+  withholds the name of the topic, and a reader who scans a table of contents
+  looks for the topic. In procedural documentation, the reader looks for a task, so the rule
+  keeps an imperative heading such as "Install the hooks". The Google developer documentation style guide and the
+  Microsoft Writing Style Guide recommend sentence case for headings. Some
+  venues prescribe title case, as the APA style does, so the rule defers to a
+  venue or a project that prescribes a heading style.
 
 ## Citations
 
@@ -719,7 +762,7 @@ understand for readers whose first language is not English. The entries below
 cover where the layer departs from full STE and how it fits with the general
 layer.
 
-- **Sentence length band** (`T.short-sentences`). ASD-STE100 limits a sentence
+- **Keep most sentences short** (`T.short-sentences`). ASD-STE100 limits a sentence
   in procedural text to 20 words and a sentence in descriptive text to 25. The
   layer takes 25 as a target for all text and allows up to 35. A word count is
   approximate. A statistics parenthetical adds words that a reader skims, and a
@@ -729,44 +772,44 @@ layer.
   point. A 28-word sentence can pass that test, and a 20-word sentence can fail
   it. Between 26 and 35 words the test decides, and above 35 the sentence must
   be split. The upper bound is the top of the range for a long sentence in
-  **Sentence length** (`G.sentence-length`), so the two layers agree on
+  **Let sentence length follow the argument** (`G.sentence-length`), so the two layers agree on
   length. A quotation or a literal string counts as one word
   (`T.quotations`, `T.literals`). The writer cannot shorten either one, so
   counting their words would flag sentences that cannot be fixed.
-- **Varied length** (`T.vary-length`). A strict STE rewrite yields runs of short
+- **Vary sentence length** (`T.vary-length`). A strict STE rewrite yields runs of short
   sentences of similar length. Uniform length is the low burstiness that the
   general layer lists as a mark of machine-written text (`G.sentence-length`),
   so a strict rewrite makes prose plainer and more obviously generated at the
   same time. The changed rule requires contrast within the length band. Its
   example pairs a five-word sentence with a 24-word one, which stays within the
   STE target.
-- **Active voice** (`T.active-voice`). A passive sentence can leave out its
+- **Use active voice** (`T.active-voice`). A passive sentence can leave out its
   actor, and in technical text the actor is often what the reader needs to
   know. The layer keeps one exception, the unknown actor, because the writer of
   an active sentence would then have to invent an actor. The other exceptions in the general layer,
   an irrelevant actor and a passive that reads better, are the judgments under
   which a writer leaves out an actor that the reader needs.
-- **Nominalizations** (`T.verbs-not-nouns`). "Make a decision" spends three
+- **Replace nominalizations with verbs** (`T.verbs-not-nouns`). "Make a decision" spends three
   words on what "decide" expresses in one, and "validation of the input is
   performed" drops the actor along with the verb. `scan_sentences.py` lists a
   light verb followed by an action noun because a reviewer reading for fluency
   passes over the pattern.
-- **Articles** (`T.keep-articles`). STE does not let a writer drop articles to
+- **Keep articles** (`T.keep-articles`). STE does not let a writer drop articles to
   shorten a sentence. The rule covers commit messages and code comments too,
   although the general layer exempts that informal text from **Keep *that* in
   formal prose** (`G.keep-that`). A dropped *that* costs the reader a re-read. A
   dropped article can remove the information whether a noun is new, generic, or
   already known, and the reader cannot recover it from word order.
-- **One stylistic device per unit** (`T.one-device`). STE approves each word in
+- **Use one stylistic device per unit, at most** (`T.one-device`). STE approves each word in
   one literal meaning and leaves little room for a stylistic device. A cap
   instead of a ban keeps one analogy or aside where it helps a reader, and it
   still rules out the stacked metaphors, asides, and vivid sentences common in
-  AI prose. The cap narrows **Use figurative language with a clear purpose**
+  AI prose. The cap narrows **Do not personify, and use figures of speech only with a clear purpose**
   (`G.no-figurative-language`) instead of overriding it, so STE mode never
   allows an idiom that the general layer removes. The units (a reply, a headed
   section, a text without headings) are the spans that a reader takes in as
   one piece.
-- **Kept sentences** (`T.keep-original`). An STE rewrite can drop a
+- **Keep a sentence that a rewrite would weaken** (`T.keep-original`). An STE rewrite can drop a
   qualification that depends on two clauses at once, or flatten the emphasis
   that an argument needs. Forcing the rewrite would make the text less
   accurate, while STE exists to make technical text less ambiguous. The layer

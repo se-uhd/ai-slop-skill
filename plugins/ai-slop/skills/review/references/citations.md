@@ -1,6 +1,6 @@
 # Citation and BibTeX checks of a review
 
-Step 6 of `SKILL.md` runs these scripts on LaTeX source. Each section gives the command, the output format, the known limitations, and how to report the result.
+Step 5 of `SKILL.md` runs these scripts on LaTeX source. Each section gives the command, the output format, the known limitations, and how to report the result.
 
 ## Clusters and grounding comments: `find_citation_issues.py`
 

@@ -15,14 +15,15 @@ judgment that the review skills apply, so it is a note and never blocks.
 The scans and their rows:
 
   - scan_glyphs.py: an em-dash (`G.em-dash-glyphs`) and an arrow, a curly
-    quote, an ellipsis, or a non-breaking space ("Unicode decoration" of the
-    trope catalog) are findings in prose. The same glyphs are candidates in a
+    quote, an ellipsis, or a non-breaking space (`G.ascii-glyphs`) are
+    findings in prose. The same glyphs are candidates in a
     quotation (between straight or curly double quotes, or ``...'' in LaTeX),
     in a Markdown block quote, and in a `% GROUNDING` comment, because a quote
     keeps the glyphs of its source. A glyph in fenced code, in a code span, in
     a LaTeX verbatim environment, or in `\\verb` is no row, and neither is an
     en-dash between digits, as in a range. Any other en-dash and an ASCII dash
-    are candidates for the per-mark judgment of **Em-dashes** (`G.em-dashes`).
+    are candidates for the per-mark judgment of **Reserve em-dashes for
+    genuine interruptions** (`G.em-dashes`).
   - scan_reference.py: every row is a candidate for the rule of its kind, a
     **Reference** rule or, for a no-noun row, **Restate *no* + noun phrase as
     a negated clause** (`G.no-plus-noun`).
@@ -51,10 +52,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from scan_io import FenceTracker  # noqa: E402
 
-UNICODE = ('Unicode decoration', 'tropes.fyi')
-EM_DASHES = ('Em-dashes', 'G.em-dashes')
+UNICODE = ('Type arrows, quotes, and ellipses in ASCII', 'G.ascii-glyphs')
+EM_DASHES = ('Reserve em-dashes for interruptions and appositives that need setting off', 'G.em-dashes')
 RULES = {
-    'em-dash': ('Literal em-dash glyphs in source', 'G.em-dash-glyphs'),
+    'em-dash': ('Type dashes in their ASCII form in source', 'G.em-dash-glyphs'),
     'arrow': UNICODE,
     'curly-quote': UNICODE,
     'ellipsis': UNICODE,

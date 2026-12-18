@@ -7,7 +7,7 @@ metadata:
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 
-# AI Slop Review: Revise Mode
+# AI Slop Review: revise mode
 
 This skill applies a previous `/ai-slop:review` report to the document that the review read, whether LaTeX, Markdown, or plain text. For each finding, it locates the quoted text in the document and replaces it with the suggested revision. A repo-mode report is applied one file at a time.
 
@@ -67,11 +67,9 @@ Both inputs default to the current working directory. No arguments are required.
 - `../../shared/rules-general.md`, `../../shared/rules-scientific.md`, `../../shared/rules-latex.md`, `../../shared/rules-economist.md`, `../../shared/rules-ste.md`: the rule layers. Read them only as a fallback when the user asks *why* a finding was flagged. Revise mode applies the suggested revisions in the report as written and does not re-derive them from the rules.
 - `../../scripts/find_latex_root.py`: used by the Inputs section to locate the LaTeX root.
 
-Revise mode does not load the trope catalog at runtime. The report already contains every suggested revision, so no trope source is needed.
-
 ## Constraints
 
-- **Trust the suggested revisions in the report.** Do not re-derive them from the rule layers or tropes.fyi. If a suggestion looks wrong, flag it in the "Skipped" list with the reason rather than silently substituting your own.
+- **Trust the suggested revisions in the report.** Do not re-derive them from the rule layers. If a suggestion looks wrong, flag it in the "Skipped" list with the reason rather than silently substituting your own.
 - **Edit only what the findings of the report cover.** Do not "improve" prose that was not flagged. Do not add or remove citations, change figures, or restructure sections.
 - **Reformulate, do not delete.** Apply each suggested revision as written. If the suggested revision of a finding would delete a substantive statement (a claim, example, or qualification, not mere filler) and nothing indicates that the author asked for a cut, treat it as a suggestion that looks wrong. Log it in the "Skipped" list with the reason rather than delete. Genuine filler flagged by the concision rules may be removed.
 - **One edit or patch hunk per finding.** Bundling makes diffs harder to review.

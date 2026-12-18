@@ -7,7 +7,7 @@ metadata:
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 
-# AI Slop Review: Ground Mode
+# AI Slop Review: ground mode
 
 This skill fills the grounding comments that review mode flags as missing. `/ai-slop:review` lists every `\cite{}` missing a `% GROUNDING:` comment as a grounding to-do but never fills it. Ground mode fetches each cited source, extracts a verbatim quote supporting the claim that the paper attributes to it, and writes the grounding comment into the LaTeX. Where the source cannot be retrieved, it writes a `TODO verify -- <reason>` stub instead, never a quote from memory. Quote-less `TODO verify` stubs, left by `/ai-slop:revise` or by an earlier ground run, count as unfilled. Ground picks up the citations that carry these stubs and replaces the stub with the retrieved quote.
 

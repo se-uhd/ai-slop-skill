@@ -9,7 +9,7 @@ is in `rules-rationale.md`, which the skills do not load.
 
 ## Research-coded phrases to avoid
 
-**Research-coded phrases** (`S.research-coded-phrases`). Tropes.fyi covers general AI vocabulary. The phrases below recur specifically in academic abstracts, introductions, and discussions. Do not use them.
+**Replace research-coded phrases** (`S.research-coded-phrases`). The general layer covers general AI vocabulary. The phrases below recur specifically in academic abstracts, introductions, and discussions. Do not use them.
 
 - "aims to explore", as in "This study aims to explore how teams review generated code" -> "We study how teams review generated code"
 - "sheds light on", as in "sheds light on review delays" -> "explains review delays"
@@ -33,7 +33,7 @@ is in `rules-rationale.md`, which the skills do not load.
 
 ## Verb tense by section
 
-**Verb tense by section** (`S.tense-by-section`). Choose the verb tense by section. The table below follows APA conventions and standard practice in empirical SE:
+**Choose the verb tense by section** (`S.tense-by-section`). The table below follows APA conventions and standard practice in empirical SE:
 
 | Section | Default tense | Example |
 |---|---|---|
@@ -110,7 +110,7 @@ Rules below follow APA 7th edition conventions where they align with SE practice
 - **Report effect sizes alongside p-values** (`S.effect-sizes`). A *p*-value alone does not tell the reader whether a result matters practically. Include Cohen's *d*, *r*, eta-squared, or the appropriate effect size measure for your test.
 - **Report exact p-values** (`S.exact-p-values`) to two or three decimal places (e.g., *p* = 0.034), not as inequalities (*p* < 0.05), unless *p* < 0.001.
 - **Always include leading zeros** (`S.leading-zeros`) before decimal values (e.g., *p* = 0.034, *r* = 0.82, *d* = 0.45). SE papers follow IEEE/ACM conventions, not APA, on this point.
-- **Confidence intervals** (`S.confidence-intervals`). Report as "95% CI [lower, upper]" using square brackets.
+- **Report confidence intervals in square brackets** (`S.confidence-intervals`). Use the form "95% CI [lower, upper]".
 - **Use *N* for total sample size, *n* for subgroup sizes** (`S.sample-size-symbols`). Italicize both symbols.
 - **Italicize statistical symbols** (`S.italic-symbols`) that are Latin letters: *M*, *SD*, *t*, *F*, *p*, *n*, *N*, *d*, *r*, *R²*, *df*. Do not italicize Greek letters (e.g., α, β, χ²) or abbreviations that are not variables (e.g., ANOVA, CI, OR).
 - **Spell out statistical terms when used as nouns in running text** (`S.spell-out-statistics`). Write "the mean was 4.2" not "the *M* was 4.2." Use the symbol form inside parentheses: (*M* = 4.2, *SD* = 1.1).
@@ -133,7 +133,7 @@ Rules below follow APA 7th edition conventions where they align with SE practice
 Apply these in addition to the general-layer self-check:
 
 1. **"Significant" audit** (`S.significant`). Check each "significant", "significantly", and "significance" for a statistical test.
-2. **Citations** (`S.citation-clusters`, `S.cite-specific-works`, `S.no-citation-nouns`, `S.no-abstract-citations`). Check each cluster of three or more references, each mention of unnamed prior work, each quantity word before references, each citation marker used as a noun, and each reference in the abstract.
+2. **Citations** (`S.citation-clusters`, `S.cite-specific-works`, `S.no-citation-nouns`, `S.no-abstract-citations`). Check each cluster of references, each mention of unnamed prior work, each quantity word before references, each citation marker used as a noun, and each reference in the abstract.
 3. **Grounding** (`S.ground-claims`). Verify each claim attributed to a citation against the cited work.
 4. **Related work** (`S.analyze-prior-work`, `S.state-the-gap`). Scan for complimentary language about prior work ("seminal," "pioneering," "impressive"), and check that the gap that the paper fills is stated.
 5. **Threats specificity (if applicable)** (`S.specific-threats`, `S.no-performative-hedging`). Check that each threat is a specific risk to this study and comes with its mitigation.

@@ -1,35 +1,37 @@
 #!/usr/bin/env python3
-"""export_rules.py OUTPUT [--economist] [--ste] [--tropes=PATH ...] [--force]
+"""export_rules.py OUTPUT [--full] [--economist] [--ste] [--force]
 
-Write the writing rules and the AI trope catalog to OUTPUT as one Markdown
-file for a coding agent to read. The init skill selects the client-specific
-output path and arranges loading through Claude Code rules or Codex global
-instructions. This helper only writes OUTPUT. The file opens with an instruction to
-apply the rules to the text that the model writes, including its replies in
-chat, so its wording addresses the model, where WRITING.md from
-`/ai-slop:writing` addresses the contributors of one project.
+Write the writing rules to OUTPUT as one Markdown file for a coding agent to
+read. The init skill selects the client-specific output path and arranges
+loading through Claude Code rules or Codex global instructions. This helper
+only writes OUTPUT. The file opens with an instruction to apply the rules to the
+text that the model writes, including its replies in chat, so its wording
+addresses the model, where WRITING.md from `/ai-slop:writing` addresses the
+contributors of one project.
 
 The file holds the layers that apply to any prose: the general layer, the
-Economist layer with `--economist`, and the STE layer with `--ste`.
-The scientific and LaTeX layers stay out, since they
-apply to research articles and LaTeX source, and `/ai-slop:writing` writes
-them into the WRITING.md of a paper project. Each layer goes under its own H2
-heading with a sentence about where it applies, and its headings move one
-level down. The H1 title of a layer and its intro paragraph, which are about the file
-and the skills that load it, are left out. So is its self-check section, a
-restatement of the rules of the layer item by item. The opening paragraph of the file has a request for
-the check instead, and the rules carry every test and threshold. Leaving the
-section out keeps the file small, since every session loads all of it.
+Economist layer with `--economist`, and the STE layer with `--ste`. The
+scientific and LaTeX layers stay out, since they apply to research articles
+and LaTeX source, and `/ai-slop:writing` writes them into the WRITING.md of a
+paper project. Each layer goes under its own H2 heading with a sentence about
+where it applies.
 
-The catalog comes from fetch_tropes.py, the only source. When fetching the
-catalog fails, the script writes nothing and exits 1. `--tropes=PATH`
-(repeatable) reads local files instead, concatenated in the order given, as in
-the review skills. The catalog loses its title and preamble (everything before
-the first `## ` heading), and its headings move one level down. Each entry
-loses the line with its status and category, the `**Avoid patterns like:**`
-label before its examples, and the `---` line after it. None of them is an
-instruction, and according to the sentence that introduces the catalog, each entry
-contains a list of examples. A blank line separates the description of an entry from its list.
+By default, OUTPUT holds the core of these layers, since every session that
+loads the file carries all of it in its context. The bold name of each rule
+states the rule, and the text after its key extends it with the tests, the
+thresholds, and the exceptions. The core therefore consists of the section
+headings of each layer, one level down, and the name and key of each rule, as
+a list in which the sub-rules of a rule stay nested. The file ends with the
+absolute paths of the full layers, which an agent reads when a case is
+unclear, and with the skills that apply them.
+
+`--full` writes the complete layers instead, for a system prompt or a
+claude.ai Project, where the skills are not available. The headings of each
+layer move one level down. The H1 title of a layer and its intro paragraph,
+which are about the file and the skills that load it, are left out. So is its
+self-check section, a restatement of the rules of the layer item by item. The
+opening paragraph of the file has a request for the check instead, and the
+rules carry every test and threshold.
 
 An existing OUTPUT is replaced when it is an earlier export, which the
 generation sentence in its header marks. The sentence of an export from
@@ -37,20 +39,19 @@ generation sentence in its header marks. The sentence of an export from
 other file at OUTPUT stays, and the script exits 3 unless `--force` is passed.
 
 A one-line summary goes to stderr: whether OUTPUT was created or replaced, the
-layers, the content hash of the catalog, and the size of the file in bytes and
-approximate tokens (bytes / 4), since the whole file stays in context for
-every session that loads it.
+core or the full layers, and the size of the file in bytes and approximate
+tokens (bytes / 4), since the whole file stays in context for every session
+that loads it.
 
 Exit codes
 ----------
   0  OUTPUT written.
-  1  no catalog: the fetch failed, or a --tropes file has no `## ` heading.
-  2  usage error, or a --tropes file or a rule layer could not be read.
+  2  usage error, a rule layer could not be read, or OUTPUT could not be
+     written.
   3  OUTPUT exists and was not written by /ai-slop:init, and --force was not
      passed.
 """
 import datetime
-import hashlib
 import json
 import re
 import sys
@@ -73,14 +74,27 @@ LAYERS = (
 
 FENCE_RE = re.compile(r'^\s*(`{3,}|~{3,})')
 HEADING_RE = re.compile(r'^(#{1,5}) ')
-AVOID_LINE = '**Avoid patterns like:**'
-# The status and category of an entry, as in "`consistent` · Sentence Structure".
-STATUS_RE = re.compile(r'^`[a-z-]+` · \S')
-THEMATIC_BREAK_RE = re.compile(r'^ {0,3}([-*_])( *\1){2,} *$')
+# The start of a rule: its bold name and its key, in a list item or at the
+# start of a paragraph. A name can contain italics, as in "Keep *that* ...".
+RULE_RE = re.compile(r'^(?P<indent>[ \t]*)(?:- )?\*\*(?P<name>(?:[^*\n]|\*(?!\*))+?)\*\* '
+                     r'\(`(?P<key>[GSLTE]\.[a-z0-9-]+)`\)')
 SELF_CHECK_RE = re.compile(r'^## Self-check\b', re.I)
 EXPORT_MARK = 'This file was generated by `/ai-slop:init`'
 # The mark of an export from `/ai-slop:export`, the name of the mode up to 2026-09_rev33.
 OLD_EXPORT_MARKS = ('This file was generated by `/ai-slop:export`',)
+SKILLS = (
+    ('review', 'checks a document and writes a report. Run it when the user asks '
+     'for a check. After you write a long document for others, such as a README '
+     'or a paper, offer to run it.'),
+    ('review-diff', 'checks only the changed lines of a document under Git. Run it '
+     'in place of `review` when only part of the document changed.'),
+    ('review-repo', 'checks the prose of a whole repository. Run it only when the '
+     'user asks for it.'),
+    ('revise', 'applies the suggestions of a review report.'),
+    ('hooks', 'turns on hooks in one project that check the prose that an agent '
+     'writes, such as edited files and commit messages. Run it only when the user '
+     'asks, since it writes configuration into the project.'),
+)
 
 
 def usage():
@@ -90,25 +104,37 @@ def usage():
 
 
 def parse_args(argv):
-    """Return (output, flags, tropes, force), or None on a usage error."""
-    output, flags, tropes, force = None, set(), [], False
+    """Return (output, flags, force), or None on a usage error."""
+    output, flags, force = None, set(), False
     for arg in argv[1:]:
-        if arg in ('--ste', '--economist'):
+        if arg in ('--ste', '--economist', '--full'):
             flags.add(arg[2:])
         elif arg == '--force':
             force = True
-        elif arg.startswith('--tropes='):
-            path = arg[len('--tropes='):]
-            if not path:
-                return None
-            tropes.append(path)
         elif arg.startswith('-') or output is not None:
             return None
         else:
             output = arg
     if output is None:
         return None
-    return output, flags, tropes, force
+    return output, flags, force
+
+
+def outside_fences(text):
+    """Yield (line, fenced) for each line of text, where fenced is true for
+    the lines of a fenced block and its fences."""
+    fence = None
+    for line in text.splitlines():
+        match = FENCE_RE.match(line)
+        if match:
+            marker = match.group(1)
+            if fence is None:
+                fence = marker[0] * len(marker)
+            elif marker.startswith(fence):
+                fence = None
+            yield line, True
+        else:
+            yield line, fence is not None
 
 
 def from_first_h2(text):
@@ -119,85 +145,42 @@ def from_first_h2(text):
 
 def demote_headings(text):
     """Move every ATX heading outside a fenced block one level down."""
-    out, fence = [], None
-    for line in text.splitlines():
-        match = FENCE_RE.match(line)
-        if match:
-            marker = match.group(1)
-            if fence is None:
-                fence = marker[0] * len(marker)
-            elif marker.startswith(fence):
-                fence = None
-        elif fence is None and HEADING_RE.match(line):
-            line = '#' + line
-        out.append(line)
-    return '\n'.join(out)
+    return '\n'.join('#' + line if not fenced and HEADING_RE.match(line) else line
+                     for line, fenced in outside_fences(text))
 
 
 def drop_self_checks(text):
     """Remove every `## Self-check ...` section, from its heading to the next
     `## ` heading, outside fenced blocks."""
-    out, fence, skipping = [], None, False
-    for line in text.splitlines():
-        match = FENCE_RE.match(line)
-        if match:
-            marker = match.group(1)
-            if fence is None:
-                fence = marker[0] * len(marker)
-            elif marker.startswith(fence):
-                fence = None
-        elif fence is None and line.startswith('## '):
+    out, skipping = [], False
+    for line, fenced in outside_fences(text):
+        if not fenced and line.startswith('## '):
             skipping = bool(SELF_CHECK_RE.match(line))
         if not skipping:
             out.append(line)
     return '\n'.join(out)
 
 
-def strip_catalog_markup(text):
-    """Drop the status line, `**Avoid patterns like:**` label, and thematic
-    break of each entry, keep one blank line between the description of an
-    entry and its list, and collapse the blank lines that the removals leave."""
-    out, fence = [], None
-    for line in text.splitlines():
-        match = FENCE_RE.match(line)
-        if match:
-            marker = match.group(1)
-            if fence is None:
-                fence = marker[0] * len(marker)
-            elif marker.startswith(fence):
-                fence = None
-        elif fence is None:
-            if (STATUS_RE.match(line) or line.strip() == AVOID_LINE
-                    or THEMATIC_BREAK_RE.match(line)):
-                if out and out[-1].strip():
-                    out.append('')
-                continue
-            if not line.strip() and out and not out[-1].strip():
-                continue
-        out.append(line)
-    return '\n'.join(out)
-
-
-def normalize_catalog(text):
-    body = from_first_h2(text)
-    if not body:
-        return ''
-    return strip_catalog_markup(demote_headings(body)).strip()
-
-
-def load_catalog(paths):
-    """Return (catalog text, source label), or (None, message) on failure.
-    A failure to read a --tropes file raises OSError."""
-    if paths:
-        text = ''.join(Path(p).read_text(encoding='utf-8') for p in paths)
-        return text, ', '.join(paths)
-    sys.path.insert(0, str(HERE))
-    import fetch_tropes
-    text = fetch_tropes.extract_markdown(fetch_tropes.try_fetch(fetch_tropes.VIEWER_URL))
-    if not text:
-        return None, (f"no catalog from {fetch_tropes.VIEWER_URL}; pass "
-                      "--tropes=<path> to use a local copy")
-    return text, fetch_tropes.VIEWER_URL
+def core_of(body):
+    """The core of a layer body without its self-check: each `## ` heading
+    that has a rule, one level down, and each rule as a list item with its
+    bold name and key. A rule indented under another rule stays nested."""
+    out, heading = [], None
+    for line, fenced in outside_fences(body):
+        if fenced:
+            continue
+        if line.startswith('## '):
+            heading = '#' + line
+            continue
+        match = RULE_RE.match(line)
+        if not match:
+            continue
+        if heading is not None:
+            out += ['', heading, '']
+            heading = None
+        indent = '  ' if match.group('indent') else ''
+        out.append(f"{indent}- **{match.group('name')}** (`{match.group('key')}`)")
+    return '\n'.join(out).strip()
 
 
 def is_export(path):
@@ -216,38 +199,53 @@ def skill_version():
         return 'unknown'
 
 
-def build(layers, catalog, catalog_hash, today, version):
-    """Assemble the exported file from (heading, scope, body) layer triples and
-    the normalized catalog."""
-    parts = [
+def header(today, version, kind):
+    """The title and the two opening paragraphs of the file."""
+    return [
         '# Writing rules',
         'Apply these rules to all prose that you write: replies in chat, files '
         'that you create or edit, code comments and docstrings, and commit '
         'messages. They cover the text that you write or change, not existing '
         'text that the task leaves alone. Code, identifiers, and quoted '
         'material stay as written. Where the writing conventions of a project '
-        'differ, the project\'s conventions apply. Check each text against '
-        'every rule below before you present it.',
+        'differ, the conventions of the project apply. Check each text against '
+        'these rules before you present it.',
         f'{EXPORT_MARK} on {today} from the '
         '[ai-slop-skill](https://github.com/se-uhd/ai-slop-skill) '
-        f'(skill version {version}). It combines the writing rules maintained '
-        'by the [Software Engineering Group at Heidelberg University]'
-        '(https://github.com/se-uhd) with the AI trope catalog from '
-        '[tropes.fyi](https://tropes.fyi) by [ossama.is](https://ossama.is). '
-        'Running `/ai-slop:init` again replaces this file with the current '
-        'rules and catalog, so keep your own additions in a separate file.',
+        f'(skill version {version}). It holds {kind} of the writing rules '
+        'maintained by the [Software Engineering Group at Heidelberg University]'
+        '(https://github.com/se-uhd), which adapt the AI trope catalog of '
+        '[tropes.fyi](https://tropes.fyi) by [Ossama Chaib](https://ossama.is). '
+        'Running `/ai-slop:init` again replaces this file, so keep your own '
+        'additions in a separate file.',
     ]
-    for heading, scope, body in layers:
-        parts += [f'## {heading}', scope, demote_headings(body).strip()]
+
+
+def build_core(layers, today, version):
+    """Assemble the core file from (heading, scope, body, path) layers."""
+    parts = header(today, version, 'the core')
+    for heading, scope, body, _ in layers:
+        parts += [f'## {heading}', scope, core_of(body)]
+    paths = ', '.join(f'`{path}`' for _, _, _, path in layers)
     parts += [
-        '## AI writing tropes to avoid',
-        'The catalog below is from [tropes.fyi](https://tropes.fyi) by '
-        f'[ossama.is](https://ossama.is), as fetched on {today} (sha256 '
-        f'{catalog_hash}). Each entry contains a description of a pattern and '
-        'a list of examples. Where the catalog and a rule above disagree, the rule above '
-        'applies.',
-        catalog,
+        '## Full rules and review skills',
+        'The name of each rule above states the rule. The full rule with the '
+        'same key adds the tests, the thresholds, and the exceptions. When a case '
+        f'is unclear, read the rule in {paths}. If a path no longer exists, run '
+        '`/ai-slop:init` again.',
+        'The skills of ai-slop apply the full rules. Their commands are '
+        '`/ai-slop:<name>` in Claude Code, `/skill:<name>` in pi, and '
+        '`$ai-slop:<name>` in Codex.',
+        '\n'.join(f'- `{name}` {text}' for name, text in SKILLS),
     ]
+    return '\n\n'.join(parts) + '\n'
+
+
+def build_full(layers, today, version):
+    """Assemble the full file from (heading, scope, body, path) layers."""
+    parts = header(today, version, 'the full text')
+    for heading, scope, body, _ in layers:
+        parts += [f'## {heading}', scope, demote_headings(body).strip()]
     return '\n\n'.join(parts) + '\n'
 
 
@@ -255,11 +253,11 @@ def main(argv):
     parsed = parse_args(argv)
     if parsed is None:
         return usage()
-    output, flags, trope_paths, force = parsed
+    output, flags, force = parsed
     out_path = Path(output).expanduser()
     existed = out_path.exists()
     if existed and not force and not is_export(out_path):
-        print(f"error: {output} exists and was not written by /ai-slop:init; pass "
+        print(f"error: {output} exists and was not written by /ai-slop:init. Pass "
               "--force to replace it", file=sys.stderr)
         return 3
 
@@ -272,26 +270,13 @@ def main(argv):
         except OSError as exc:
             print(f"error: cannot read rule layer {name}: {exc}", file=sys.stderr)
             return 2
-        layers.append((heading, scope, drop_self_checks(from_first_h2(text))))
+        layers.append((heading, scope, drop_self_checks(from_first_h2(text)),
+                       SHARED / name))
         names.append(name)
 
-    try:
-        raw, source = load_catalog(trope_paths)
-    except OSError as exc:
-        print(f"error: cannot read --tropes file: {exc}", file=sys.stderr)
-        return 2
-    if raw is None:
-        print(f"error: {source}", file=sys.stderr)
-        return 1
-    catalog = normalize_catalog(raw)
-    if not catalog:
-        print(f"error: the catalog from {source} has no `## ` trope heading",
-              file=sys.stderr)
-        return 1
-
-    catalog_hash = hashlib.sha256(raw.encode('utf-8')).hexdigest()[:12]
     today = datetime.date.today().isoformat()
-    content = build(layers, catalog, catalog_hash, today, skill_version())
+    build = build_full if 'full' in flags else build_core
+    content = build(layers, today, skill_version())
     try:
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(content, encoding='utf-8')
@@ -299,8 +284,9 @@ def main(argv):
         print(f"error: cannot write {output}: {exc}", file=sys.stderr)
         return 2
     size = len(content.encode('utf-8'))
-    print(f"{'replaced' if existed else 'created'} {out_path}: {', '.join(names)} "
-          f"+ catalog sha256 {catalog_hash}; {size} bytes, about {size // 4} tokens",
+    kind = 'full' if 'full' in flags else 'core of'
+    print(f"{'replaced' if existed else 'created'} {out_path}: {kind} "
+          f"{', '.join(names)}; {size} bytes, about {size // 4} tokens",
           file=sys.stderr)
     return 0
 
