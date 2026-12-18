@@ -4,6 +4,8 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ## [Unreleased]
 
+## [2026-12_rev10] - 2026-12-18
+
 ### Added
 
 - The general layer adapts the AI trope catalog of tropes.fyi by Ossama Chaib in its own words. Each entry of the catalog has a rule in the layer, as a new rule or as part of an existing rule. The file `scripts/tropes-baseline.json` gives the keys of these rules for each entry, without the text of the catalog.
