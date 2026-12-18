@@ -98,7 +98,7 @@ the directories into the following kinds:
 Sort a directory by what it holds, not by its name. A module named `data/`
 that holds source code is a using source. When the using sources are too large
 to read in one pass, as a guide more than about 5,000 scan lines, read them
-through searches instead: the candidates that `scan_glossary.py` lists and a
+through searches instead: the warnings that `scan_glossary.py` lists and a
 search of the scan for the names, variants, and likely competing names of each
 concept. The report must list the directories read in full and those covered by
 searches.
@@ -220,7 +220,7 @@ Check the repository against the glossary in both modes.
    list the uses. Judge every use of a word that the glossary avoids in every
    sense. For a word avoided in one sense, read enough uses to find those in
    the avoided sense, searching the list for the contexts in which that sense
-   occurs, and report the uses in that sense. The script lists candidates, and
+   occurs, and report the uses in that sense. The script lists warnings, and
    the scope decides each one.
 2. **Competing names.** Trace each concept across the defining and using
    sources. Report a second name for the same referent, a term used for
@@ -246,10 +246,10 @@ term in every sentence when the reference is already clear.
 
 When a word appears in the avoided sense in more places than the report can
 list one by one, as a guide more than about 20, report a few representative
-uses as findings, and put the count and the files under author judgment,
+uses as issues, and put the count and the files under author judgment,
 since the authors decide between a sweep and a change of the glossary.
 
-Report a defect of the glossary itself as a finding on the glossary under
+Report a defect of the glossary itself as an issue on the glossary under
 `G.distinct-synonyms`, with a suggested revision of its line:
 
 - an avoided word that is also a term: the revision removes the word from the
@@ -259,7 +259,7 @@ Report a defect of the glossary itself as a finding on the glossary under
 - a row that rules out a label of the interface that is the
   reference of the glossary: the revision limits the row to the other text
 
-Report a deficient definition as a finding on the glossary under
+Report a deficient definition as an issue on the glossary under
 `G.definition-form`, with the definition rewritten in the form of the format
 as the suggested revision. Run
 `python3 "<skill-dir>/../../scripts/scan_glossary.py" <glossary> --definitions`
@@ -271,7 +271,7 @@ Put a definition that the code contradicts under author judgment, since the
 authors decide which of the two is right.
 
 Quotations, attributed terminology, titles, external names, commands, and
-identifiers must keep their wording. A finding on a string literal changes what the
+identifiers must keep their wording. An issue on a string literal changes what the
 program prints, and tests or documentation can quote the message, so its
 Reason must name the places that quote it, including generated files that the
 scan skips, such as an API specification. In STE mode, a string literal is a
@@ -285,7 +285,7 @@ declare it.
 
 Read the report template in `../review/references/report-template.md` for its schema, without
 running the review workflow. Write `ai-slop-report.md` in that format, with
-the repository root as `**Paper:**`, `### <relpath>` headings under "Findings
+the repository root as `**Paper:**`, `### <relpath>` headings under "Issues
 by file", as `/ai-slop:review-repo` does, and the following header lines under
 `**Reviewed:**`:
 
@@ -297,12 +297,12 @@ by file", as `/ai-slop:review-repo` does, and the following header lines under
 `prose lines` counts the lines of the scan that the check read, after the
 exclusions. Include the version from the metadata of this skill and the review
 date. Each
-`#### Finding N` must contain `Rule`, `Location`, `Quote`, `Suggested revision`,
+`#### Issue N` must contain `Rule`, `Location`, `Quote`, `Suggested revision`,
 and `Reason`, with a rule key from the general layer (or `T.one-meaning` in
 STE mode) and an exact quote from one line of the file, not the scan line and
 without the comment leader of a wrapped doc-comment, so that `/ai-slop:revise`
-can locate it. In the Reason of a finding on avoided vocabulary, give the row of
-the glossary (`GLOSSARY.md:<line>`), and in the Reason of a finding on a second
+can locate it. In the Reason of an issue on avoided vocabulary, give the row of
+the glossary (`GLOSSARY.md:<line>`), and in the Reason of an issue on a second
 name, state that the glossary does not list it. Put a supporting passage from
 another file in `Reason` with its location.
 
@@ -331,7 +331,7 @@ on each written output and correct introduced Markdown errors. Read the outputs
 back, then give the user their paths, the main terminology decisions, and the
 open questions. Stop after the glossary and the report, without committing or
 applying changes. `/ai-slop:revise ai-slop-report.md <file>` applies the
-findings for one file.
+issues for one file.
 
 ## Bundled files
 

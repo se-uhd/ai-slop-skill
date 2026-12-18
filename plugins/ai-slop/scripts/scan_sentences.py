@@ -4,9 +4,9 @@
 Recall aid for the STE layer (`rules-ste.md`). The review pass is an LLM
 reading prose, and it counts words as badly as it counts glyphs. A 27-word
 sentence that reads smoothly does not look long. This scan splits each file
-into sentences, counts their words, and lists the candidates for the STE rules
+into sentences, counts their words, and lists the warnings for the STE rules
 that a count or a word pattern can find. It prints one tab-separated line per
-candidate to stdout:
+warning to stdout:
 
     <file>:<line>:<col>\\t<kind>\\t<context>
 
@@ -40,7 +40,7 @@ reference, or a label) or prose outside the sentence (a footnote, a to-do note)
 counts as nothing, and any other command keeps only the text of its brace
 arguments.
 
-This scan is a CANDIDATE finder, not a verdict, exactly like
+This scan lists WARNINGS, not verdicts, exactly like
 scan_reference.py. The caller must apply the test in each rule before reporting. A
 passive with an unknown actor stays, and a light verb before a noun that names
 a thing rather than an action is not a nominalization.
@@ -61,12 +61,12 @@ skipped, and so are the rule commands of a LaTeX table (\\hline, \\toprule,
 
 A one-line summary is always printed to stderr:
 
-    scanned 1 file(s), 42 sentence(s); 5 candidate(s) [long-sentence=1 \
+    scanned 1 file(s), 42 sentence(s); 5 warning(s) [long-sentence=1 \
 uniform-run=1 passive=2 nominalization=1]
 
-Exits 0 when at least one input file was read, whether or not candidates were
+Exits 0 when at least one input file was read, whether or not warnings were
 found. Exits 2 on a usage error: no arguments, or none of the given paths could
-be read. Non-empty stdout signals candidates, and empty stdout means none.
+be read. Non-empty stdout signals warnings, and empty stdout means none.
 
 Known limitations:
   - Sentence splitting is a heuristic. A period, question mark, or exclamation
@@ -592,7 +592,7 @@ def tex_paragraphs(text):
 
 
 def scan_paragraph(segments, is_tex, stats):
-    """Return the candidate rows of one paragraph as (line, col, kind, context)
+    """Return the warning rows of one paragraph as (line, col, kind, context)
     tuples and add its sentences to `stats`."""
     starts, pos = [], 0
     for _, _, seg in segments:
@@ -644,7 +644,7 @@ def scan_paragraph(segments, is_tex, stats):
 
 
 def scan_file(path, stats):
-    """Scan one file, print one TSV row per candidate to stdout, and update
+    """Scan one file, print one TSV row per warning to stdout, and update
     `stats` in place."""
     try:
         text = Path(path).read_text(encoding='utf-8', errors='replace')
@@ -674,7 +674,7 @@ def main(argv):
     breakdown = ' '.join(f"{k}={stats['counts'][k]}" for k in KINDS)
     print(
         f"scanned {stats['files']} file(s), {stats['sentences']} sentence(s); "
-        f"{total} candidate(s) [{breakdown}]",
+        f"{total} warning(s) [{breakdown}]",
         file=sys.stderr,
     )
     if stats['files'] == 0:

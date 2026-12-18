@@ -8,7 +8,7 @@
  * - Before a bash or powershell call, a call of a subagent tool, and a call of any tool that pi does not build in:
  *   PreToolUse. A refusal ({"permissionDecision": "deny"}) blocks the call with its reason. A note
  *   (additionalContext) is appended to the result of the call, and a systemMessage goes to the user.
- * - After a bash, powershell, edit, or write call: PostToolUse. Findings (exit code 2) are appended to the tool
+ * - After a bash, powershell, edit, or write call: PostToolUse. Issues (exit code 2) are appended to the tool
  *   result, which is then marked as an error. Notes (additionalContext on stdout) are appended without the mark.
  * - At the end of a run: Stop, with the last reply of the agent, which the hook checks for the next prompt.
  *

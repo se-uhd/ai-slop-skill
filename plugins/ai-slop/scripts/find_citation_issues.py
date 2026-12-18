@@ -3,7 +3,7 @@
 
 Scan one or more LaTeX files, plus every file they pull in with \\input /
 \\include, for two deterministic citation issues and print one tab-separated
-line per finding to stdout:
+line per issue to stdout:
 
     <file>:<line>\\t<issue>\\t<keys>\\t<context>
 
@@ -51,13 +51,13 @@ looked for below the line it ends on, where a comment under the citation is
 placed. The scanner and the \\input walker are shared with extract_cites.py
 (cite_scan.py), so the two tools see the same files and the same calls.
 
-Exits 0 when at least one input file was read, whether or not findings were
+Exits 0 when at least one input file was read, whether or not issues were
 emitted. Exits 2 on a usage error: no arguments, or none of the given paths
 could be read (nothing was scanned). The exit-2 case guards against a shell
 mishap that collapses the whole file list into one unreadable argument, which
-would otherwise look like a clean "no findings" run. (In zsh, an unquoted
+would otherwise look like a clean "no issues" run. (In zsh, an unquoted
 variable is not word-split.) Stdout is empty exactly when there are no
-findings. A one-line summary is always
+issues. A one-line summary is always
 printed to stderr (e.g. `considered 41 cite call(s) across 1 file(s);
 1 cluster(s), 41 missing-grounding`). "Considered" counts \\cite-style calls in
 GROUNDED_COMMANDS that resolved to at least one parsed key. Calls in
@@ -104,8 +104,8 @@ def truncate(text, limit=120):
 
 
 def scan_text(path, text, stats):
-    """Scan the text of one file for cluster and missing-grounding findings,
-    print one TSV row per finding to stdout, and update `stats` in place."""
+    """Scan the text of one file for cluster and missing-grounding issues,
+    print one TSV row per issue to stdout, and update `stats` in place."""
     stats['files'] += 1
     lines = text.splitlines()
     for call in iter_cite_calls(lines):
@@ -125,7 +125,7 @@ def scan_text(path, text, stats):
 def scan_file(path, stats, seen):
     """Scan one .tex file and the files it pulls in. `seen` holds the resolved
     paths already scanned, so a file named twice is scanned once. The given
-    path is echoed as it was passed for its own findings, and an included file
+    path is echoed as it was passed for its own issues, and an included file
     is reported by its resolved path."""
     given = Path(path)
     for rp, text in gather_files(given, seen):

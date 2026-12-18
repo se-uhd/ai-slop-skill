@@ -41,7 +41,7 @@ the authoritative lists):
                  file, anything after an unescaped `%`, so the ` -- ` separator
                  in the `% GROUNDING:` comments that the bundle writes never counts.
 
-This scan is a CANDIDATE finder, not a verdict, exactly like find_citation_issues.py.
+This scan lists WARNINGS, not verdicts, exactly like find_citation_issues.py.
 It flags every occurrence of the listed glyphs and of the ASCII dash sequences
 above. A lone ASCII hyphen or minus sign is never matched. The caller must apply
 the documented exceptions before reporting: an en-dash inside a range and any
@@ -59,7 +59,7 @@ Exits 2 on a usage error: no arguments, or none of the given paths could be read
 (nothing was scanned). The exit-2 case guards against the same shell-quoting
 mistake as the citation scanner, namely a whole file list collapsed into one
 unreadable argument, which would otherwise look like a clean "no tells" run.
-Non-empty stdout signals findings, and empty stdout means none.
+Non-empty stdout signals issues, and empty stdout means none.
 
 Known limitations:
   - No format awareness for the Unicode glyphs. The scan does not parse Markdown

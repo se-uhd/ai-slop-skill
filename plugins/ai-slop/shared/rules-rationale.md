@@ -45,7 +45,7 @@ just because a more explicit alternative exists.
 
 The test still identifies real problems. If "its aspects" follows a discussion
 of both the method and the practice, and the paragraph does not establish which
-one is meant, the competing readings warrant a finding. If a generic summary
+one is meant, the competing readings warrant an issue. If a generic summary
 stands alone without its particulars, the missing referent matters.
 A contrast that corrects a competing claim carries argumentative content; a
 formulaic contrast with an alternative nobody raised may add only rhetoric.
@@ -127,7 +127,7 @@ Several pressures converge on one connective (`G.consequence-connectives`). In g
 
 Which word the concentration lands on follows the register that the prompt sets. A chat answer or a blog draft gets "so", and a prompt for a paper gets "therefore" and "thus", because the same preference for the locally most likely option operates inside whichever register the model has adopted. A rule that replaced every "so" would therefore replace one monotony with another in an academic draft. That is why the rule counts the family together and makes substitution the last fix. Deletion helps only when the relation remains clear without extra effort. A consequence marker can distinguish an inference from a chronological sequence, and removing it can make the argument harder to follow. Sentence-initial position alone does not make a connective empty.
 
-The **Use plain, literal language** (`G.plain-language`) rules extend the same logic from single listed words to classes that the table cannot enumerate: invented compounds and verb-to-noun coinages, colorful or insider synonyms for plain words, and figurative language. A closed list cannot catch these because the offenders are unbounded, so the rules define a test (keep the word only for precision that the plain form loses) and carry a short seed list for recall. The seed list also catches words that a reviewer with the writer's habit would miss. Three of the seeds, "surface", "gate", and "shepherd", are nouns used as verbs, the denominal verbs that Clark, Martin, and Mahowald (2026) find over-used relative to paraphrases of the same content, where a model takes "calendar it" over "put it on the calendar" because the conversion saves words. The coinage rule covers the conversion in both directions for that reason. A literal match identifies a candidate that the reviewer might otherwise miss. The reviewer must still explain its effect in context under `G.context-first`; familiar wording is not a defect by itself. "Shape" is on the seed list although it is an everyday word. In prose about documents and rules, the noun and the verb stand for a property that is not named in the text, such as a format, an order, or a wording, and the plain word names that property. Statistics and array code use "shape" in a defined sense, which the rule keeps. "Cut" is on the seed list in the sense of creating or publishing, as in "cut a release", a common phrase in release engineering. Its first meaning is "remove", the sense of **Cut padding at the sentence level** (`G.sentence-padding`), so "cut a new reference" can mean that a reference was deleted.
+The **Use plain, literal language** (`G.plain-language`) rules extend the same logic from single listed words to classes that the table cannot enumerate: invented compounds and verb-to-noun coinages, colorful or insider synonyms for plain words, and figurative language. A closed list cannot catch these because the offenders are unbounded, so the rules define a test (keep the word only for precision that the plain form loses) and carry a short seed list for recall. The seed list also catches words that a reviewer with the writer's habit would miss. Three of the seeds, "surface", "gate", and "shepherd", are nouns used as verbs, the denominal verbs that Clark, Martin, and Mahowald (2026) find over-used relative to paraphrases of the same content, where a model takes "calendar it" over "put it on the calendar" because the conversion saves words. The coinage rule covers the conversion in both directions for that reason. A literal match identifies a warning that the reviewer might otherwise miss. The reviewer must still explain its effect in context under `G.context-first`; familiar wording is not a defect by itself. "Shape" is on the seed list although it is an everyday word. In prose about documents and rules, the noun and the verb stand for a property that is not named in the text, such as a format, an order, or a wording, and the plain word names that property. Statistics and array code use "shape" in a defined sense, which the rule keeps. "Cut" is on the seed list in the sense of creating or publishing, as in "cut a release", a common phrase in release engineering. Its first meaning is "remove", the sense of **Cut padding at the sentence level** (`G.sentence-padding`), so "cut a new reference" can mean that a reference was deleted.
 
 "Gate" and "checkpoint" used vaguely for checks (`G.plain-words`) leave the reader to infer what must pass. A "green checkpoint" means only that some check passed at some point, and the reader cannot tell which build, test, or command ran. Naming the check or requirement makes the statement more informative. The examples illustrate this choice without prescribing a fixed replacement. Established technical senses, such as a logic gate or a model checkpoint that training resumes from, remain covered by the precision exception.
 
@@ -441,7 +441,7 @@ cannot tell a well-placed dash from a misplaced one.
   Code editors do not, so a literal `—` in Markdown, source, or `.tex` (where the
   em-dash is `---`) rarely comes from a human and usually marks pasted or
   generated text. The rule explicitly excludes swapping the glyph as a fix
-  for the dash, because a reviewer can otherwise close the finding by rewriting
+  for the dash, because a reviewer can otherwise close the issue by rewriting
   `—` as `--` while the sentence keeps the same mid-sentence break. The tropes.fyi
   catalog now lists `--` as the substitute that AI text uses, so the density signal
   counts the dash rather than the character.
@@ -468,7 +468,7 @@ cannot tell a well-placed dash from a misplaced one.
   renders a single period, and a caption ending in a colon or a question mark
   renders as written. A period added in the source at the request of a review therefore
   changes nothing on the page, and an earlier review of an `acmart` paper had to
-  clear such findings by hand.
+  clear such issues by hand.
 - **Capitalize a complete sentence after a colon** (`G.colon-capitalization`). Because AI text reliably lowercases the
   first word after a colon regardless of whether a full sentence follows, the
   project convention to capitalize after a colon followed by a complete sentence

@@ -26,11 +26,11 @@ PostToolUse, when it adds the checks of this repository:
     file that git ignores, and the upstream-owned paths that AGENTS.md lists.
 
 These checks run with the scripts of the worktree that holds the commit or
-the file. The script returns their violations and the findings of
+the file. The script returns their violations and the issues of
 prose_hook.py in one answer, so that each comes back once. Exit code 2 returns
 them on stderr to the agent: Claude Code shows them to the model, Codex
 replaces the tool result with them, and the pi extension appends them to the
-tool result. Without a violation or a finding, the script prints the notes of
+tool result. Without a violation or an issue, the script prints the notes of
 both on stdout as `additionalContext` in the JSON that the clients read, and
 exits 0. Exit code 1 reports a failure of a check itself.
 """
@@ -137,7 +137,7 @@ def check_markdown(path):
 
 def prose_answer(result):
     """Return (violations, failures, notes) for the answer of prose_hook.py
-    to a tool call: its findings on stderr with exit code 2, or its notes as
+    to a tool call: its issues on stderr with exit code 2, or its notes as
     `additionalContext` with exit code 0."""
     if result.returncode == 2:
         return [result.stderr.rstrip()], [], []

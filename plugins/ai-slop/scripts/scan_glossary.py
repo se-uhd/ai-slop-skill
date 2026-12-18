@@ -8,7 +8,7 @@ that the caller judges each use against the scope that the glossary defines.
 `/ai-slop:glossary` and `/ai-slop:glossary-repo` run it when they check a
 document or a repository against its glossary, and `/ai-slop:review`,
 `/ai-slop:review-diff`, and `/ai-slop:review-repo` run it when a project
-glossary exists. It prints one tab-separated line per candidate to stdout:
+glossary exists. It prints one tab-separated line per warning to stdout:
 
     <path>:<line>\\t<avoided>\\t<use instead>\\t<context>
 
@@ -18,12 +18,12 @@ the replacement that the glossary lists for it (capped at 80 characters), and
 characters. A one-line summary goes to stderr.
 
 With `--counts`, the script prints one line per avoided word instead, with
-the number of candidates and of files, most candidates first, and the scope
+the number of warnings and of files, most warnings first, and the scope
 that the glossary defines for the word (capped at 120 characters). The words
-without a candidate follow with zero counts, so the list shows every word that
+without a warning follow with zero counts, so the list shows every word that
 the script read from the glossary:
 
-    <candidates>\t<files>\t<avoided>\t<use instead>\t<scope>
+    <warnings>\t<files>\t<avoided>\t<use instead>\t<scope>
 
 A word that the glossary avoids only in one sense, such as "run" for a
 session, can have hundreds of ordinary uses in a repository. The scope names
@@ -160,7 +160,7 @@ Matching:
     Matching ignores the part of speech. "event store" also matches the verb
     in "a DELETE event stores its id", and "log in" matches the noun and the
     preposition in "replays the log in order". The caller must drop such a
-    candidate as it drops a use in another sense.
+    warning as it drops a use in another sense.
 
     A use of a glossary term that contains an avoided word, such as "login
     name" for the avoided "login", is not a use of the avoided word. The
@@ -169,7 +169,7 @@ Matching:
     except the terms that the glossary itself avoids.
 
 Exit codes:
-    0  the scan ran, with or without candidates, including a glossary that
+    0  the scan ran, with or without warnings, including a glossary that
        does not list vocabulary to avoid (noted on stderr), and with
        `--lint`, `--definitions`, or `--term-check`, no avoided word is a term
     1  the glossary lists a term as vocabulary to avoid (named on stderr); the
@@ -177,10 +177,10 @@ Exit codes:
     2  usage error, the glossary cannot be read, or none of the FILE
        arguments can be read
 
-This scan is a candidate finder, not a verdict. A word that the glossary avoids
+This scan lists warnings, not verdicts. A word that the glossary avoids
 in one sense can be correct in another, and quotations, identifiers, and
 records that keep the terms of their date must stay as written. The caller
-must read each candidate in context and apply the scope column of its row.
+must read each warning in context and apply the scope column of its row.
 """
 import bisect
 import fnmatch
@@ -613,7 +613,7 @@ def term_conflicts(entries, terms):
     return conflicts
 
 
-def candidates(records, entries, terms=()):
+def avoided_uses(records, entries, terms=()):
     """Yield (path, line, avoided, use_instead, context) for each use of an
     avoided word in `records`, a list of (path, line, text) in scan order.
     `entries` are the merged entries of merge_entries(), and a use inside one
@@ -786,7 +786,7 @@ def main(argv):
         records = stdin_records(glossary, excludes, root)
     scopes = {word: truncate(scope, SCOPE_CAP) for word, _, scope, _ in entries}
     n, paths, per_word = 0, set(), {}
-    for path, lineno, word, use, context in candidates(records, entries, terms):
+    for path, lineno, word, use, context in avoided_uses(records, entries, terms):
         if counts:
             count = per_word.setdefault((word, use), [0, set()])
             count[0] += 1
@@ -804,7 +804,7 @@ def main(argv):
             if word not in found_words:
                 print(f"0\t0\t{word}\t{truncate(use, REPLACEMENT_CAP)}\t{scopes[word]}")
     print(f"{len(entries)} avoided word(s) from {glossary_path}; "
-          f"{n} candidate(s) in {len(paths)} file(s).", file=sys.stderr)
+          f"{n} warning(s) in {len(paths)} file(s).", file=sys.stderr)
     return 1 if conflicts else 0
 
 

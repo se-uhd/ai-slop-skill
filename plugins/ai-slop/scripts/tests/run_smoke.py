@@ -648,7 +648,7 @@ def test_find_citation_issues_basic():
             f"cite: stderr summary missing or wrong: {err!r}"
 
 
-def test_find_citation_issues_no_findings():
+def test_find_citation_issues_no_issues():
     with tempfile.TemporaryDirectory() as d:
         tex = Path(d) / 'clean.tex'
         write(tex, 'A clean cite~\\cite{ok}. % GROUNDING: "ok says hi"\n')
@@ -708,7 +708,7 @@ def test_find_citation_issues_truncate_respects_120_chars():
         rc, out, err = run('find_citation_issues.py', str(tex))
         assert rc == 0, f"truncate: rc={rc} err={err!r}"
         lines = [line for line in out.strip().split('\n') if line]
-        assert lines, f"truncate: no findings, expected cluster + missing-grounding"
+        assert lines, f"truncate: no issues, expected cluster + missing-grounding"
         for line in lines:
             parts = line.split('\t')
             assert len(parts) == 4, f"truncate: bad TSV ({len(parts)} cols): {line!r}"
@@ -722,7 +722,7 @@ def test_find_citation_issues_truncate_respects_120_chars():
 def test_find_citation_issues_all_unreadable_exits_2():
     # The original failure mode: a whole file list collapsed into one over-long,
     # unreadable argument. Nothing gets scanned, so the run must exit 2 (with a
-    # shell-quoting hint), not exit 0 with a misleading "0 findings" summary.
+    # shell-quoting hint), not exit 0 with a misleading "0 issues" summary.
     joined = ' '.join(f'file{i}.tex' for i in range(60))
     rc, out, err = run('find_citation_issues.py', joined)
     assert rc == 2, f"unreadable cite arg: rc={rc} err={err!r}"
@@ -819,32 +819,40 @@ def test_lint_markdown_blanks_around_headings():
         assert 'md022' in out, f"md022: missing: {out!r}"
 
 
-def test_lint_markdown_finding_block_missing_label():
-    content = (b"# AI Slop Review\n\n## Findings by section\n\n"
-               b"### Abstract\n\n#### Finding 1\n"
+def test_lint_markdown_issue_block_missing_label():
+    content = (b"# AI Slop Review\n\n## Issues by section\n\n"
+               b"### Abstract\n\n#### Issue 1\n"
                b"- **Rule:** test\n- **Location:** foo.tex:1\n"
                b"- **Quote:** bar\n")
     with tempfile.TemporaryDirectory() as d:
         p = _write_md(d, 'ai-slop-report.md', content)
         rc, out, err = run('lint_markdown.py', str(p))
-        assert rc == 1, f"finding: rc={rc}"
-        assert 'finding-block-missing-label' in out, \
-            f"finding: rule missing: {out!r}"
+        assert rc == 1, f"issue: rc={rc}"
+        assert 'issue-block-missing-label' in out, \
+            f"issue: rule missing: {out!r}"
         assert 'Suggested revision' in out, \
-            f"finding: missing label name not mentioned: {out!r}"
+            f"issue: missing label name not mentioned: {out!r}"
 
 
-def test_lint_markdown_finding_block_clean_passes():
+def test_lint_markdown_issue_block_clean_passes():
     # Heading-to-list spacing satisfies MD022/MD032 (blank lines around
     # headings and lists), so only the schema check is under test here.
-    content = (b"# AI Slop Review\n\n## Findings by section\n\n"
-               b"### Abstract\n\n#### Finding 1\n\n"
+    content = (b"# AI Slop Review\n\n## Issues by section\n\n"
+               b"### Abstract\n\n#### Issue 1\n\n"
                b"- **Rule:** test\n- **Location:** foo.tex:1\n"
                b"- **Quote:** bar\n- **Suggested revision:** baz\n")
     with tempfile.TemporaryDirectory() as d:
         p = _write_md(d, 'ai-slop-report.md', content)
         rc, out, err = run('lint_markdown.py', str(p))
-        assert rc == 0, f"clean finding: rc={rc} out={out!r}"
+        assert rc == 0, f"clean issue: rc={rc} out={out!r}"
+        # A report from a release before 2026-12_rev11 has the old headings.
+        old = content.replace(b'Issues by', b'Findings by').replace(b'#### Issue', b'#### Finding')
+        p = _write_md(d, 'ai-slop-report.md', old)
+        rc, out, err = run('lint_markdown.py', str(p))
+        assert rc == 0, f"clean finding of an old report: rc={rc} out={out!r}"
+        p = _write_md(d, 'ai-slop-report.md', old.replace(b'- **Suggested revision:** baz\n', b''))
+        rc, out, err = run('lint_markdown.py', str(p))
+        assert rc == 1 and 'issue-block-missing-label' in out, f"old report: rc={rc} out={out!r}"
 
 
 def test_lint_markdown_writing_md_second_h1():
@@ -889,7 +897,7 @@ def test_lint_markdown_fix_mode_normalizes():
             f"fix: still has >2 consecutive blank lines: {fixed!r}"
 
 
-def test_lint_markdown_fix_mode_preserves_structural_findings():
+def test_lint_markdown_fix_mode_preserves_structural_issues():
     # MD025 (multiple top-level headings) is not auto-fixable, so it
     # survives `--fix` and is still reported on the rescan.
     content = b"# One\n\nbody\n\n# Two\n\nmore\n"
@@ -898,7 +906,7 @@ def test_lint_markdown_fix_mode_preserves_structural_findings():
         rc, out, err = run('lint_markdown.py', '--fix', str(p))
         assert rc == 1, f"fix-structural: rc={rc}"
         assert 'md025' in out, \
-            f"fix-structural: structural finding lost: {out!r}"
+            f"fix-structural: structural issue lost: {out!r}"
 
 
 def test_lint_markdown_unreadable_exits_2():
@@ -1640,9 +1648,9 @@ def test_scan_glossary_matches_words_of_the_avoid_table():
         found = {(row[0].rsplit(':', 1)[1], row[1], row[2]) for row in _glossary_rows(out)}
         assert found == {('1', 'artifact', 'bundle'), ('2', 'artifact', 'bundle'),
                          ('4', 'dev build', 'test build'), ('7', 'VM', 'production server')}, \
-            f"glossary: wrong candidates: {sorted(found)!r}"
+            f"glossary: wrong warnings: {sorted(found)!r}"
         assert 'GLOSSARY.md:' not in out, f"glossary: the glossary itself was listed: {out!r}"
-        assert '4 candidate(s) in 1 file(s)' in err, f"glossary: summary wrong: {err!r}"
+        assert '4 warning(s) in 1 file(s)' in err, f"glossary: summary wrong: {err!r}"
 
 
 def test_scan_glossary_reads_older_formats():
@@ -1741,7 +1749,7 @@ def test_scan_glossary_skips_terms_and_identifier_references():
         found = {(Path(row[0].rsplit(':', 1)[0]).name, row[0].rsplit(':', 1)[1], row[1])
                  for row in _glossary_rows(out)}
         assert found == {('a.kt', '3', 'login'), ('a.kt', '5', 'purchase'), ('b.ts', '2', 'login')}, \
-            f"terms: wrong candidates: {sorted(found)!r}"
+            f"terms: wrong warnings: {sorted(found)!r}"
     sys.path.insert(0, str(SCRIPTS))
     import scan_glossary
     assert scan_glossary.read_terms(glossary) == ['login name', 'bean purchase', 'purchase of beans'], \
@@ -1779,7 +1787,7 @@ def test_scan_glossary_reports_avoided_terms():
             words = {row[1] for row in _glossary_rows(out)}
             assert rc == 1 and '"rating" as vocabulary to avoid' in err, \
                 f"{name}: avoided term not reported: rc={rc} err={err!r}"
-            assert 'rating' not in words and 'value' in words, f"{name}: wrong candidates: {out!r}"
+            assert 'rating' not in words and 'value' in words, f"{name}: wrong warnings: {out!r}"
             rc, out, err = run('scan_glossary.py', str(Path(d) / 'GLOSSARY.md'), '--lint')
             assert rc == 1 and not out and '1 avoided word(s) that are terms' in err, \
                 f"{name}: --lint: rc={rc} err={err!r}"
@@ -2778,7 +2786,7 @@ def test_scan_reference_lists_bare_demonstratives_only():
         assert not any(':3:1\t' in r or ':3:25\t' in r for r in rows), f"reference: anchored listed: {rows!r}"
         such = [l for l in out.split('\n') if '\tsuch-noun\t' in l]
         assert len(such) == 1, f"reference: expected 1 such-noun row, got {such!r}"
-        for token in ('bare-demonstrative=4', 'such-noun=1', '5 reference candidate(s)'):
+        for token in ('bare-demonstrative=4', 'such-noun=1', '5 reference warning(s)'):
             assert token in err, f"reference: summary missing {token!r}: {err!r}"
 
 
@@ -2840,7 +2848,7 @@ def test_scan_reference_clean_file():
         rc, out, err = run('scan_reference.py', str(p))
         assert rc == 0, f"clean: rc={rc} err={err!r}"
         assert out == '', f"clean: expected empty stdout, got {out!r}"
-        assert '0 reference candidate(s)' in err, f"clean: summary wrong: {err!r}"
+        assert '0 reference warning(s)' in err, f"clean: summary wrong: {err!r}"
 
 
 def test_scan_reference_all_unreadable_exits_2():
@@ -2909,7 +2917,7 @@ def test_scan_reference_lists_clause_final_quantifiers():
         assert cols == [(1, 64), (1, 81), (2, 9), (3, 13)], f"clause-final quantifier: rows wrong: {rows!r}"
         assert 'bare-quantifier=4' in err, f"clause-final quantifier: summary wrong: {err!r}"
         rc, out, err = run('check_prose.py', str(p))
-        assert out.count('candidate: Attach the noun to a quantifier used as a pronoun (G.bare-quantifiers)') == 4, \
+        assert out.count('warning: Attach the noun to a quantifier used as a pronoun (G.bare-quantifiers)') == 4, \
             f"clause-final quantifier: check_prose rows wrong: {out!r}"
 
 
@@ -2918,7 +2926,7 @@ def test_scan_reference_lists_no_before_a_noun_phrase():
     # of be, or "with" is a no-noun row at the column of "no". A word that is
     # not a noun after "no", the forms that G.no-plus-noun keeps, and a
     # sentence-initial "No" are not listed. A listed "no such" is not a
-    # such-noun row as well, and check_prose.py gives each row as a candidate.
+    # such-noun row as well, and check_prose.py gives each row as a warning.
     with tempfile.TemporaryDirectory() as d:
         p = Path(d) / 'doc.md'
         write(p, 'The fix has no effect on the results. The repository needs no change.\n'
@@ -2937,7 +2945,7 @@ def test_scan_reference_lists_no_before_a_noun_phrase():
     sys.path.insert(0, str(SCRIPTS))
     import check_prose
     rows = check_prose.check_text('The tool needs no change.\n')
-    assert [(r.key, r.finding) for r in rows] == [('G.no-plus-noun', False)], [r.format('t') for r in rows]
+    assert [(r.key, r.issue) for r in rows] == [('G.no-plus-noun', False)], [r.format('t') for r in rows]
 
 
 def test_scan_reference_lists_no_on_the_object_of_a_verb():
@@ -3948,7 +3956,7 @@ def test_first_party_prose_avoids_possessives_on_text_units():
     rc, out, err = run('scan_repo.py', str(repo_root), '--no-commits')
     assert rc == 0, f"self-scan: rc={rc} err={err!r}"
     seed = re.compile(r"\b(?:sentence|paragraph|section|document|report|repository|repo"
-                      r"|layer|catalog|file|rule|finding|skill|branch|root|project|bundle"
+                      r"|layer|catalog|file|rule|issue|skill|branch|root|project|bundle"
                       r"|entry|citation|script|linter|glossary|line)'s\b")
     skip = ('CHANGELOG.md', 'lint_markdown.py', 'check_baseline.py', 'refresh_vendor.py',
             'run_smoke.py', '_vendor/', 'bundled_licenses/')
@@ -4082,7 +4090,7 @@ def test_scan_crossrefs_usage_and_unreadable_root():
     with tempfile.TemporaryDirectory() as d:
         write(Path(d) / 'p.tex', LATEX_BODY)
         rc, out, err = run('scan_crossrefs.py', str(Path(d) / 'p.tex'))
-        assert rc == 0 and out == '' and '0 candidate(s)' in err, (rc, out, err)
+        assert rc == 0 and out == '' and '0 warning(s)' in err, (rc, out, err)
 
 
 # ---------- export_rules.py ----------
@@ -4576,8 +4584,8 @@ def test_claude_hook_checks_the_commit_of_the_command():
 
 def test_agent_hook_checks_an_edited_markdown_file():
     """After an edit of a Markdown file of the repository, the hook runs the
-    Markdown lint and the limits of the file and exits 2 on a violation. A
-    finding of prose_hook.py in the text that the edit wrote also gives exit
+    Markdown lint and the limits of the file and exits 2 on a violation. An
+    issue of prose_hook.py in the text that the edit wrote also gives exit
     code 2, in the same answer. The Markdown checks skip upstream-owned
     files, ignored files, other repositories, and files that are not
     Markdown."""
@@ -4600,7 +4608,7 @@ def test_agent_hook_checks_an_edited_markdown_file():
 
         write(notes, '# Notes\n\nA — B.\n')
         result = edit(project, 'MultiEdit', notes, edits=[{'old_string': 'A', 'new_string': 'A — B.'}])
-        assert result.returncode == 2 and 'notes.md:3:3: finding' in result.stderr \
+        assert result.returncode == 2 and 'notes.md:3:3: issue' in result.stderr \
             and 'G.em-dash-glyphs' in result.stderr and not result.stdout, result
         result = edit(project, 'Edit', notes, old_string='A', new_string='A')
         assert result.returncode == 0 and not result.stdout, 'a glyph that the edit did not insert'
@@ -4608,7 +4616,7 @@ def test_agent_hook_checks_an_edited_markdown_file():
         write(project / 'README.md', '# R\n\n' + 'Line.\n' * 6 + 'Line.→\n')
         result = edit(project, 'Edit', project / 'README.md', new_string='Line.→')
         assert result.returncode == 2 and 'README.md: 9 lines, more than 8 (readme source)' in result.stderr \
-            and result.stderr.count('README.md:9:6: finding') == 1, result
+            and result.stderr.count('README.md:9:6: issue') == 1, result
         write(project / 'AGENTS.md', '# Agents\n')
         write(project / 'CLAUDE.md', '# Claude\n\n@AGENTS.md\n\nText.\n')
         result = edit(project, 'Write', project / 'CLAUDE.md', content='')
@@ -4637,7 +4645,7 @@ def test_codex_hooks_run_the_agent_hook():
     """.codex/hooks.json runs the agent hook after Bash and apply_patch, from
     the root of the worktree. The hook reads the files of a patch, including
     the target of a move, and skips a deleted file. A glyph that the patch
-    wrote is a finding of prose_hook.py."""
+    wrote is an issue of prose_hook.py."""
     import json
 
     config = json.loads((REPO / '.codex' / 'hooks.json').read_text(encoding='utf-8'))
@@ -4670,16 +4678,16 @@ def test_codex_hooks_run_the_agent_hook():
         write(project / 'docs' / 'b.md', '# B\n\nA — B.\n')
         result = codex('apply_patch', '*** Begin Patch\n*** Update File: docs/old.md\n*** Move to: docs/b.md\n'
                                       '@@\n-A.\n+A — B.\n*** End Patch\n')
-        assert result.returncode == 2 and 'docs/b.md:3:3: finding' in result.stderr, result
+        assert result.returncode == 2 and 'docs/b.md:3:3: issue' in result.stderr, result
         result = codex('apply_patch', '*** Begin Patch\n*** Delete File: docs/a.md\n*** End Patch\n')
         assert result.returncode == 0 and not result.stdout and not result.stderr, result
 
 
-def test_pi_extension_appends_the_findings():
+def test_pi_extension_appends_the_issues():
     """.pi/extensions/ai-slop-checks.ts registers the handlers of the pi
-    extension of the bundle with the agent hook. It blocks a post with a
-    finding before the call. After bash, edit, and write, it appends the
-    violations of the repository checks and the findings of prose_hook.py to
+    extension of the bundle with the agent hook. It blocks a post with an
+    issue before the call. After bash, edit, and write, it appends the
+    violations of the repository checks and the issues of prose_hook.py to
     the tool result and marks it as an error. The test loads the extension
     with Node.js and skips without Node.js except in CI."""
     import json
@@ -4719,7 +4727,7 @@ def test_pi_extension_appends_the_findings():
         assert commit['isError'] and commit['content'][0] == output[0] \
             and 'does not have the form' in commit['content'][1]['text'], commit
         assert lint['isError'] and 'bad.md:3' in lint['content'][1]['text'], lint
-        assert glyph['isError'] and glyph['content'][1]['text'].count('glyph.md:3:3: finding') == 1, glyph
+        assert glyph['isError'] and glyph['content'][1]['text'].count('glyph.md:3:3: issue') == 1, glyph
         assert post['block'] and 'G.ascii-glyphs' in post['reason'], post
 
 
@@ -4728,7 +4736,7 @@ def test_agent_hook_runs_the_prose_hook_of_the_working_tree():
     .ai-slop/hooks.toml of the repository. It passes the refusal of a post, a
     brief, or a report and the note about the last reply on unchanged. After
     a commit or an edit of a Markdown file, it returns the violations of the
-    repository checks and the findings of prose_hook.py in one answer, each
+    repository checks and the issues of prose_hook.py in one answer, each
     once. An edit of a source file gets the check of its comments."""
     with tempfile.TemporaryDirectory() as d:
         project = Path(d) / 'project'
@@ -4759,15 +4767,15 @@ def test_agent_hook_runs_the_prose_hook_of_the_working_tree():
         write(notes, '# Notes\n\nA \u2192 B.\n\n# Two\n')
         result = hook('PostToolUse', tool_name='Write', tool_input={'file_path': str(notes), 'content': ''})
         assert result.returncode == 2 and result.stderr.count('md025') == 1 \
-            and result.stderr.count('notes.md:3:3: finding') == 1, result
+            and result.stderr.count('notes.md:3:3: issue') == 1, result
         source = project / 'tool.py'
         write(source, '# A comment \u2192 here.\n')
         result = hook('PostToolUse', tool_name='Write', tool_input={'file_path': str(source), 'content': ''})
-        assert result.returncode == 2 and result.stderr.count('tool.py:1:13: finding') == 1, result
+        assert result.returncode == 2 and result.stderr.count('tool.py:1:13: issue') == 1, result
 
         assert hook('Stop', stop_hook_active=False, last_assistant_message='All \u2192 done.').stdout == ''
         result = hook('UserPromptSubmit', prompt='Next')
-        assert 'previous reply has 1 finding' in _specific(result)['additionalContext'], result
+        assert 'previous reply has 1 issue' in _specific(result)['additionalContext'], result
 
 
 def test_repository_hooks_match_setup_hooks():
@@ -4822,34 +4830,34 @@ def _rows(out):
     """Return (line, label, key, kind) for each row that check_prose.py prints."""
     rows = []
     for line in out.splitlines():
-        m = re.match(r'^.*?:(\d+):\d+: (finding|candidate): .*? \(([^()]+)\): ([\w-]+)', line)
+        m = re.match(r'^.*?:(\d+):\d+: (issue|warning): .*? \(([^()]+)\): ([\w-]+)', line)
         if m:
             rows.append((int(m.group(1)), m.group(2), m.group(3), m.group(4)))
     return rows
 
 
-def test_check_prose_sorts_rows_into_findings_and_candidates():
-    """A glyph in prose is a finding, a glyph in a quotation or a block quote
-    is a candidate, and a glyph in code or an en-dash in a range is no row.
+def test_check_prose_sorts_rows_into_issues_and_warnings():
+    """A glyph in prose is an issue, a glyph in a quotation or a block quote
+    is a warning, and a glyph in code or an en-dash in a range is no row.
     An ASCII dash, another en-dash, and the rows of the reference scan are
-    candidates. The exit code is 1 with a finding and 0 without."""
+    warnings. The exit code is 1 with an issue and 0 without."""
     with tempfile.TemporaryDirectory() as d:
         doc = Path(d) / 'notes.md'
         write(doc, PROSE_TEXT)
         rc, out, err = run('check_prose.py', str(doc))
         rows = _rows(out)
-        assert rc == 1 and 'finding(s)' in err, (rc, err)
-        assert (3, 'finding', 'G.em-dash-glyphs', 'em-dash') in rows, rows
-        assert (4, 'candidate', 'G.em-dash-glyphs', 'em-dash') in rows, rows
-        assert (6, 'candidate', 'G.em-dash-glyphs', 'em-dash') in rows, rows
+        assert rc == 1 and 'issue(s)' in err, (rc, err)
+        assert (3, 'issue', 'G.em-dash-glyphs', 'em-dash') in rows, rows
+        assert (4, 'warning', 'G.em-dash-glyphs', 'em-dash') in rows, rows
+        assert (6, 'warning', 'G.em-dash-glyphs', 'em-dash') in rows, rows
         assert not [r for r in rows if r[0] in (9,)], 'a glyph in fenced code is no row'
         assert len([r for r in rows if r[0] == 4]) == 1, 'a glyph in a code span is no row'
         assert [r[3] for r in rows if r[0] == 12] == ['en-dash', 'ascii-dash'], rows
-        assert all(r[1] == 'candidate' and r[2] == 'G.em-dashes' for r in rows if r[0] == 12), rows
+        assert all(r[1] == 'warning' and r[2] == 'G.em-dashes' for r in rows if r[0] == 12), rows
         assert sorted(r[3] for r in rows if r[0] == 13) == ['arrow', 'curly-quote', 'curly-quote',
                                                            'ellipsis', 'nbsp'], rows
-        assert all(r[1] == 'finding' and r[2] == 'G.ascii-glyphs' for r in rows if r[0] == 13), rows
-        assert (14, 'candidate', 'G.anchor-pronouns', 'bare-demonstrative') in rows, rows
+        assert all(r[1] == 'issue' and r[2] == 'G.ascii-glyphs' for r in rows if r[0] == 13), rows
+        assert (14, 'warning', 'G.anchor-pronouns', 'bare-demonstrative') in rows, rows
 
         clean = Path(d) / 'clean.md'
         write(clean, '# Clean\n\nThe parser fails.\n')
@@ -4862,10 +4870,10 @@ def test_check_prose_sorts_rows_into_findings_and_candidates():
 
 def test_check_prose_reads_latex_source_comments_and_the_optional_scans():
     """In LaTeX, a glyph in a verbatim environment or in \\verb is no row,
-    and a glyph in a quotation or a grounding comment is a candidate. In a
+    and a glyph in a quotation or a grounding comment is a warning. In a
     source file, only the comments count, at their column in the source.
-    --ste makes a sentence of more than 35 words a finding, and --glossary
-    lists the words that the glossary avoids as candidates."""
+    --ste makes a sentence of more than 35 words an issue, and --glossary
+    lists the words that the glossary avoids as warnings."""
     with tempfile.TemporaryDirectory() as d:
         tex = Path(d) / 'paper.tex'
         write(tex, '\\documentclass{article}\n\\begin{document}\n'
@@ -4875,15 +4883,15 @@ def test_check_prose_reads_latex_source_comments_and_the_optional_scans():
                    '\\begin{verbatim}\nx \u2014 y\n\\end{verbatim}\n\\end{document}\n')
         rc, out, _ = run('check_prose.py', str(tex))
         rows = _rows(out)
-        assert rc == 1 and (3, 'finding', 'G.em-dash-glyphs', 'em-dash') in rows, rows
-        assert [r[1] for r in rows if r[0] == 4] == ['candidate'], rows
-        assert [r[1] for r in rows if r[0] == 5] == ['candidate'], rows
+        assert rc == 1 and (3, 'issue', 'G.em-dash-glyphs', 'em-dash') in rows, rows
+        assert [r[1] for r in rows if r[0] == 4] == ['warning'], rows
+        assert [r[1] for r in rows if r[0] == 5] == ['warning'], rows
         assert not [r for r in rows if r[0] == 7], rows
 
         source = Path(d) / 'tool.py'
         write(source, '# A comment \u2014 here.\nx = "a string \u2014 here"\n')
         rc, out, _ = run('check_prose.py', str(source))
-        assert rc == 1 and out.splitlines()[0].startswith(f'{source}:1:13: finding'), out
+        assert rc == 1 and out.splitlines()[0].startswith(f'{source}:1:13: issue'), out
         assert len(out.splitlines()) == 1, 'a string literal is not scanned'
 
         long = Path(d) / 'brief.md'
@@ -4893,20 +4901,20 @@ def test_check_prose_reads_latex_source_comments_and_the_optional_scans():
         rc, out, _ = run('check_prose.py', '--ste', str(long))
         rows = _rows(out)
         assert rc == 1 and [r for r in rows if r[2] == 'T.short-sentences'] == [
-            (3, 'finding', 'T.short-sentences', 'long-sentence'),
-            (5, 'candidate', 'T.short-sentences', 'long-sentence')], rows
+            (3, 'issue', 'T.short-sentences', 'long-sentence'),
+            (5, 'warning', 'T.short-sentences', 'long-sentence')], rows
 
         glossary = Path(d) / 'GLOSSARY.md'
         write(glossary, '# Glossary\n\n| Avoid | Use instead |\n|---|---|\n| widget | component |\n')
         notes = Path(d) / 'notes.md'
         write(notes, '# Notes\n\nThe widget fails.\n')
         rc, out, _ = run('check_prose.py', f'--glossary={glossary}', str(notes))
-        assert rc == 0 and f'{notes}:3:1: candidate: Use one term for one concept (G.one-term): "widget"' in out, out
+        assert rc == 0 and f'{notes}:3:1: warning: Use one term for one concept (G.one-term): "widget"' in out, out
 
 
 def test_check_prose_rules_name_the_rules_of_the_layers():
     """Each key of check_prose.RULES is the key of a rule in the layers, and
-    its name is the bold name of that rule, so that a finding names the rule
+    its name is the bold name of that rule, so that an issue names the rule
     as a review does."""
     sys.path.insert(0, str(SCRIPTS))
     import check_prose
@@ -5117,7 +5125,7 @@ def test_claude_code_hooks_check_each_kind_of_text():
         write(notes, '# Notes\n\nOld \u2014 line.\nNew \u2014 line.\n')
         result = hook('PostToolUse', tool_name='Edit', tool_input={
             'file_path': str(notes), 'old_string': 'x', 'new_string': 'New \u2014 line.'})
-        assert result.returncode == 2 and 'notes.md:4:5: finding' in result.stderr \
+        assert result.returncode == 2 and 'notes.md:4:5: issue' in result.stderr \
             and 'notes.md:3' not in result.stderr and 'G.em-dash-glyphs' in result.stderr, result
         result = hook('PostToolUse', tool_name='MultiEdit', tool_input={
             'file_path': str(notes), 'edits': [{'old_string': 'a', 'new_string': '# Notes'}]})
@@ -5161,7 +5169,7 @@ def test_claude_code_hooks_check_each_kind_of_text():
         assert hook('Stop', stop_hook_active=False, last_assistant_message='Done \u2014 yes.').stdout == ''
         result = hook('UserPromptSubmit', prompt='Next')
         context = _specific(result)['additionalContext']
-        assert 'previous reply has 1 finding' in context and 'reply:1:6' in context, result
+        assert 'previous reply has 1 issue' in context and 'reply:1:6' in context, result
         assert hook('UserPromptSubmit', prompt='Again').stdout == '', 'the note comes once'
 
 
@@ -5183,7 +5191,7 @@ def test_codex_hooks_check_each_kind_of_text():
         result = hook('PostToolUse', tool_name='apply_patch', tool_use_id='c1', tool_response='Success.',
                       tool_input={'command': '*** Begin Patch\n*** Add File: a.md\n+# A\n+\n+Text \u2014 here.\n'
                                              '*** End Patch\n'})
-        assert result.returncode == 2 and 'a.md:3:6: finding' in result.stderr, result
+        assert result.returncode == 2 and 'a.md:3:6: issue' in result.stderr, result
         write(cwd / 'b.md', '# B\n\nOld \u2014 text.\nNew text.\n')
         result = hook('PostToolUse', tool_name='apply_patch', tool_use_id='c2', tool_response='Success.',
                       tool_input={'command': '*** Begin Patch\n*** Update File: old.md\n*** Move to: b.md\n'
@@ -5237,8 +5245,8 @@ process.stdout.write(JSON.stringify(results));
 
 def test_pi_extension_checks_each_kind_of_text():
     """The pi extension that setup_hooks.py copies passes the events of pi
-    to the hook: it blocks a post and a brief, appends the findings of a
-    commit and an edit to the tool result, and gives the findings of the last
+    to the hook: it blocks a post and a brief, appends the issues of a
+    commit and an edit to the tool result, and gives the issues of the last
     reply to the agent before the next run. The test loads the extension with
     Node.js and skips without Node.js except in CI."""
     import json
@@ -5294,16 +5302,16 @@ def test_pi_extension_checks_each_kind_of_text():
         assert brief['block'] and 'refused this brief' in brief['reason'], brief
         assert tool['block'], tool
         assert after_commit['isError'] and 'G.em-dash-glyphs' in after_commit['content'][1]['text'], after_commit
-        assert write_result['isError'] and 'glyph.md:3:3: finding' in write_result['content'][1]['text'], write_result
+        assert write_result['isError'] and 'glyph.md:3:3: issue' in write_result['content'][1]['text'], write_result
         assert not edit_result['isError'] and 'G.anchor-pronouns' in edit_result['content'][1]['text'], edit_result
-        assert 'previous reply has 1 finding' in second['message']['content'], second
+        assert 'previous reply has 1 issue' in second['message']['content'], second
 
 
 def test_prose_hook_follows_the_configuration_and_the_limits():
-    """The hook does not check a kind set to false. A text with candidates only goes
+    """The hook does not check a kind set to false. A text with warnings only goes
     through with a note, and so does a post that the hook cannot read. After
     3 refusals of a kind, the texts of that kind go through until the next
-    prompt. `ste` can name kinds, the glossary gives candidates, `exclude`
+    prompt. `ste` can name kinds, the glossary gives warnings, `exclude`
     skips files, and the hook skips ignored files and other repositories. A
     project without hooks.toml is not checked, and a broken one fails with
     exit code 1."""
@@ -5613,7 +5621,7 @@ TESTS = [
     test_check_bib_fields_all_unreadable_exits_2,
     test_check_bib_fields_partial_read_exits_0,
     test_find_citation_issues_basic,
-    test_find_citation_issues_no_findings,
+    test_find_citation_issues_no_issues,
     test_find_citation_issues_per_key_grounding_not_flagged,
     test_find_citation_issues_optional_args,
     test_find_citation_issues_truncate_respects_120_chars,
@@ -5626,12 +5634,12 @@ TESTS = [
     test_lint_markdown_heading_level_jump,
     test_lint_markdown_multiple_h1,
     test_lint_markdown_blanks_around_headings,
-    test_lint_markdown_finding_block_missing_label,
-    test_lint_markdown_finding_block_clean_passes,
+    test_lint_markdown_issue_block_missing_label,
+    test_lint_markdown_issue_block_clean_passes,
     test_lint_markdown_writing_md_second_h1,
     test_lint_markdown_writing_md_with_or_without_the_catalog,
     test_lint_markdown_fix_mode_normalizes,
-    test_lint_markdown_fix_mode_preserves_structural_findings,
+    test_lint_markdown_fix_mode_preserves_structural_issues,
     test_lint_markdown_unreadable_exits_2,
     test_version_strings_in_sync,
     test_pi_package_manifest,
@@ -5773,10 +5781,10 @@ TESTS = [
     test_claude_hook_checks_the_commit_of_the_command,
     test_agent_hook_checks_an_edited_markdown_file,
     test_codex_hooks_run_the_agent_hook,
-    test_pi_extension_appends_the_findings,
+    test_pi_extension_appends_the_issues,
     test_agent_hook_runs_the_prose_hook_of_the_working_tree,
     test_repository_hooks_match_setup_hooks,
-    test_check_prose_sorts_rows_into_findings_and_candidates,
+    test_check_prose_sorts_rows_into_issues_and_warnings,
     test_check_prose_reads_latex_source_comments_and_the_optional_scans,
     test_check_prose_rules_name_the_rules_of_the_layers,
     test_shell_line_reads_the_texts_that_a_command_posts,

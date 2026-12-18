@@ -195,13 +195,13 @@ over *logs* in a discussion of version control does not rename runtime logs.
 Reread the source against the glossary, including passages that introduce terms
 absent from it. Trace each important concept across sections and check its
 definition, first use, and later names. Search for known forms as fixed strings
-when helpful, but read their contexts before reporting a finding.
+when helpful, but read their contexts before reporting an issue.
 
 When the glossary lists vocabulary to avoid, run
 `python3 "<skill-dir>/../../scripts/scan_glossary.py" <glossary> <file> ...`
 over the document and the files that it includes, or over a text extraction of
 a PDF. It lists each use of an avoided word with the replacement that the
-glossary lists. The list holds candidates, and the Scope and reason cell of the
+glossary lists. The list holds warnings, and the Scope and reason cell of the
 row determines whether a use is in the avoided sense. The script also names on
 stderr each avoided word that is a term of the glossary, which is a defect of
 the glossary (below). With `--ste`, also apply
@@ -229,13 +229,13 @@ When a glossary choice is only proposed, identify it as a proposed convention
 in the report. Put an uncertain equivalence or a conflicting authoritative definition
 under author judgment, and do not give it an automatic replacement.
 
-Report a defect of the glossary itself as a finding on the glossary under
+Report a defect of the glossary itself as an issue on the glossary under
 `G.distinct-synonyms`, with a suggested revision of its line: an avoided word
 that is also a term leaves the avoided vocabulary while a note of the term
 states the distinction, and an avoided word without a sense that the document
 uses correctly in other senses gets the avoided sense.
 
-Report a deficient definition as a finding on the glossary under
+Report a deficient definition as an issue on the glossary under
 `G.definition-form`, with the definition rewritten in the form of the format
 as the suggested revision. Run
 `python3 "<skill-dir>/../../scripts/scan_glossary.py" <glossary> --definitions`
@@ -248,8 +248,8 @@ from the list of deficient definitions in `../../shared/glossary-format.md`.
 Read the report template in `../review/references/report-template.md` for its schema, without running
 the review workflow. Write `ai-slop-report.md` in that format. Include the
 `**Paper:**` path, the version from the metadata of this skill, the review date, and a
-`**Glossary:**` path and status (created, updated, or checked). Use `Findings by section` for a single document
-or `Findings by file` for source spread across files. Each `#### Finding N`
+`**Glossary:**` path and status (created, updated, or checked). Use `Issues by section` for a single document
+or `Issues by file` for source spread across files. Each `#### Issue N`
 must contain `Rule`, `Location`, `Quote`, `Suggested revision`, and `Reason`, with a
 rule key from the general layer (or `T.one-meaning` in STE mode) and an exact
 source quote that revise mode can locate. Put a supporting passage elsewhere in the document in `Reason` with its

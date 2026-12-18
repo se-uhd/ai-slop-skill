@@ -1,6 +1,6 @@
 # Report template
 
-The report must keep this schema so that revise mode can parse it. Each finding must have `Rule`, `Location`, `Quote`, and `Suggested revision`. Revise mode locates the `Quote` in the paper and replaces it with `Suggested revision`.
+The report must keep this schema so that revise mode can parse it. Each issue must have `Rule`, `Location`, `Quote`, and `Suggested revision`. Revise mode locates the `Quote` in the paper and replaces it with `Suggested revision`.
 
 ````markdown
 # AI Slop Review
@@ -11,17 +11,17 @@ The report must keep this schema so that revise mode can parse it. Each finding 
 
 > This report applies the writing rules at
 > <https://github.com/se-uhd/ai-slop-skill> as a self-check.
-> Findings are revision suggestions. Nothing is grounds for rejection.
+> Issues are revision suggestions. Nothing is grounds for rejection.
 
 ## Summary
 
 <What reads well, what needs revision, and the main counts, in one short paragraph.>
 
-## Findings by section
+## Issues by section
 
 ### <Section name, e.g., Abstract>
 
-#### Finding <N>
+#### Issue <N>
 
 - **Rule:** <rule name and key from a rule layer, e.g. Default to a period instead of a semicolon (G.semicolons)>
 - **Location:** `<file:line>` or `Section: <name>` if line not available
@@ -29,7 +29,7 @@ The report must keep this schema so that revise mode can parse it. Each finding 
 - **Suggested revision:** `<concrete replacement text>`
 - **Reason:** <problem in context and benefit of the replacement, or the explicit convention being corrected>
 
-<Repeat per finding within the section.>
+<Repeat per issue within the section.>
 
 ### <Next section>
 ...
@@ -98,7 +98,7 @@ The report must keep this schema so that revise mode can parse it. Each finding 
 
 ## Items requiring author judgment
 
-<Findings that the skill cannot resolve automatically: terminology choices, threats-to-validity specificity,
+<Issues that the skill cannot resolve automatically: terminology choices, threats-to-validity specificity,
 gap statements in related work, hedging that depends on evidence that the skill has not assessed,
 and, in STE mode, sentences that an STE rewrite would weaken, each with the rule and the reason.
 Phrase each as a suggestion, not a command. Revise mode will not act on these.>

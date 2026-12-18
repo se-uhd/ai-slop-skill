@@ -27,7 +27,7 @@ Invoke this skill when the user:
 2. Runs `/ai-slop:writing`.
 3. Wants the writing rules visible to co-authors and to other Agent Skills clients without requiring this plugin to be installed.
 
-Do not invoke when the user wants to audit a draft (use `/ai-slop:review` or `/ai-slop:review-diff`), to apply review findings (`/ai-slop:revise`), or to have the assistant follow the rules in every project (`/ai-slop:init`).
+Do not invoke when the user wants to audit a draft (use `/ai-slop:review` or `/ai-slop:review-diff`), to apply review issues (`/ai-slop:revise`), or to have the assistant follow the rules in every project (`/ai-slop:init`).
 
 ## Inputs
 
@@ -73,7 +73,7 @@ The skill operates on the current working directory. No arguments are required.
 
     **Respect Codex and pi overrides.** If `<target>/AGENTS.override.md` exists, Codex and pi read it instead of `AGENTS.md`, even when it is empty. Preserve it and append the same writing-conventions section there if it does not already reference `WRITING.md`.
 
-5. **Lint and finalize.** For each instruction file created or appended in step 4, run `python3 "<skill-dir>/../../scripts/lint_markdown.py" --fix <path>`. If the linter exits non-zero on any file, read its stdout findings (one per line, tab-separated `<file>:<line>\t<rule>\t<message>`), revise that file in place to address each, and re-run. Repeat at most three iterations per file. After the third pass, proceed regardless of what the linter reports. The lint loop is internal quality control. Do not mention lint output, rule names, exit codes, or iteration counts in the user-facing summary.
+5. **Lint and finalize.** For each instruction file created or appended in step 4, run `python3 "<skill-dir>/../../scripts/lint_markdown.py" --fix <path>`. If the linter exits non-zero on any file, read its stdout issues (one per line, tab-separated `<file>:<line>\t<rule>\t<message>`), revise that file in place to address each, and re-run. Repeat at most three iterations per file. After the third pass, proceed regardless of what the linter reports. The lint loop is internal quality control. Do not mention lint output, rule names, exit codes, or iteration counts in the user-facing summary.
 
 6. **Print a summary.** Tell the user what happened to WRITING.md and each instruction file (created / appended / overwritten / left alone / declined).
 

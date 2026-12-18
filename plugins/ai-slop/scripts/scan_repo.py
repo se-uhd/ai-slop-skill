@@ -22,7 +22,7 @@ where <relpath> is relative to REPO_ROOT, <line> is 1-based, and <text> is the
 prose with its comment markers stripped. Lines are grouped by file and files are
 emitted in sorted order, so the output is stable across runs. Commit messages
 follow the files, newest first, under a `commit <short-sha>` pseudo-path (no real
-file is named that) so the reviewer can group and locate findings by commit. A
+file is named that) so the reviewer can group and locate issues by commit. A
 one-line summary is printed to stderr (files scanned, how many were prose vs
 comment-bearing, how many commit messages, and how many text lines were emitted).
 
@@ -124,7 +124,7 @@ What is scanned:
     commit, from `git log` (so this applies only in a git work tree). The standard
     trailer lines (Co-authored-by, Signed-off-by, Reviewed-by, ...) and merge
     commits are skipped, since neither is hand-written prose. Pushed history is
-    rewritten only by a deliberate repair, so findings here are mostly advisory
+    rewritten only by a deliberate repair, so issues here are mostly advisory
     (a guide for future messages, or for rewording the commits on a branch before
     they are pushed) rather than something `/ai-slop:revise` can apply.
 

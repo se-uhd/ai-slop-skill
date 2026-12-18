@@ -133,7 +133,7 @@ Map each result to `grounding-quotes.json`: `status: 'quote'` becomes `{quote, s
 ## Constraints
 
 - **Never fabricate a quote.** Write a quote only when the source was retrieved and the text was copied from it, and otherwise write `TODO verify -- <reason>`. Step 6 checks each quote against its source before insertion. This rule has no exceptions.
-- **Report `source-does-not-support` as a finding.** It marks a likely miscitation, not a missing quote. Report these prominently with the key and claim.
+- **Report `source-does-not-support` as an issue.** It marks a likely miscitation, not a missing quote. Report these prominently with the key and claim.
 - **LaTeX only.** Stop on a non-LaTeX target. Only LaTeX has the inline source comment that this audit trail relies on.
 - **Edit only the grounding comments.** Do not change prose, citations, figures, or BibTeX. The only edits to the paper must be the inserted `% GROUNDING:` lines. The skill also adds its two generated JSON files to the top-level `.gitignore`.
 - **Stay within rate limits.** Chunk the agent fan-out (~8 per slice). The run is resumable over still-ungrounded sites.

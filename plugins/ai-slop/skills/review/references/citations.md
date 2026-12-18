@@ -9,12 +9,12 @@ A grounding comment leads with the `% GROUNDING` marker. Both `% GROUNDING: "...
 - Biblatex multi-citation commands (`\textcites`, `\autocites`, `\fullcites`) read only the first key group.
 - "Nearby grounding" means the comment block attached to the `\cite{}` call: the same line plus the contiguous run of blank and `%`-comment lines directly below it. A comment placed after intervening code or prose is not credited. A quote-less `TODO verify` stub counts as attached (marked, not missing). `/ai-slop:ground` fills such stubs.
 
-- For each cluster, only flag it as a finding if the surrounding prose does not explain what each cited work contributes. A cluster followed by sentences that distinguish each work is fine.
+- For each cluster, only flag it as an issue if the surrounding prose does not explain what each cited work contributes. A cluster followed by sentences that distinguish each work is fine.
 - For missing-grounding, always report the result as a **Grounding to-do** list in the report: every `\cite{}` lacking a grounding comment, by `file:line` and key. Emit this list in every review. (A paper may use the per-key `% GROUNDING <key>: "..."` convention. The script credits it, so do not re-report those citations as ungrounded.) To fill genuinely missing comments, that is, to fetch each cited source and insert a retrieved supporting quote, point the user to `/ai-slop:ground`.
 
 ## Missing BibTeX fields: `check_bib_fields.py`
 
-To find the bib files, grep the LaTeX root (and any `\input`-ed files) for `\bibliography{...}` and `\addbibresource{...}` directives and resolve each path. If at least one is found, run `python3 "<skill-dir>/../../scripts/check_bib_fields.py" <bibfile1> <bibfile2> ...` and report each printed entry as a finding. The script uses standard BibTeX required-field semantics (Patashnik's `btxdoc`) and does not honor `crossref` inheritance, so sanity-check flagged entries before reporting them. Skip the check entirely if no bib files are referenced. The script always prints a one-line summary to stderr (e.g. `checked 142 entries across 1 file(s), 0 missing-field issue(s)`). Use it to confirm that the run completed.
+To find the bib files, grep the LaTeX root (and any `\input`-ed files) for `\bibliography{...}` and `\addbibresource{...}` directives and resolve each path. If at least one is found, run `python3 "<skill-dir>/../../scripts/check_bib_fields.py" <bibfile1> <bibfile2> ...` and report each printed entry as an issue. The script uses standard BibTeX required-field semantics (Patashnik's `btxdoc`) and does not honor `crossref` inheritance, so sanity-check flagged entries before reporting them. Skip the check entirely if no bib files are referenced. The script always prints a one-line summary to stderr (e.g. `checked 142 entries across 1 file(s), 0 missing-field issue(s)`). Use it to confirm that the run completed.
 
 ## Hallucinated or mismatched references: `verify_references.py`
 

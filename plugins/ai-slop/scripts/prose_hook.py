@@ -9,16 +9,16 @@ passes one event as JSON on stdin. The hook finds the project as the nearest
 directory above the script with `.ai-slop/hooks.toml`, whose `[texts]` table
 turns each kind of text on or off, and does nothing without one.
 
-The hook applies only the deterministic scans of check_prose.py. A finding
-goes back to the agent with its rule and its line, and a candidate that needs
+The hook applies only the deterministic scans of check_prose.py. An issue
+goes back to the agent with its rule and its line, and a warning that needs
 judgment is a note that never blocks. The kinds of text and their events:
 
   - edit: after an edit of a prose file or of the comments of a source file
     of the project (PostToolUse of Edit, Write, MultiEdit, apply_patch, edit,
-    and write), the rows on the text that the edit wrote. A finding gives
+    and write), the rows on the text that the edit wrote. An issue gives
     exit code 2 with the rows on stderr, which Claude Code shows to the model,
     Codex puts in place of the tool result, and the pi extension appends to
-    the tool result. A candidate alone gives `additionalContext`.
+    the tool result. A warning alone gives `additionalContext`.
   - commit: before a shell command that runs `git commit` (PreToolUse), the
     hook records HEAD of each directory of a commit. Afterward (PostToolUse
     and PostToolUseFailure), it checks the message of each new commit of the
@@ -34,24 +34,24 @@ judgment is a note that never blocks. The kinds of text and their events:
     `task` of `subagent`.
   - report: before `SubagentHandback` hands back the report of a subagent,
     and at SubagentStop with the `last_assistant_message` of the subagent.
-  - reply: at Stop, the hook records the findings in the last reply, and at
+  - reply: at Stop, the hook records the issues in the last reply, and at
     the next UserPromptSubmit it gives them to the agent as
     `additionalContext`. A reply never blocks.
 
-A post, a brief, or a report with a finding is refused once: PreToolUse
+A post, a brief, or a report with an issue is refused once: PreToolUse
 answers `permissionDecision: "deny"` with the rows, and SubagentStop answers
 `decision: "block"`, which makes the subagent rewrite its report. The
 identical text again goes through with the rows as a note for the agent and
-as a `systemMessage` for the user, since a finding can be wrong, such as a
+as a `systemMessage` for the user, since an issue can be wrong, such as a
 glyph in a quotation. After MAX_REFUSALS refusals of one kind since the last
 prompt, every text of that kind goes through in the same way. The record of
 a session in `.ai-slop/state/` keeps the hashes of the refused texts, the
 refusals of the turn, the HEAD of each commit directory until the command
-ends, and the findings of the last reply with their rules and lines. It does
+ends, and the issues of the last reply with their rules and lines. It does
 not keep a post, a brief, or a report. A prompt deletes the records that
 nobody changed for 30 days.
 
-Exit codes: 0 with the output on stdout as JSON, 2 with the findings of an
+Exit codes: 0 with the output on stdout as JSON, 2 with the issues of an
 edit or a commit on stderr, and 1 when the hook itself failed, which the
 clients show without a block.
 """
@@ -214,22 +214,22 @@ def format_rows(rows, where, limit=MAX_ROWS):
 
 
 class Result:
-    """The findings and the candidates of the texts of one event, as lines."""
+    """The issues and the warnings of the texts of one event, as lines."""
 
     def __init__(self):
-        self.findings, self.candidates, self.unreadable = [], [], []
+        self.issues, self.warnings, self.unreadable = [], [], []
 
     def add(self, rows, where):
-        self.findings += format_rows([r for r in rows if r.finding], where)
-        self.candidates += format_rows([r for r in rows if not r.finding], where)
+        self.issues += format_rows([r for r in rows if r.issue], where)
+        self.warnings += format_rows([r for r in rows if not r.issue], where)
 
     def notes(self):
-        """The text of the candidates and of the texts that the hook could
+        """The text of the warnings and of the texts that the hook could
         not read."""
         parts = []
-        if self.candidates:
-            parts.append('ai-slop: these candidates of the writing rules need judgment and do not block. '
-                         'Keep the text where it is right:\n' + '\n'.join(self.candidates))
+        if self.warnings:
+            parts.append('ai-slop: these warnings of the writing rules need judgment and do not block. '
+                         'Keep the text where it is right:\n' + '\n'.join(self.warnings))
         if self.unreadable:
             parts.append('ai-slop could not read these texts, so it did not check them:\n'
                          + '\n'.join(self.unreadable)
@@ -262,7 +262,7 @@ def decide(kind, texts, unreadable, config, state):
     result = check_texts(texts, kind, config)
     result.unreadable += unreadable
     noun = NOUNS[kind]
-    if not result.findings:
+    if not result.issues:
         note = result.notes()
         return ('allow', note, None) if note else None
     digest = text_hash(kind, texts)
@@ -272,20 +272,20 @@ def decide(kind, texts, unreadable, config, state):
         if digest in refused or refusals.get(kind, 0) >= MAX_REFUSALS:
             why = ('it refused the identical text before' if digest in refused
                    else f'it refused {MAX_REFUSALS} texts of this kind since the last prompt')
-            rows = '\n'.join(result.findings)
-            note = (f'ai-slop let this {noun} through, because {why}. These findings remain:\n{rows}')
-            if result.candidates or result.unreadable:
+            rows = '\n'.join(result.issues)
+            note = (f'ai-slop let this {noun} through, because {why}. These issues remain:\n{rows}')
+            if result.warnings or result.unreadable:
                 note += '\n' + result.notes()
-            user = f'ai-slop: a {noun} of the agent went through with {count(len(result.findings), "finding")}:\n{rows}'
+            user = f'ai-slop: a {noun} of the agent went through with {count(len(result.issues), "issue")}:\n{rows}'
             return 'allow', note, user
         refused.append(digest)
         del refused[:-MAX_HASHES]
         refusals[kind] = refusals.get(kind, 0) + 1
     reason = (f'ai-slop refused this {noun}. The deterministic scans of the writing rules found '
-              f'{count(len(result.findings), "finding")} in it:\n' + '\n'.join(result.findings)
-              + f'\nRewrite the {noun} and send it again. If a finding is wrong, such as a glyph in '
+              f'{count(len(result.issues), "issue")} in it:\n' + '\n'.join(result.issues)
+              + f'\nRewrite the {noun} and send it again. If an issue is wrong, such as a glyph in '
                 f'a quotation, send the identical {noun} again. The hook then lets it through with a note.')
-    if result.candidates or result.unreadable:
+    if result.warnings or result.unreadable:
         reason += '\n' + result.notes()
     return 'deny', reason
 
@@ -587,9 +587,9 @@ def after_tool(event, root, config, state):
                   '`.ai-slop/hooks.toml` can exclude a file that documents glyphs.')
     else:
         return 0
-    if result.findings:
+    if result.issues:
         text = ('ai-slop found these problems in the text that the tool call wrote:\n'
-                + '\n'.join(result.findings) + '\n' + advice)
+                + '\n'.join(result.issues) + '\n' + advice)
         notes = result.notes()
         sys.stderr.write(text + ('\n' + notes if notes else '') + '\n')
         return 2
@@ -608,7 +608,7 @@ def on_stop(event, root, config, state):
         return 0
     result = check_texts([('reply', reply)], 'replies', config)
     with state:
-        state.data['reply'] = result.findings
+        state.data['reply'] = result.issues
     return 0
 
 
@@ -629,12 +629,12 @@ def on_subagent_stop(event, root, config, state):
 def on_prompt(event, root, config, state):
     with state:
         state.data['refusals'] = {}
-        findings = state.data.pop('reply', None) or []
+        issues = state.data.pop('reply', None) or []
         state.data.pop('commits', None)
         state.prune()
-    if findings and config.on['replies']:
-        note = (f'ai-slop: The previous reply has {count(len(findings), "finding")} of the deterministic '
-                'scans of the writing rules. Avoid them in the next replies:\n' + '\n'.join(findings))
+    if issues and config.on['replies']:
+        note = (f'ai-slop: The previous reply has {count(len(issues), "issue")} of the deterministic '
+                'scans of the writing rules. Avoid them in the next replies:\n' + '\n'.join(issues))
         print(json.dumps({'hookSpecificOutput': {'hookEventName': 'UserPromptSubmit',
                                                  'additionalContext': note}}))
     return 0

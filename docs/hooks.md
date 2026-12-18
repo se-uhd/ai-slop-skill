@@ -1,6 +1,6 @@
 # Hooks
 
-The hooks of ai-slop check the prose that an agent writes while it works in a project. They apply the deterministic scans of the bundle, which the review skills run before their reading pass, so a finding reaches the agent at the moment it writes the text. The rules that need judgment stay with `/ai-slop:review` and its variants.
+The hooks of ai-slop check the prose that an agent writes while it works in a project. They apply the deterministic scans of the bundle, which the review skills run before their reading pass, so an issue reaches the agent at the moment it writes the text. The rules that need judgment stay with `/ai-slop:review` and its variants.
 
 ## Turn the hooks on and off
 
@@ -33,11 +33,11 @@ Claude Code loads the hooks at the start of a session. Codex runs the hooks of `
 
 An edit counts for a prose file, such as Markdown, plain text, or LaTeX, and for the comments of a source file. The hook skips a file that Git ignores, a file of another repository, and a file that matches `exclude` in `[scans]`. A post is the title, the body, or the comment that `gh pr|issue create|edit|comment|review|close|reopen`, `glab mr|issue create|update|note`, `gh api` or `glab api` with text fields, or `git push -o merge_request.title=...` sends. `scripts/shell_line.py` reads them from the command without running it, also from a heredoc, a file that the command writes first, and the string of `bash -c`. Its docstring lists the forms that it does not follow. A post tool is a tool that a `[[post-tools]]` table defines, such as the tool of an MCP server that posts to a chat. Claude Code and pi pass the call of each such tool to the hook, and Codex passes it when the matcher `Bash|mcp__.*` matches the name of the tool. Codex sends the brief of a subagent encrypted, and pi does not pass the report of a subagent to an extension, so the hooks do not check these texts there.
 
-## Findings and candidates
+## Issues and warnings
 
-`scripts/check_prose.py` runs the scans and sorts each row into a finding or a candidate, with the rule name and key that a review uses:
+`scripts/check_prose.py` runs the scans and sorts each row into an issue or a warning, with the rule name and key that a review uses:
 
-| Scan | Finding | Candidate |
+| Scan | Issue | Warning |
 |---|---|---|
 | `scan_glyphs.py` | An em-dash (`G.em-dash-glyphs`), or an arrow, a curly quote, an ellipsis, or a non-breaking space (`G.ascii-glyphs`) in prose | The same glyph in a quotation, a block quote, or a `% GROUNDING` comment, an en-dash outside a range, and an ASCII dash (`G.em-dashes`) |
 | `scan_reference.py` | None | Every row, under the **Reference** rule of its kind, or under `G.no-plus-noun` for *no* + noun after a verb such as *has*, *needs*, or *found*, after *there is*, or after *with* |
@@ -45,7 +45,7 @@ An edit counts for a prose file, such as Markdown, plain text, or LaTeX, and for
 | `scan_sentences.py`, with `ste` | A sentence of more than 35 words (`T.short-sentences`) | The other rows of the STE layer |
 | `scan_glossary.py`, with a glossary | None | Each use of a word that the glossary avoids (`G.one-term`) |
 
-A glyph in code, such as fenced code, a code span, or a LaTeX verbatim environment, is no row. A finding of an edit or a commit comes back to the agent at once: the hook exits with code 2, Claude Code shows the rows to the model, Codex puts them in place of the tool result, and pi appends them to the tool result. The hook refuses a post, a brief, or a report with a finding once, with the rows as the reason. A finding can be wrong, such as a glyph in a quotation, so the identical text goes through the second time, with the rows as a note for the agent and a message for the user. After three refusals of one kind of text, the texts of that kind go through in the same way until the next prompt. A candidate never blocks and comes back as a note. A reply never blocks: the hook records its findings at the end of the turn and gives them to the agent with the next prompt.
+A glyph in code, such as fenced code, a code span, or a LaTeX verbatim environment, is no row. An issue of an edit or a commit comes back to the agent at once: the hook exits with code 2, Claude Code shows the rows to the model, Codex puts them in place of the tool result, and pi appends them to the tool result. The hook refuses a post, a brief, or a report with an issue once, with the rows as the reason. An issue can be wrong, such as a glyph in a quotation, so the identical text goes through the second time, with the rows as a note for the agent and a message for the user. After three refusals of one kind of text, the texts of that kind go through in the same way until the next prompt. A warning never blocks and comes back as a note. A reply never blocks: the hook records its issues at the end of the turn and gives them to the agent with the next prompt.
 
 ## Configuration
 
@@ -55,4 +55,4 @@ A glyph in code, such as fenced code, a code span, or a LaTeX verbatim environme
 - `[scans]` sets `ste` (`true`, or a list of kinds such as `["briefs"]`), the `glossary` file (default `GLOSSARY.md`, and `""` turns it off), and `exclude`, the shell patterns of the files that the check of an edit skips, relative to the root of the repository.
 - Each `[[post-tools]]` table defines a post tool with `name`, a regular expression for the whole name of the tool, and `fields`, the fields of its input that hold the text (default `["text"]`).
 
-The hook keeps a record of each session in `.ai-slop/state/`, which ignores itself in Git. The record holds the hashes of the refused texts, the refusals of the current turn, the HEAD of each directory of a commit until the command ends, and the findings of the last reply. It does not hold a post, a brief, or a report, and a prompt deletes the records that nobody changed for 30 days.
+The hook keeps a record of each session in `.ai-slop/state/`, which ignores itself in Git. The record holds the hashes of the refused texts, the refusals of the current turn, the HEAD of each directory of a commit until the command ends, and the issues of the last reply. It does not hold a post, a brief, or a report, and a prompt deletes the records that nobody changed for 30 days.

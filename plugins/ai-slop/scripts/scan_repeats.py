@@ -7,7 +7,7 @@ from one place of a document into another, such as the weaknesses of a review
 form copied into its detailed comments. The copy reads fluently where it
 stands, and the first occurrence may be pages away. This scan lists every
 sentence that repeats text from an earlier sentence of the same file. It prints
-one tab-separated line per candidate to stdout:
+one tab-separated line per warning to stdout:
 
     <file>:<line>:<col>\\trepeat\\t<context>
 
@@ -16,7 +16,7 @@ sentence. `<context>` gives the line of the earlier sentence, then ` | `, then
 the later sentence with whitespace collapsed, capped at 120 characters, as in
 `line 25 | The comparison with cargo-fuzz is not fair because ...`.
 
-A sentence is a candidate when it shares a run of at least MIN_RUN words with an
+A sentence is a warning when it shares a run of at least MIN_RUN words with an
 earlier sentence, or repeats an earlier sentence of at least MIN_EXACT words
 whole, after case, punctuation, and whitespace are normalized. That covers a
 verbatim copy, a copy with a changed ending, and a short sentence pasted twice.
@@ -25,12 +25,12 @@ out, because a template or form label that every section repeats is not a
 paste, and a paste usually occurs twice. Text that such a sentence shares with a
 differently worded one is still listed. Each later sentence is listed once, at
 the earliest sentence it repeats. Repeats inside one sentence are not listed.
-On a set of 126 peer-review files, the scan listed about eight candidates per
+On a set of 126 peer-review files, the scan listed about eight warnings per
 file, and about half of them were form labels that the review skips.
 
-This scan is a CANDIDATE finder, not a verdict, like scan_reference.py. The
+This scan lists WARNINGS, not verdicts, like scan_reference.py. The
 caller must apply the test in the rule before reporting: a brief reminder that the
-argument needs is acceptable, and a second copy is a finding. The paragraph and
+argument needs is acceptable, and a second copy is an issue. The paragraph and
 sentence splitting come from scan_sentences.py, so the same text is skipped:
 fenced code blocks, YAML front matter, Markdown headings, tables, block quotes,
 and HTML comments, and in a `.tex` file the comments, the preamble, the

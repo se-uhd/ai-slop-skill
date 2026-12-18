@@ -2,44 +2,44 @@
 """check_prose.py [--ste] [--glossary=<path>] <file> [<file> ...]
 
 Checks prose with the deterministic scans of ai-slop and sorts each row of a
-scan into a finding or a candidate. prose_hook.py checks the texts that an
+scan into an issue or a warning. prose_hook.py checks the texts that an
 agent writes with it, and the command line runs the same checks on a file,
 such as a brief before an agent sends it. It prints one line per row:
 
-    <file>:<line>:<col>: finding|candidate: <rule> (<key>): <detail>
+    <file>:<line>:<col>: issue|warning: <rule> (<key>): <detail>
 
-A finding is a row that a script decides. The hooks return it to the agent
-and refuse a post, a brief, or a report that has one. A candidate needs the
+An issue is a row that a script decides. The hooks return it to the agent
+and refuse a post, a brief, or a report that has one. A warning needs the
 judgment that the review skills apply, so it is a note and never blocks.
 
 The scans and their rows:
 
   - scan_glyphs.py: an em-dash (`G.em-dash-glyphs`) and an arrow, a curly
     quote, an ellipsis, or a non-breaking space (`G.ascii-glyphs`) are
-    findings in prose. The same glyphs are candidates in a
+    issues in prose. The same glyphs are warnings in a
     quotation (between straight or curly double quotes, or ``...'' in LaTeX),
     in a Markdown block quote, and in a `% GROUNDING` comment, because a quote
     keeps the glyphs of its source. A glyph in fenced code, in a code span, in
     a LaTeX verbatim environment, or in `\\verb` is no row, and neither is an
     en-dash between digits, as in a range. Any other en-dash and an ASCII dash
-    are candidates for the per-mark judgment of **Reserve em-dashes for
-    genuine interruptions** (`G.em-dashes`).
-  - scan_reference.py: every row is a candidate for the rule of its kind, a
+    are warnings for the per-mark judgment of **Reserve em-dashes for
+    interruptions and appositives that need setting off** (`G.em-dashes`).
+  - scan_reference.py: every row is a warning for the rule of its kind, a
     **Reference** rule or, for a no-noun row, **Restate *no* + noun phrase as
     a negated clause** (`G.no-plus-noun`).
-  - scan_repeats.py: every row is a candidate for **Refer back instead of
+  - scan_repeats.py: every row is a warning for **Refer back instead of
     repeating** (`G.refer-back`).
-  - scan_sentences.py, with `--ste`: a sentence of more than 35 words is a
-    finding, since **Keep most sentences short** (`T.short-sentences`) splits
-    every such sentence. The other rows are candidates.
+  - scan_sentences.py, with `--ste`: a sentence of more than 35 words is an
+    issue, since **Keep most sentences short** (`T.short-sentences`) splits
+    every such sentence. The other rows are warnings.
   - scan_glossary.py, with `--glossary`: every use of a word that the glossary
-    avoids is a candidate for **Use one term for one concept** (`G.one-term`),
+    avoids is a warning for **Use one term for one concept** (`G.one-term`),
     since its row defines the scope of the word.
 
 A file with a prose extension (scan_repo.PROSE_EXTS) is scanned as a whole. In
 a source or configuration file that scan_repo.py reads, only the comments are
-scanned, each at its own line. Exit codes: 0 without findings, 1 with at least
-one finding, and 2 on a usage error or when no file could be read.
+scanned, each at its own line. Exit codes: 0 without issues, 1 with at least
+one issue, and 2 on a usage error or when no file could be read.
 """
 import contextlib
 import importlib
@@ -75,7 +75,7 @@ RULES = {
     'nominalization': ('Replace nominalizations with verbs', 'T.verbs-not-nouns'),
     'glossary': ('Use one term for one concept', 'G.one-term'),
 }
-# The fix of each glyph that is a finding.
+# The fix of each glyph that is an issue.
 FIXES = {
     'em-dash': 'rewrite with a comma, a colon, or a period, or use `---` in LaTeX',
     'arrow': 'write a word or the ASCII `->`',
@@ -83,7 +83,7 @@ FIXES = {
     'ellipsis': 'type three periods',
     'nbsp': 'type a normal space, or `~` in LaTeX',
 }
-FINDING_GLYPHS = set(FIXES)
+ISSUE_GLYPHS = set(FIXES)
 MAX_WORDS = 35  # T.short-sentences splits every sentence above this count
 
 ROW_RE = re.compile(r'^(?P<path>.*):(?P<line>\d+):(?P<col>\d+)\t(?P<kind>[\w-]+)\t(?P<context>.*)$')
@@ -101,18 +101,18 @@ TEX_SKIP_END_RE = re.compile(r'\\end\{(?:verbatim|lstlisting|minted|comment)\*?\
 
 
 class Row:
-    """One row of a scan: its location, its rule, and whether it is a
-    finding."""
+    """One row of a scan: its location, its rule, and whether it is an
+    issue."""
 
-    def __init__(self, line, col, kind, detail, finding):
+    def __init__(self, line, col, kind, detail, issue):
         self.line, self.col, self.kind = line, col, kind
         self.rule, self.key = RULES[kind]
         self.detail = detail
-        self.finding = finding
+        self.issue = issue
 
     def format(self, where):
         """The row as one line, with `where` naming the text or the file."""
-        label = 'finding' if self.finding else 'candidate'
+        label = 'issue' if self.issue else 'warning'
         return f'{where}:{self.line}:{self.col}: {label}: {self.rule} ({self.key}): {self.detail}'
 
 
@@ -172,10 +172,10 @@ def glyph_row(kind, line, col, context, where, is_tex):
     comment = TEX_COMMENT_RE.search(line) if is_tex else None
     quoted = (where == 'quote' or inside(i, spans(TEX_QUOTE_RE if is_tex else QUOTE_RE, line))
               or bool(comment and i > comment.start() and GROUNDING_RE.match(line[comment.start():])))
-    finding = kind in FINDING_GLYPHS and not quoted
-    if finding:
+    issue = kind in ISSUE_GLYPHS and not quoted
+    if issue:
         return Row(0, col, kind, f'{kind}: {FIXES[kind]}: {context}', True)
-    reason = 'in a quotation' if quoted and kind in FINDING_GLYPHS else 'judge the mark'
+    reason = 'in a quotation' if quoted and kind in ISSUE_GLYPHS else 'judge the mark'
     return Row(0, col, kind, f'{kind} ({reason}): {context}', False)
 
 
@@ -207,12 +207,12 @@ def classify(scan_rows, text, is_tex):
             row.line = line_no
         elif kind == 'long-sentence':
             words = WORDS_RE.match(context)
-            finding = bool(words) and int(words.group(1)) > MAX_WORDS
-            row = Row(line_no, col, kind, f'{kind}: {context}', finding)
+            issue = bool(words) and int(words.group(1)) > MAX_WORDS
+            row = Row(line_no, col, kind, f'{kind}: {context}', issue)
         else:
             row = Row(line_no, col, kind, f'{kind}: {context}', False)
         rows.append(row)
-    rows.sort(key=lambda r: (not r.finding, r.line, r.col))
+    rows.sort(key=lambda r: (not r.issue, r.line, r.col))
     return rows
 
 
@@ -294,7 +294,7 @@ def main(argv):
     if not paths:
         print('usage: check_prose.py [--ste] [--glossary=<path>] <file> [<file> ...]', file=sys.stderr)
         return 2
-    findings = checked = 0
+    issues = checked = 0
     for path in paths:
         rows = check_file(path, ste, glossary)
         if rows is None:
@@ -304,11 +304,11 @@ def main(argv):
         checked += 1
         for row in rows:
             print(row.format(path))
-            findings += row.finding
+            issues += row.issue
     if not checked:
         return 2
-    print(f'checked {checked} file(s); {findings} finding(s)', file=sys.stderr)
-    return 1 if findings else 0
+    print(f'checked {checked} file(s); {issues} issue(s)', file=sys.stderr)
+    return 1 if issues else 0
 
 
 if __name__ == '__main__':

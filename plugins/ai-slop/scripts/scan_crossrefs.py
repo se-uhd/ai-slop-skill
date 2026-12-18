@@ -9,7 +9,7 @@ paper section by section does not notice that nothing references a figure
 defined in an \input file, and it overlooks one lowercase "section~\ref" among
 a few hundred references. This scan follows \input and \include from each root,
 resolves labels and references across all files of the run, and prints one
-tab-separated line per candidate to stdout:
+tab-separated line per warning to stdout:
 
     <file>:<line>:<col>\t<kind>\t<context>
 
@@ -55,12 +55,12 @@ commented-out sentence references is listed. The three text kinds also skip
 the keys and URLs in the arguments of labels, references, citations, and \url,
 so a key such as `TABLE 1: Demographics` is not read as a hard-coded number.
 
-This scan is a CANDIDATE finder, not a verdict, like scan_reference.py. The
-caller must apply the rules before reporting. A lowercase or doubled name is a
-finding with a corrected revision. A hard-coded number is a finding when the
+This scan lists WARNINGS, not verdicts, like scan_reference.py. The
+caller must apply the rules before reporting. A lowercase or doubled name is an
+issue with a corrected revision. A hard-coded number is an issue when the
 label it stands for is identifiable, and a reference to the section or table
-of another paper ("Table 2 of \citet{...}") is not a finding. An unreferenced
-float is a finding that adds the reference when a sentence is already about
+of another paper ("Table 2 of \citet{...}") is not an issue. An unreferenced
+float is an issue that adds the reference when a sentence is already about
 it, and goes to author judgment otherwise, since only the author can write that
 sentence or remove the float.
 
@@ -77,10 +77,10 @@ Known limitations:
 
 A one-line summary is always printed to stderr:
 
-    scanned 4 file(s), 12 float(s), 87 referenced label(s); 3 candidate(s) \
+    scanned 4 file(s), 12 float(s), 87 referenced label(s); 3 warning(s) \
 [unreferenced-float=1 lowercase-ref=1 name-before-autoref=0 hard-coded-ref=1]
 
-Exits 0 when at least one input file was read, whether or not candidates were
+Exits 0 when at least one input file was read, whether or not warnings were
 found. Exits 2 on a usage error: no arguments, or none of the given roots could
 be read.
 """
@@ -303,7 +303,7 @@ def floats(src, by_path):
 
 def text_rows(src):
     """Yield (offset, kind) for the lowercase, doubled, and hard-coded
-    reference candidates in `src`."""
+    reference warnings in `src`."""
     for m in NAME_BEFORE_REF_RE.finditer(src.text):
         cmd = m.group('cmd')
         if cmd in NOT_REFS:
@@ -362,7 +362,7 @@ def main(argv):
 
     breakdown = ' '.join(f"{k}={counts[k]}" for k in KINDS)
     print(f"scanned {len(sources)} file(s), {n_floats} float(s), {len(refs)} referenced label(s); "
-          f"{sum(counts.values())} candidate(s) [{breakdown}]", file=sys.stderr)
+          f"{sum(counts.values())} warning(s) [{breakdown}]", file=sys.stderr)
     return 0
 
 

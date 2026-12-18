@@ -11,7 +11,7 @@ metadata:
 
 This skill checks a document (LaTeX, PDF, or plain prose) for AI slop and rule violations and produces a structured report. The bundled files are at `../../shared/`.
 
-**Audience and tone.** The default user is an author reviewing their own draft. Frame findings as suggestions for clearer prose, not as violations. If a co-author or reviewer invokes this skill, treat the output as a starting point for revision, not as a rejection rubric.
+**Audience and tone.** The default user is an author reviewing their own draft. Frame issues as suggestions for clearer prose, not as violations. If a co-author or reviewer invokes this skill, treat the output as a starting point for revision, not as a rejection rubric.
 
 ## Client and paths
 
@@ -27,7 +27,7 @@ Invoke this skill when the user:
 2. Hands you a path to a `.tex`, `.pdf`, or text file, or runs `/ai-slop:review` from the project directory.
 3. Is preparing a draft for submission and wants a final pass.
 
-Do not invoke for unrelated SE work that happens to mention writing. If the user wants to apply the findings of an existing report, switch to `/ai-slop:revise`.
+Do not invoke for unrelated SE work that happens to mention writing. If the user wants to apply the issues of an existing report, switch to `/ai-slop:revise`.
 
 ## Inputs
 
@@ -67,43 +67,43 @@ When both LaTeX source and PDF are available for the same paper, prefer the LaTe
    - **STE mode?** When the user passed `--ste`, also load `rules-ste.md`, whatever the two decisions above chose. Where it and the general layer set different limits for the same construction, such as the exceptions for passive voice, apply the STE limit (`T.precedence`).
    - **Economist mode?** When the user passed `--economist`, also load `rules-economist.md`, whatever the preceding decisions chose. Keep explicit conventions from the other layers and apply the stricter STE limits when both optional layers are selected (`E.precedence`).
 
-   Read each selected layer file. Each layer contributes its own rules and its own self-check section. Apply them together. The `Rule` field of a finding must carry the rule name as written in the layer, followed by its key in parentheses, as in `Default to a period instead of a semicolon (G.semicolons)`.
+   Read each selected layer file. Each layer contributes its own rules and its own self-check section. Apply them together. The `Rule` field of an issue must carry the rule name as written in the layer, followed by its key in parentheses, as in `Default to a period instead of a semicolon (G.semicolons)`.
 
-3. **Per-section pass.** For each paper section, read the prose in context before applying the rules. Apply **Use the rules as diagnostics, and judge each passage before changing it** (`G.context-first`): identify the purpose of the sentence and the concrete problem that an edit would solve, and report a match only when it causes a demonstrated problem in this passage. A word match or a metric is not proof of poor writing or LLM authorship. Check continuity across neighboring paragraphs under `G.connected-prose`, and ensure that suggested replacements preserve the development of the argument as well as individual claims. For each confirmed finding, record:
+3. **Per-section pass.** For each paper section, read the prose in context before applying the rules. Apply **Use the rules as diagnostics, and judge each passage before changing it** (`G.context-first`): identify the purpose of the sentence and the concrete problem that an edit would solve, and report a match only when it causes a demonstrated problem in this passage. A word match or a metric is not proof of poor writing or LLM authorship. Check continuity across neighboring paragraphs under `G.connected-prose`, and ensure that suggested replacements preserve the development of the argument as well as individual claims. For each confirmed issue, record:
    - The rule name with its key, as in `Default to a period instead of a semicolon (G.semicolons)`.
    - The location (`file:line` for LaTeX; `Section: <name>` for PDF).
    - A short verbatim quote of the offending text, with enough surrounding context to make the quote unique within the paper.
    - A concrete suggested replacement that solves the stated problem while preserving purpose, logical relations, scope, emphasis, and voice.
    - A **Reason** with an explanation of the problem in context and of the benefit of the replacement. A rule name or a preference for shorter or more explicit wording is not sufficient. Identify a correction required only by an explicit convention as a convention correction.
 
-   For a **Reference** finding (an unanchored pronoun, a summarizing noun, or a first-mention definite) and for an empty head noun (`G.be-concrete`), record a suggested revision only when the intended referent is identifiable with confidence from the text. Otherwise list it under **Items requiring author judgment** with the candidate readings, so that revise mode does not insert a guessed noun.
+   For a **Reference** issue (an unanchored pronoun, a summarizing noun, or a first-mention definite) and for an empty head noun (`G.be-concrete`), record a suggested revision only when the intended referent is identifiable with confidence from the text. Otherwise list it under **Items requiring author judgment** with the candidate readings, so that revise mode does not insert a guessed noun.
 
    In STE mode or Economist mode, read `references/optional-layers.md` before the pass and apply its instructions for the selected layers.
 
-   When the scientific layer is loaded, do not fetch cited sources. If a claim attributed to a citation looks unsupported by what you know of the cited work (`S.ground-claims`), list it under **Items requiring author judgment** with the reason, not as a finding that rewrites the claim, because revise mode would apply that edit although nobody has read the source. For LaTeX, step 5 also lists the citation as a grounding to-do, and `/ai-slop:ground` checks the claim against the retrieved source.
+   When the scientific layer is loaded, do not fetch cited sources. If a claim attributed to a citation looks unsupported by what you know of the cited work (`S.ground-claims`), list it under **Items requiring author judgment** with the reason, not as an issue that rewrites the claim, because revise mode would apply that edit although nobody has read the source. For LaTeX, step 5 also lists the citation as a grounding to-do, and `/ai-slop:ground` checks the claim against the retrieved source.
 
-4. **Cross-cutting metrics.** Compute and record the metrics for the layers in scope (when only the general layer is loaded, skip the scientific metrics: verb-tense compliance and the "significant" audit). Read `references/metrics.md` before you start. It gives the command, the output format, and the test that turns a row into a finding for each scan, and the target of each metric. Run the deterministic scans first, instead of counting by eye, because the per-section reading pass undercounts glyphs, reference candidates, and sentence lengths:
+4. **Cross-cutting metrics.** Compute and record the metrics for the layers in scope (when only the general layer is loaded, skip the scientific metrics: verb-tense compliance and the "significant" audit). Read `references/metrics.md` before you start. It gives the command, the output format, and the test that turns a row into an issue for each scan, and the target of each metric. Run the deterministic scans first, instead of counting by eye, because the per-section reading pass undercounts glyphs, reference warnings, and sentence lengths:
    - Glyph and dash tells, from `scan_glyphs.py` over the paper file(s).
-   - Reference and *no* + noun candidates, from `scan_reference.py` over the paper file(s).
+   - Reference and *no* + noun warnings, from `scan_reference.py` over the paper file(s).
    - Repeated sentences, from `scan_repeats.py` over the paper file(s), or over the text of a PDF saved as a `.txt` file.
-   - Cross-reference candidates (LaTeX only), from `scan_crossrefs.py` over the LaTeX root.
-   - Sentence candidates (STE mode only), from `scan_sentences.py` over the paper file(s), or over the text of a PDF saved as a `.txt` file.
+   - Cross-reference warnings (LaTeX only), from `scan_crossrefs.py` over the LaTeX root.
+   - Sentence warnings (STE mode only), from `scan_sentences.py` over the paper file(s), or over the text of a PDF saved as a `.txt` file.
 
-   These counts are secondary signals, not the findings. A page can sit within every target in `references/metrics.md` and still contain an individual mark that is the wrong choice. When a specific em-dash, colon, or semicolon should be a different mark, record it as a per-section finding under step 3 (with the corrected punctuation as the suggested revision), regardless of the per-page count. The most common case is a semicolon joining two independent clauses that a period would separate, especially when the second clause opens with we, it, this, they, or these. Promote an em-dash standing in for a period, and a colon used as a generic mid-sentence pause, the same way.
+   These counts are secondary signals, not the issues. A page can sit within every target in `references/metrics.md` and still contain an individual mark that is the wrong choice. When a specific em-dash, colon, or semicolon should be a different mark, record it as a per-section issue under step 3 (with the corrected punctuation as the suggested revision), regardless of the per-page count. The most common case is a semicolon joining two independent clauses that a period would separate, especially when the second clause opens with we, it, this, they, or these. Promote an em-dash standing in for a period, and a colon used as a generic mid-sentence pause, the same way.
 
 5. **Citations and BibTeX (LaTeX only).** Read `references/citations.md` before this step. For each check below, it gives the command, the output format, the known limitations, and how to report the result. Scan for:
    - Citation clusters with three or more keys, and `\cite{}` calls without a nearby grounding comment, with `find_citation_issues.py` over the LaTeX root. List every `\cite{}` without a grounding comment under **Grounding to-do** in every review.
    - Spelled-out author names that should use `\citeauthor{}`. The script does not check this. Scan manually.
-   - `.bib` entries with missing required fields, with `check_bib_fields.py` over the bib files that the LaTeX root names. Report each printed entry as a finding.
+   - `.bib` entries with missing required fields, with `check_bib_fields.py` over the bib files that the LaTeX root names. Report each printed entry as an issue.
    - Hallucinated or mismatched references, with `verify_references.py` over the same `.bib` files. Report its rows under **Reference verification**, and apply the sanity check in `references/citations.md` before you call a reference likely fabricated.
 
 6. **Write the report.** Save the assessment as `ai-slop-report.md` in the user's current working directory. The report is a generated artifact and must never be committed. If the working directory is inside a git repository, resolve its root with `git rev-parse --show-toplevel` and, when the top-level `.gitignore` does not already list `ai-slop-report.md`, append that line (creating the file if absent).
 
-   Then run `python3 "<skill-dir>/../../scripts/lint_markdown.py" --fix ai-slop-report.md`. If the linter exits non-zero, read its stdout findings (one per line, tab-separated `<file>:<line>\t<rule>\t<message>`), revise the report in place to address each, and re-run the linter. Repeat at most three iterations. After the third pass, proceed regardless of what the linter reports. The lint loop is internal quality control. Do not mention lint output, rule names, exit codes, or iteration counts in the user-facing summary.
+   Then run `python3 "<skill-dir>/../../scripts/lint_markdown.py" --fix ai-slop-report.md`. If the linter exits non-zero, read its stdout issues (one per line, tab-separated `<file>:<line>\t<rule>\t<message>`), revise the report in place to address each, and re-run the linter. Repeat at most three iterations. After the third pass, proceed regardless of what the linter reports. The lint loop is internal quality control. Do not mention lint output, rule names, exit codes, or iteration counts in the user-facing summary.
 
    Then read the file back and quote its contents verbatim in your reply, rather than writing the report text a second time, so that the printed version is identical to the file. Use the template in `references/report-template.md`, whose schema revise mode parses. Name the selected optional layers in the Summary. Write the report prose and suggested revisions under those layers too (`T.scope`, `E.scope`), keeping quotations unchanged.
 
-7. **Stop after the report.** Do not modify the paper. If the user wants the findings applied, route them to `/ai-slop:revise`.
+7. **Stop after the report.** Do not modify the paper. If the user wants the issues applied, route them to `/ai-slop:revise`.
 
 ## Bundled files
 
@@ -114,7 +114,7 @@ When both LaTeX source and PDF are available for the same paper, prefer the LaTe
 ## Constraints
 
 - **Quote verbatim.** The `Quote` field must match the paper text exactly, with enough surrounding context to be unique. Revise mode relies on exact-match lookup.
-- **Suggest concrete revisions.** Avoid vague guidance ("rewrite to be clearer"). Where a rule has a specific replacement (e.g., a banned phrase, a restricted word, or a tense correction), provide it. For judgment-call findings, put them in "Items requiring author judgment" rather than "Findings by section".
-- **Preserve the argument, not just the facts.** A `Suggested revision` must preserve the purpose of the sentence, its conceptual distinctions, logical relations, emphasis, scope, and evidential strength as well as its factual content. A purpose statement, contrast, or useful summary is not filler merely because it is abstract. Prefer a local fix. Leave clear, effective prose alone unless the alternative has a benefit that the finding states (`G.context-first`). Propose deletion only for genuine empty filler or when the author has asked for cuts, and do not remove substantive content just to satisfy a style test.
+- **Suggest concrete revisions.** Avoid vague guidance ("rewrite to be clearer"). Where a rule has a specific replacement (e.g., a banned phrase, a restricted word, or a tense correction), provide it. For judgment-call issues, put them in "Items requiring author judgment" rather than "Issues by section".
+- **Preserve the argument, not just the facts.** A `Suggested revision` must preserve the purpose of the sentence, its conceptual distinctions, logical relations, emphasis, scope, and evidential strength as well as its factual content. A purpose statement, contrast, or useful summary is not filler merely because it is abstract. Prefer a local fix. Leave clear, effective prose alone unless the alternative has a benefit that the issue states (`G.context-first`). Propose deletion only for genuine empty filler or when the author has asked for cuts, and do not remove substantive content just to satisfy a style test.
 - **Do not editorialize.** Do not flag stylistic choices that the rules do not address (e.g., theoretical contribution, novelty argument), even if you notice them.
 - **Do not modify the paper.** Write only `ai-slop-report.md` in the working directory, plus the report name in the top-level `.gitignore` when that line is missing (step 6).

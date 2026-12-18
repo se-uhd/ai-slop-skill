@@ -2,8 +2,9 @@
 
 The checks against `ai-slop-report.md` and `WRITING.md`:
 
-  finding-block-missing-label   `ai-slop-report.md`: a `#### Finding N`
-                                block is missing one of the four labels
+  issue-block-missing-label     `ai-slop-report.md`: a `#### Issue N`
+                                block, or a `#### Finding N` block of an
+                                older report, is missing one of the four labels
                                 (`**Rule:**`, `**Location:**`, `**Quote:**`,
                                 `**Suggested revision:**`).
   writing-md-structure          `WRITING.md`: an H1 after the title. A
@@ -22,21 +23,22 @@ SKILL_NAME = "ai-slop"
 
 REPORT_H1_BODY = "AI Slop Review"
 WRITING_H1_BODIES = ("Writing rules for this project", "Writing rules for this paper")
-FINDING_LABELS = (
+ISSUE_LABELS = (
     "**Rule:**",
     "**Location:**",
     "**Quote:**",
     "**Suggested revision:**",
 )
 
-FINDING_HEADER_RE = re.compile(r'^####\s+Finding\s+\d+')
+# A report from a release before 2026-12_rev11 has `#### Finding N` blocks.
+ISSUE_HEADER_RE = re.compile(r'^####\s+(?:Issue|Finding)\s+\d+')
 HEADING_RE = re.compile(r'^(#{1,6})\s+(.*)$')
 FENCE_OPENER_RE = re.compile(r'^(`{3,})')
 FENCE_CLOSER_RE = re.compile(r'^(`{3,})\s*$')
 
 
 def schema_findings(text, path):
-    findings = []
+    issues = []
     lines = text.split('\n')
     if lines and lines[-1] == '':
         lines = lines[:-1]
@@ -47,8 +49,8 @@ def schema_findings(text, path):
     if lines and lines[0].strip() == '---':
         in_frontmatter = True
 
-    finding_blocks = []
-    current_finding = None
+    issue_blocks = []
+    current_issue = None
     is_report = False
     is_writing = False
 
@@ -77,37 +79,37 @@ def schema_findings(text, path):
                     is_report = True
                 elif body in WRITING_H1_BODIES:
                     is_writing = True
-            if FINDING_HEADER_RE.match(line):
-                if current_finding is not None:
-                    finding_blocks.append(current_finding)
-                current_finding = (i, [])
+            if ISSUE_HEADER_RE.match(line):
+                if current_issue is not None:
+                    issue_blocks.append(current_issue)
+                current_issue = (i, [])
             else:
-                if current_finding is not None:
-                    finding_blocks.append(current_finding)
-                    current_finding = None
+                if current_issue is not None:
+                    issue_blocks.append(current_issue)
+                    current_issue = None
             continue
 
-        if current_finding is not None:
-            current_finding[1].append(line)
+        if current_issue is not None:
+            current_issue[1].append(line)
 
-    if current_finding is not None:
-        finding_blocks.append(current_finding)
+    if current_issue is not None:
+        issue_blocks.append(current_issue)
 
     if is_report:
-        for header_line, content in finding_blocks:
+        for header_line, content in issue_blocks:
             joined = '\n'.join(content)
-            for label in FINDING_LABELS:
+            for label in ISSUE_LABELS:
                 if label not in joined:
-                    findings.append((
-                        header_line, 'finding-block-missing-label',
-                        f'Finding block is missing {label}',
+                    issues.append((
+                        header_line, 'issue-block-missing-label',
+                        f'Issue block is missing {label}',
                     ))
 
     if is_writing:
         for ln, _, _ in [h for h in headings if h[1] == 1][1:]:
-            findings.append((
+            issues.append((
                 ln, 'writing-md-structure',
                 'an H1 after the title of WRITING.md',
             ))
 
-    return findings
+    return issues

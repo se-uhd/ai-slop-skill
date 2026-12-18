@@ -122,7 +122,7 @@ a pushed tag that others can pull:
   `docs/hooks.md` covers them. A module that the hook imports must go into
   `MODULES`, and `test_setup_hooks_writes_and_removes_the_configuration`
   fails without it. The hooks apply only rows that a script decides as
-  findings (`check_prose.py`), and every other row is a note.
+  issues (`check_prose.py`), and every other row is a note.
 - **Commit messages must also follow the general layer.** They are prose, and
   `/ai-slop:review-repo` scans them with every other file. Correcting a pushed
   message means rewriting history, which rule 3 above allows only as a

@@ -67,8 +67,8 @@ CODEX_HOOKS = {
 
 CONFIG_TEMPLATE = '''\
 # The hooks of ai-slop check the prose that an agent writes in this project
-# with the deterministic scans of ai-slop. A finding goes back to the agent
-# with its rule and its line, and a candidate that needs judgment is a note.
+# with the deterministic scans of ai-slop. An issue goes back to the agent
+# with its rule and its line, and a warning that needs judgment is a note.
 # /ai-slop:hooks wrote this file, and `/ai-slop:hooks --off` removes the hooks
 # from the project. A change applies to the next event.
 
@@ -79,13 +79,13 @@ commits = true  # the message of each new commit, after `git commit`
 posts = true    # titles, bodies, and comments of gh, glab, and git push, before the call
 briefs = true   # the brief to a subagent, before the call
 reports = true  # the report of a subagent, before it returns
-replies = true  # the findings in the last reply, as a note at the next prompt
+replies = true  # the issues in the last reply, as a note at the next prompt
 
 [scans]
 # The sentence scan of the STE layer: true for all kinds, or a list of kinds,
 # such as ["briefs", "reports"].
 ste = false
-# The glossary whose vocabulary to avoid gives candidates. "" turns it off.
+# The glossary whose vocabulary to avoid gives warnings. "" turns it off.
 glossary = "GLOSSARY.md"
 # The files that the check of an edit skips, as shell patterns relative to the
 # root of the repository, such as a file about glyphs.

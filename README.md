@@ -92,7 +92,7 @@ For Claude Code, Codex, and pi, use the installation instructions above. For ano
 
 ## Hooks
 
-The hooks check the prose that an agent writes in one project while it works, in Claude Code, Codex, and pi. They apply the deterministic scans of the bundle to the files that the agent edits, its commit messages, the titles and bodies that it posts with `gh` or `glab`, the briefs and reports of subagents, and its replies. A finding, such as an em-dash or an arrow in prose, goes back to the agent with its rule and its line, and the hooks refuse a post, a brief, or a report with a finding once. A candidate that needs judgment is a note that never blocks.
+The hooks check the prose that an agent writes in one project while it works, in Claude Code, Codex, and pi. They apply the deterministic scans of the bundle to the files that the agent edits, its commit messages, the titles and bodies that it posts with `gh` or `glab`, the briefs and reports of subagents, and its replies. An issue, such as an em-dash or an arrow in prose, goes back to the agent with its rule and its line, and the hooks refuse a post, a brief, or a report with an issue once. A warning that needs judgment is a note that never blocks.
 
 The hooks are off until a project turns them on. `/ai-slop:hooks` writes their configuration into the project (`.ai-slop/`, `.claude/settings.json`, `.codex/hooks.json`, and `.pi/extensions/ai-slop-hooks.ts`) and never into the global configuration of a client. To turn off one kind of text, set it to `false` in `.ai-slop/hooks.toml`. To turn off all hooks, run `/ai-slop:hooks --off`, which removes the hooks and their configuration from the project. [Hooks](docs/hooks.md) covers the events, the configuration, and the limits.
 

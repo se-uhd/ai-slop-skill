@@ -1,6 +1,6 @@
 ---
 name: hooks
-description: Turn on, update, or turn off the hooks of ai-slop in one project. The hooks check the prose that an agent writes in Claude Code, Codex, and pi with the deterministic scans of ai-slop. They check edited files, commit messages, the texts that the agent posts with gh, glab, or an MCP tool, the briefs and reports of subagents, and its replies, and they return each finding with its rule and line. Use when the user asks to set up, update, configure, or remove the writing hooks, or runs `/ai-slop:hooks`. Writes `.ai-slop/` and the hook configuration of each client into the project and never into the global configuration. `--off` removes them.
+description: Turn on, update, or turn off the hooks of ai-slop in one project. The hooks check the prose that an agent writes in Claude Code, Codex, and pi with the deterministic scans of ai-slop. They check edited files, commit messages, the texts that the agent posts with gh, glab, or an MCP tool, the briefs and reports of subagents, and its replies, and they return each issue with its rule and line. Use when the user asks to set up, update, configure, or remove the writing hooks, or runs `/ai-slop:hooks`. Writes `.ai-slop/` and the hook configuration of each client into the project and never into the global configuration. `--off` removes them.
 license: CC-BY-4.0
 metadata:
   version: "2026-12_rev10"
@@ -9,7 +9,7 @@ metadata:
 
 # AI Slop Review: hooks mode
 
-This skill turns on the hooks of ai-slop in one project, or turns them off. The hooks check the prose that an agent writes while it works, with the same deterministic scans that the review skills run first: the glyph scan, the reference scan, and the repeat scan, plus the sentence scan of the STE layer and the glossary scan when the configuration asks for them. A finding is a row that a script decides, such as an em-dash or an arrow in prose. The hooks give it back to the agent with its rule and its line, and they refuse a post, a brief, or a report that has one. A candidate needs judgment, so it is a note and never blocks. The rules that need judgment stay with `/ai-slop:review` and its variants.
+This skill turns on the hooks of ai-slop in one project, or turns them off. The hooks check the prose that an agent writes while it works, with the same deterministic scans that the review skills run first: the glyph scan, the reference scan, and the repeat scan, plus the sentence scan of the STE layer and the glossary scan when the configuration asks for them. An issue is a row that a script decides, such as an em-dash or an arrow in prose. The hooks give it back to the agent with its rule and its line, and they refuse a post, a brief, or a report that has one. A warning needs judgment, so it is a note and never blocks. The rules that need judgment stay with `/ai-slop:review` and its variants.
 
 **Scope.** The hooks apply to one project only. The skill writes their configuration into the project, and never into `~/.claude`, `~/.codex`, `~/.pi`, or any other global configuration of a client. Collaborators get the same hooks when the project commits the files.
 
@@ -58,7 +58,7 @@ Do not invoke when the user wants to audit existing text (use `/ai-slop:review`,
 ## Bundled files
 
 - `../../scripts/setup_hooks.py` writes and removes the configuration (step 1).
-- `../../scripts/prose_hook.py` is the hook, `../../scripts/check_prose.py` sorts the rows of the scans into findings and candidates, and `../../scripts/shell_line.py` reads the texts that a shell command posts and the directories of its commits. The events, the rules of each kind of text, and the limits of the parser are in their module docstrings.
+- `../../scripts/prose_hook.py` is the hook, `../../scripts/check_prose.py` sorts the rows of the scans into issues and warnings, and `../../scripts/shell_line.py` reads the texts that a shell command posts and the directories of its commits. The events, the rules of each kind of text, and the limits of the parser are in their module docstrings.
 - `../../hooks/pi-extension.ts` is the pi extension that the helper copies.
 
 ## Constraints

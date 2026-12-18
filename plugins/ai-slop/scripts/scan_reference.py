@@ -6,13 +6,13 @@ a negated clause** in the general layer. The per-section review pass is an LLM
 reading prose, and it misses unanchored references the same way it undercounts
 Unicode glyphs. A sentence-initial "This shows that ..." reads fluently, so the
 reviewer does not stop on it, and the same holds for "has no effect on". This
-scan lists every candidate so the reviewer applies the test of its rule to each
-one. It prints one tab-separated line per candidate to stdout:
+scan lists every warning so the reviewer applies the test of its rule to each
+one. It prints one tab-separated line per warning to stdout:
 
     <file>:<line>:<col>\\t<kind>\\t<context>
 
 `<col>` is the 1-based character column of the pronoun, of "such", of the
-stand-in, or of "no", so two candidates on one line are two rows. `<context>`
+stand-in, or of "no", so two warnings on one line are two rows. `<context>`
 is the whole line, whitespace collapsed and capped at 120 characters.
 
 Kinds:
@@ -80,9 +80,9 @@ Kinds:
                         not listed as such-noun as well, since the fix of the
                         rule names the category that "such" points back to.
 
-This scan is a CANDIDATE finder, not a verdict, exactly like scan_glyphs.py. The
+This scan lists WARNINGS, not verdicts, exactly like scan_glyphs.py. The
 caller must apply the test and exceptions in the rule before reporting. Skipped up
-front, because they are never findings: LaTeX comment lines and trailing `%`
+front, because they are never issues: LaTeX comment lines and trailing `%`
 comments in `.tex` files, fenced code blocks (nesting honored), LaTeX verbatim / lstlisting /
 minted / comment environments, and the common dummy-it frames ("It is possible
 that", "It is unclear whether", "It follows that", "It turns out", "It remains to
@@ -91,11 +91,11 @@ connectives, not references, and are skipped too.
 
 A one-line summary is always printed to stderr:
 
-    scanned 1 file(s); 7 reference candidate(s) [bare-demonstrative=3 bare-quantifier=1 such-noun=1 stand-in=1 no-noun=1]
+    scanned 1 file(s); 7 reference warning(s) [bare-demonstrative=3 bare-quantifier=1 such-noun=1 stand-in=1 no-noun=1]
 
-Exits 0 when at least one input file was read, whether or not candidates were
+Exits 0 when at least one input file was read, whether or not warnings were
 found. Exits 2 on a usage error: no arguments, or none of the given paths could
-be read. Non-empty stdout signals candidates, and empty stdout means none.
+be read. Non-empty stdout signals warnings, and empty stdout means none.
 
 Known limitations:
   - Matching is case-sensitive on the capitalized forms, and a sentence start is
@@ -115,7 +115,7 @@ Known limitations:
     mark, so one at the end of a hard-wrapped line without a mark is not
     listed. "each" after a measure ("three lines each") is listed, and the
     reviewer clears it.
-  - A no-noun candidate is found within one line, so a verb at the end of a
+  - A no-noun warning is found within one line, so a verb at the end of a
     hard-wrapped line and "no" at the start of the next is not listed. "no"
     before the absent thing itself after have ("has no tests") is listed, and
     the reviewer keeps it under the exception of the rule. A noun before the
@@ -205,7 +205,7 @@ DUMMY_RE = re.compile(
 # A sentence start: line start (optionally a Markdown list marker or heading, or
 # a LaTeX \item), or sentence-final punctuation plus any closing quote/bracket
 # and whitespace. Then optional opening quotes/brackets, the pronoun (a
-# demonstrative or a quantifier), optional adverbs, and the candidate verb.
+# demonstrative or a quantifier), optional adverbs, and the warning verb.
 SENTENCE_START = (
     r'(?:^\s*(?:[-*+]\s+|\d+[.)]\s+|#+\s+)?|\\item\s+|[.!?;:]["\')\]]*\s+)'
 )
@@ -337,7 +337,7 @@ def prose_lines(path, text):
 
 
 def scan_file(path, stats):
-    """Scan one file, print one TSV row per candidate to stdout, and update
+    """Scan one file, print one TSV row per warning to stdout, and update
     `stats` in place."""
     try:
         text = Path(path).read_text(encoding='utf-8', errors='replace')
@@ -395,7 +395,7 @@ def main(argv):
     total = sum(stats['counts'].values())
     breakdown = ' '.join(f"{k}={stats['counts'][k]}" for k in KINDS)
     print(
-        f"scanned {stats['files']} file(s); {total} reference candidate(s) [{breakdown}]",
+        f"scanned {stats['files']} file(s); {total} reference warning(s) [{breakdown}]",
         file=sys.stderr,
     )
     if stats['files'] == 0:

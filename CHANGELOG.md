@@ -4,6 +4,22 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ## [Unreleased]
 
+### Changed
+
+- The bundle uses "issue" in place of "finding" for a broken rule at a place in a text. A report has the headings "Issues by section", "Issues by file", and "#### Issue N". The SonarQube documentation and Wiegers (1995) use "issue" for a problem that a review detects, and code-slop uses the same term.
+- `check_prose.py`, the hooks, and the scan scripts use "warning" in place of "candidate" for a row that needs judgment and does not block. `check_prose.py` labels each row `issue` or `warning`, and the hooks use the same words in their messages. ESLint uses "warning" for a rule result that does not affect the exit code.
+- The lint rule `finding-block-missing-label` has the new name `issue-block-missing-label`. It also checks the `#### Finding N` blocks of a report from an earlier release.
+- `/ai-slop:revise` reads the issues of a report from an earlier release under the old headings "Findings by section", "Findings by file", and "#### Finding N".
+
+### Fixed
+
+- Self-check item 1 of the general layer uses the new name of `G.magic-adverbs` and asks for adverbs that only intensify.
+- The docstring of `check_prose.py` gives the new name of `G.em-dashes`.
+
+### Unchanged
+
+- The rules keep "finding" for a result of research, as in "Practitioners can use these findings". They keep "candidate" for one of several choices, such as a LaTeX root or a referent of a pronoun.
+
 ## [2026-12_rev10] - 2026-12-18
 
 ### Added
