@@ -4,6 +4,8 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ## [Unreleased]
 
+## [2026-12_rev9] - 2026-12-18
+
 ### Added
 
 - The glossary format has a term check, and the Source cell of each concept row ends with its verdict after the label "Term check:". The verdicts are established, narrower, broader, not established, and unchecked. A term is established only when a source outside the project uses the exact term for the concept. A Source cell without the label counts as unchecked, so existing glossaries stay valid.
