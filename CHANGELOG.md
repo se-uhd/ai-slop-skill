@@ -4,6 +4,8 @@ Notable changes to the ai-slop plugin. The plugin uses CalVer and numbers the re
 
 ## [Unreleased]
 
+## [2026-12_rev13] - 2026-12-19
+
 ### Added
 
 - `GLOSSARY.md` defines the terms of the repository in the format of `shared/glossary-format.md`. Each term has a source in the repository and the result of a term check against sources outside the repository. The table of words to avoid lists the words that the prose does not use, such as "bundle", "layer", and "init mode".

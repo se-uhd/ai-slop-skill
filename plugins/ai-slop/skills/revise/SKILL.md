@@ -3,7 +3,7 @@ name: revise
 description: Apply the issues of an `/ai-slop:review` report to the source, replacing each flagged quote with its suggested change and inserting `% GROUNDING` TODO stubs for ungrounded citations. Use when the user has a generated `ai-slop-report.md` (or equivalent) and wants the suggestions applied to the paper.
 license: CC-BY-4.0
 metadata:
-  version: "2026-12_rev12"
+  version: "2026-12_rev13"
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 
