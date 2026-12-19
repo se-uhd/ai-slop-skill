@@ -57,6 +57,16 @@ used an LLM. Concrete conventions, such as American spelling or required
 citation syntax, remain requirements, but a review should report a correction
 for a convention as a convention, not as a defect in meaning or reading flow.
 
+The thresholds of the general layer, such as two or three em-dashes per
+page-equivalent of about 350 words or one-third passive sentences in a
+paragraph, are conventions of the bundle and not values from a study. A
+reviewer uses them in the same way as the counts above, to find the passages
+to judge. The hooks do not apply these thresholds. Each limit that the hooks
+or the Markdown checks of this repository apply without judgment has a
+stated reason: the entry for `T.short-sentences` explains the 35-word limit
+of the STE layer, and `scripts/markdown_limits.toml` gives the `source` of
+each Markdown limit.
+
 ## Sources
 
 The rules draw on these bodies of evidence:
@@ -403,7 +413,7 @@ adverb such as *always* makes an indefinite singular generic acceptable with
 an incidental property (Cohen 2001), so a condition on one instance keeps the
 singular. A definition and the behavior that a system implements are rules,
 and the singular states them accurately, as in the documentation of the
-scripts of this bundle ("A reply never blocks"). A plural requirement can be
+scripts of this bundle ("A warning needs judgment"). A plural requirement can be
 read as one obligation of the whole group ("Reviewers must submit a report"),
 and the singular puts the obligation on each member.
 
@@ -647,7 +657,7 @@ cannot tell a well-placed dash from a misplaced one.
   trail lets co-authors verify without re-reading the source. The grounding check
   reads the whole cited paper when its full text is available, not just the
   abstract. Abstracts drop the caveats, scope conditions, and negative results
-  that decide whether a claim is supported, so a sentence that matches the
+  on which the support for a claim depends, so a sentence that matches the
   abstract can still be wrong about what the study found.
 - **Do not use a citation as a noun** (`S.no-citation-nouns`). A numeric marker carries no
   information until the reader looks it up, so "[8] found" sends the reader to the reference
@@ -770,8 +780,8 @@ layer.
   difference of one or two counted words. The count also stands in for the
   test that matters, whether the reader must hold several clauses before the
   point. A 28-word sentence can pass that test, and a 20-word sentence can fail
-  it. Between 26 and 35 words the test decides, and above 35 the sentence must
-  be split. The upper bound is the top of the range for a long sentence in
+  it. Between 26 and 35 words, a reviewer must apply the test, and above 35
+  the sentence must be split. The upper bound is the top of the range for a long sentence in
   **Let sentence length follow the argument** (`G.sentence-length`), so the two layers agree on
   length. A quotation or a literal string counts as one word
   (`T.quotations`, `T.literals`). The writer cannot shorten either one, so

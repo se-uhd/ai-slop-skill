@@ -17,7 +17,8 @@ of an earlier layer, such as the `## Voice` of the scientific layer, gets the
 name of its layer in parentheses, as the self-check headings do.
 
 An existing OUTPUT is never replaced without `--force`, because the user may
-have edited it. The skill asks first and passes `--force` on yes.
+have edited it. With `/ai-slop:writing`, the agent asks the user first and
+passes `--force` on yes.
 
 A one-line summary goes to stderr: whether OUTPUT was created or replaced, the
 layers, and the size of the file.

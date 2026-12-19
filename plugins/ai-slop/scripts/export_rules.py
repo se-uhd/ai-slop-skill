@@ -91,9 +91,9 @@ SKILLS = (
     ('review-repo', 'checks the prose of a whole repository. Run it only when the '
      'user asks for it.'),
     ('revise', 'applies the suggestions of a review report.'),
-    ('hooks', 'turns on hooks in one project that check the prose that an agent '
-     'writes, such as edited files and commit messages. Run it only when the user '
-     'asks, since it writes configuration into the project.'),
+    ('hooks', 'copies the checks into one project, where its hooks call them to check '
+     'the prose that an agent writes, such as edited files and commit messages. Run it '
+     'only when the user asks, since it writes files into the project.'),
 )
 
 

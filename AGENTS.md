@@ -111,18 +111,20 @@ a pushed tag that others can pull:
   print `.githooks`. The workflow `commit-messages.yml` checks the commits of
   a pull request and of a push to `main`. The check skips the commits up to
   the tag `2026-11_rev9`, since rule 3 keeps their released messages.
-- **`scripts/agent_hook.py` runs the hooks of this repository** in Claude
-  Code, Codex, and pi with the `prose_hook.py` of the working tree, as
-  `docs/maintainer-notes.md` describes. Do not run `/ai-slop:hooks` here,
-  since it would add a copy of the hook. `.ai-slop/hooks.toml` must exclude
-  each file that quotes glyphs or tropes on purpose.
-- **The hooks of the bundle must be per project, never global.**
-  `setup_hooks.py` copies `prose_hook.py` and the modules in its `MODULES`
-  into `.ai-slop/hooks/` of a project and registers them there, and
-  `docs/hooks.md` covers them. A module that the hook imports must go into
-  `MODULES`, and `test_setup_hooks_writes_and_removes_the_configuration`
-  fails without it. The hooks apply only rows that a script decides as
-  issues (`check_prose.py`), and every other row is a note.
+- **The checks of the hooks must not depend on the agent clients.**
+  `check_prose.py` takes plain arguments, prints its rows on stderr, and
+  exits with 1 for an issue, 2 when it cannot check the input, and 0
+  otherwise. Only the hook commands in the configuration of a project read
+  the event of a client, so no script of the bundle may parse an event,
+  write an answer format of a client, or write a client configuration. `setup_hooks.py` copies `check_prose.py`
+  and the modules in its `MODULES` into `.ai-slop/hooks/` of a project, and
+  `test_setup_hooks_copies_and_removes_the_checks` fails when a module that
+  the copy imports is missing. Only a row that does not need judgment, such
+  as a glyph in prose, is an issue.
+- **The client configurations of this repository call the checks of its
+  working tree,** as `docs/maintainer-notes.md` describes. Do not run
+  `/ai-slop:hooks` here, since it would add a copy. The hook commands after
+  an edit must exclude each file that lists glyphs on purpose.
 - **Commit messages must also follow the general layer.** They are prose, and
   `/ai-slop:review-repo` scans them with every other file. Correcting a pushed
   message means rewriting history, which rule 3 above allows only as a

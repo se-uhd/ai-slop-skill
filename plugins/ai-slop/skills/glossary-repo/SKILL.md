@@ -217,11 +217,10 @@ Check the repository against the glossary in both modes.
    left out of the counts. Report it as a defect of the glossary (below).
    Without a scope paragraph, check every scanned
    file except the records and data. Run the scan again without `--counts` to
-   list the uses. Judge every use of a word that the glossary avoids in every
-   sense. For a word avoided in one sense, read enough uses to find those in
+   list the uses. Judge every use of a word that the glossary lists as
+   vocabulary to avoid in every sense. For a word avoided in one sense, read enough uses to find those in
    the avoided sense, searching the list for the contexts in which that sense
-   occurs, and report the uses in that sense. The script lists warnings, and
-   the scope decides each one.
+   occurs, and report the uses in that sense. The script lists warnings.
 2. **Competing names.** Trace each concept across the defining and using
    sources. Report a second name for the same referent, a term used for
    conflicting concepts, a use that contradicts a definition, a technical term

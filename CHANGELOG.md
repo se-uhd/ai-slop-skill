@@ -4,6 +4,56 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ## [Unreleased]
 
+### Added
+
+- `check_prose.py --inserted <file>` reads the text that an edit inserted into the file on stdin, with a NUL character between two parts. It keeps an issue only inside that text, so an edit hook does not report the older text of the file. The hooks of this repository use it after each edit.
+- `check_prose.py --changed` keeps only the rows on the lines that differ from HEAD in Git, whoever changed them.
+- `check_prose.py --exclude=<pattern>` skips a file if its path relative to the root of its repository matches the shell pattern.
+- `check_prose.py --message <file>` checks a commit message file without the comment lines and without the lines from the scissors line on. It reads the comment character from `core.commentChar` or `core.commentString` of Git. A `commit-msg` hook can call it, so clients without hooks and people who commit by hand get the same check.
+- `check_prose.py --text` checks a text on stdin, such as a reply, a brief, or a report.
+- `check_prose.py --shell-command` reads a shell command on stdin and checks the texts that the command posts with `gh`, `glab`, or `git push`. A text that is unknown before the command runs gives a note and exit code 0.
+- `check_prose.py` accepts `--` before the paths, so a path can start with a hyphen.
+- `scripts/check_markdown_files.py` runs the Markdown lint and the limits of this repository on an edited Markdown file. The hooks of this repository run it after each edit.
+- The rationale has a new paragraph about the thresholds of the general layer. These thresholds are conventions of the bundle and not values from a study, and a reviewer uses them to find the passages to judge. The paragraph also gives the reason for each limit that the hooks or the Markdown checks apply without judgment.
+
+### Changed
+
+- The checks of the hooks do not depend on the agent clients. Each project calls `check_prose.py` with plain arguments from its hooks, with one hook command for each hook that reads the event. A change in a client thus needs a change of a hook command in the project, and not a release of ai-slop. `docs/hooks.md` lists the input for each hook.
+- The hook commands of the agent clients use `jq` to read the events.
+- The checks run with any `python3` on the `PATH`. Before, they needed Python 3.11 or later for the `tomllib` module.
+- `check_prose.py` writes its rows on stderr and not on stdout, with the issues of all inputs before the warnings. Its last line names the next step for the input, such as a fix in the file or a new commit.
+- `check_prose.py` exits with 2 when it fails, and it writes the traceback on stderr. A hook command blocks the action of its client only on exit code 1, so a check that fails does not stop the agent.
+- `/ai-slop:hooks` copies `check_prose.py` and the scans that it imports into `.ai-slop/hooks/`. It does not write a client configuration, and it adds the hook commands to the project only when the user asks. It names the files and the hook groups of an earlier setup, which skip the missing `prose_hook.py`, and removes them on request.
+- A hook command blocks a post, a brief, or a report each time that the text has an issue. Before, the hooks let an identical text through the second time.
+- The hook command at the end of a turn or of a subagent blocks once when the last reply has an issue, and the agent corrects the reply. Claude Code and Codex mark the second stop event with `stop_hook_active`, and pi continues the run once. Before, the hooks gave the issues of a reply to the agent at the next prompt.
+- The core that `/ai-slop:init` writes describes `/ai-slop:hooks` as a copy of the checks into one project.
+- The README, the plugin manifest, and the marketplace manifest describe the hooks skill in the same way.
+- The hooks of this repository call `check_prose.py` of the working tree from `.claude/settings.json`, `.codex/hooks.json`, `.pi/extensions/ai-slop-checks.ts`, and `.githooks/commit-msg`.
+- The smoke tests of the hooks run each hook command of this repository with sample events, also from a subdirectory and for each edit tool.
+- A review of the smoke tests found tests that passed when the behavior that their names state broke, and tests that failed when a function got a new name. These tests now run a script through its command line or replace only its network calls. Their inputs and expected values fail when the behavior breaks.
+
+### Removed
+
+- `prose_hook.py`, which read the events of Claude Code, Codex, and pi and wrote their answer formats.
+- The client configurations that `setup_hooks.py` wrote: the hook groups for Claude Code and Codex, the pi extension `hooks/pi-extension.ts`, and the option `--clients`.
+- `.ai-slop/hooks.toml`, with its `[[post-tools]]` tables. The options of `check_prose.py` and the hook commands of the project replace its settings. A hook command with `--text` checks the text of a tool that posts, such as a tool of an MCP server.
+- The session records in `.ai-slop/state/`, which the hooks used to let a text through the second time.
+- The hook group at the start of a prompt, which gave the issues of the last reply to the agent.
+- The matchers for all MCP tools in the hooks of Claude Code and Codex. A hook command for each tool that posts replaces them.
+- `shell_line.commit_dirs`, because the Git hook `commit-msg` checks each commit message.
+- `scripts/agent_hook.py` of this repository. The hook commands and `scripts/check_markdown_files.py` replace it.
+- Two smoke tests that repeated the assertions of other tests.
+
+### Fixed
+
+- `shell_line.py` decodes the numeric escapes of an ANSI-C quote, such as `$'→'`. Before, the escape stayed as literal text, so the check did not find the glyph.
+- `scan_glossary.py` reads a glossary that is not valid UTF-8 and replaces each invalid byte. Before, the script stopped with a traceback.
+- The rules, the skills, the docstrings, and three released entries of this changelog now use a literal verb for a script, a rule, a parser, or a part of a text. Before, these texts used verbs such as "decides", "knows", and "asks" for them. For example, "`scripts/scan_repo.py` decides which text to scan" is now "`scripts/scan_repo.py` selects the text to scan".
+
+### Unchanged
+
+- The thresholds of the general layer and the 35-word limit of `T.short-sentences` are the same as in 2026-12_rev11.
+
 ## [2026-12_rev11] - 2026-12-18
 
 ### Changed
@@ -45,7 +95,7 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 - `G.no-formulaic-closings` also covers a closing that loops the answer back to the question and a closing that adds clause after clause.
 - `G.refer-back` also covers a summary at each level of a document. A summary that the genre expects stays, such as the summary of the findings after a research question.
 - `G.sentence-padding` also covers "it is worth noting that", "Importantly,", and "Interestingly,".
-- `G.match-voice` also prohibits a change from "I" to "we" in a text by one author. In a research article, `S.we` decides the grammatical person.
+- `G.match-voice` also prohibits a change from "I" to "we" in a text by one author. In a research article, the grammatical person follows `S.we`.
 - `G.no-metacommentary` also covers performed candor and the voice of a tutor, such as "Let's break this down".
 - `G.no-figurative-language` also covers an analogy that explains a concept that the reader already knows.
 - `G.context-first` states that the facts in the examples of the rules are invented. A revision must take each fact from the source, or record the passage under author judgment.
@@ -202,7 +252,7 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 - `setup_hooks.py` writes the configuration of the hooks for `/ai-slop:hooks`. It copies the hook and the scans that the hook imports into `.ai-slop/hooks/` and the pi extension to `.pi/extensions/ai-slop-hooks.ts`. It merges its hook groups into `.claude/settings.json` and `.codex/hooks.json` and keeps all other entries. With `--off`, it removes its groups, the pi extension, and `.ai-slop/`.
 - `.ai-slop/hooks.toml` configures the hooks of a project. `[texts]` turns each kind of text on or off, and `[scans]` sets the STE scan, the glossary, and the files to skip. `[[post-tools]]` names the tools that post a text, such as the tool of an MCP server that posts to a chat. `setup_hooks.py` writes the file only when it does not exist.
 - `prose_hook.py` checks the edits, the new commit messages, the posts, the briefs and reports of subagents, and the replies of an agent in Claude Code, Codex, and pi. A finding goes back to the agent with its rule and its line, and the hook refuses a post, a brief, or a report with a finding once. The identical text goes through the second time with a note, because a finding can be wrong, such as a glyph in a quotation. A reply never blocks, and the hook gives its findings to the agent at the next prompt.
-- `check_prose.py` runs the glyph, reference, and repeat scans, and on request the STE sentence scan and the glossary scan, and it sorts each row into a finding or a candidate. A row is a finding only when a script decides the rule, such as an em-dash or an arrow in prose, or a sentence of more than 35 words in STE mode. The hooks give every other row as a note that never blocks. The command line checks files in the same way, for example a brief before an agent sends it.
+- `check_prose.py` runs the glyph, reference, and repeat scans, and on request the STE sentence scan and the glossary scan, and it sorts each row into a finding or a candidate. A row is a finding only when the rule does not need judgment, such as an em-dash or an arrow in prose, or a sentence of more than 35 words in STE mode. The hooks give every other row as a note that never blocks. The command line checks files in the same way, for example a brief before an agent sends it.
 - `shell_line.py` parses a shell command without running it. It finds the titles, bodies, and comments that the command posts with `gh`, `glab`, or `git push`, and the directories in which it runs `git commit`. It reads quotes, heredocs, the output of `cat`, `echo`, and `printf`, files that the command writes first, pipes, `cd`, and wrappers such as `env`.
 - `docs/hooks.md` describes the kinds of text that the hooks check in each client, the findings and candidates, the configuration, and how to turn the hooks off. The new section on the hooks in the README tells the user how to turn them off too.
 - The smoke suite tests the hooks with the events of Claude Code, Codex, and pi for each kind of text, and it loads the pi extension with Node.js. It also tests `check_prose.py`, `shell_line.py`, and `setup_hooks.py`, and it checks that the copy of the hook holds every module that the hook imports.
@@ -793,7 +843,7 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 ### Changed
 
 - The ground skill states that the agents send claim sentences to search engines.
-- `/ai-slop:review-diff` decides the rule layers per changed file and diffs `.tex`, `.md`, and `.txt` together. As a result, it still reviews the Markdown changes of a code repository with a paper in a subdirectory. Its metrics also run `scan_glyphs.py` and `scan_reference.py`.
+- `/ai-slop:review-diff` selects the rule layers per changed file and diffs `.tex`, `.md`, and `.txt` together. As a result, it still reviews the Markdown changes of a code repository with a paper in a subdirectory. Its metrics also run `scan_glyphs.py` and `scan_reference.py`.
 - `/ai-slop:init` takes `--general` to force the general layer for a code repository with a paper in a subdirectory.
 - `/ai-slop:revise` accepts the Markdown or plain-text document that a review names in its `**Paper:**` header, where it had stopped without a LaTeX root. It applies a repo-mode report one file at a time, from the blocks under the `### <relpath>` heading of each file.
 - The review, review-diff, review-repo, and ground skills resolve the repository root with `git rev-parse --show-toplevel` before appending to `.gitignore`.

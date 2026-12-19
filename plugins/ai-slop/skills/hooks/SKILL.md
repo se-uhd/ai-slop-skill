@@ -1,6 +1,6 @@
 ---
 name: hooks
-description: Turn on, update, or turn off the hooks of ai-slop in one project. The hooks check the prose that an agent writes in Claude Code, Codex, and pi with the deterministic scans of ai-slop. They check edited files, commit messages, the texts that the agent posts with gh, glab, or an MCP tool, the briefs and reports of subagents, and its replies, and they return each issue with its rule and line. Use when the user asks to set up, update, configure, or remove the writing hooks, or runs `/ai-slop:hooks`. Writes `.ai-slop/` and the hook configuration of each client into the project and never into the global configuration. `--off` removes them.
+description: Copy the deterministic checks of ai-slop into one project, so that its hooks can check the prose that agents write, or remove the copy. The checks do not depend on an agent client. Each project calls `.ai-slop/hooks/check_prose.py` with plain arguments from the hooks of its clients and from its Git hooks, and exit code 1 marks an issue. Use when the user asks to set up, update, or remove the writing hooks, or runs `/ai-slop:hooks`. Writes `.ai-slop/hooks/` into the project, and the hook commands of a client only on request. `--off` removes the copy.
 license: CC-BY-4.0
 metadata:
   version: "2026-12_rev11"
@@ -9,9 +9,9 @@ metadata:
 
 # AI Slop Review: hooks mode
 
-This skill turns on the hooks of ai-slop in one project, or turns them off. The hooks check the prose that an agent writes while it works, with the same deterministic scans that the review skills run first: the glyph scan, the reference scan, and the repeat scan, plus the sentence scan of the STE layer and the glossary scan when the configuration asks for them. An issue is a row that a script decides, such as an em-dash or an arrow in prose. The hooks give it back to the agent with its rule and its line, and they refuse a post, a brief, or a report that has one. A warning needs judgment, so it is a note and never blocks. The rules that need judgment stay with `/ai-slop:review` and its variants.
+This skill copies the checks of ai-slop into one project, or removes them. `check_prose.py` applies the deterministic scans that the review skills run first: the glyph scan, the reference scan, and the repeat scan, plus the sentence scan of the STE layer with `--ste` and the glossary scan with `--glossary`. An issue is a row that does not need judgment, such as an em-dash or an arrow in prose, and it sets exit code 1. A warning needs judgment, so it does not change the exit code. The rules that need judgment stay with `/ai-slop:review` and its variants.
 
-**Scope.** The hooks apply to one project only. The skill writes their configuration into the project, and never into `~/.claude`, `~/.codex`, `~/.pi`, or any other global configuration of a client. Collaborators get the same hooks when the project commits the files.
+**Scope.** The checks do not depend on the agent clients that call them. The project calls them from its own hooks, with one hook command per hook that reads the event of the client and passes plain arguments, so a change of a client needs a change of that hook command and not a release of ai-slop. The skill writes into the project only, never into a global configuration.
 
 ## Client and paths
 
@@ -23,46 +23,43 @@ In Claude Code, invoke `/ai-slop:hooks`. In Codex, select the `ai-slop:hooks` sk
 
 Invoke this skill when the user:
 
-1. Asks to set up, update, or configure the writing hooks of ai-slop in a project, or to check what agents write in it.
-2. Asks to turn the hooks off or to remove them from a project.
-3. Runs `/ai-slop:hooks`.
+1. Asks to set up, update, or remove the writing hooks of ai-slop in a project, or to check what agents write in it.
+2. Runs `/ai-slop:hooks`.
 
 Do not invoke when the user wants to audit existing text (use `/ai-slop:review`, `/ai-slop:review-diff`, or `/ai-slop:review-repo`) or wants the rules in every session without hooks (use `/ai-slop:init`).
 
 ## Inputs
 
 - **Project directory.** An optional positional path. The default is the root of the Git repository of the working directory, or the working directory outside Git.
-- **`--off`.** Removes the hooks from the project.
-- **`--clients=<list>`.** Configures only the named clients, from `claude`, `codex`, and `pi`. The default is all three, so that collaborators with another client get the same checks.
+- **`--off`.** Removes the copy from the project.
 
 ## Workflow
 
-1. **Run the helper.** Run `python3 "<skill-dir>/../../scripts/setup_hooks.py" [<project>] [--clients=<list>] [--off]` with the inputs of the user. Do not write or edit the hook configuration by hand. The helper merges its hook groups into an existing `.claude/settings.json` and `.codex/hooks.json` and keeps every other key and group. Exit code 2 is a usage error or a JSON file that it cannot read, so pass the message on and stop.
+1. **Run the helper.** Run `python3 "<skill-dir>/../../scripts/setup_hooks.py" [<project>] [--off]`. Without `--off`, it copies `check_prose.py` and the scans that it imports into `.ai-slop/hooks/`, with the version of the bundle in `VERSION`, and replaces an earlier copy. With `--off`, it removes `.ai-slop/hooks/`. On exit code 2, such as for a usage error, a missing project directory, or a file that it cannot write, pass the message on and stop.
 
-   Without `--off`, the helper writes these files:
-   - `.ai-slop/hooks/`: a copy of the hook (`prose_hook.py`) and the scans that it imports, with the version of the bundle in `VERSION`. A run replaces the copy, so a run after an update of ai-slop updates the hooks.
-   - `.ai-slop/hooks.toml`: the configuration, only when it does not exist yet.
-   - `.claude/settings.json`, `.codex/hooks.json`, and `.pi/extensions/ai-slop-hooks.ts`: the entries of Claude Code, Codex, and pi.
+2. **Explain the calls.** Tell the user which input of `check_prose.py` each hook passes. The section "Call the checks from an agent client" of <https://github.com/se-uhd/ai-slop-skill/blob/main/docs/hooks.md> lists them, and the section "Call the checks from Git" gives the Git hook for commit messages:
+   - before a shell command: `--shell-command`, with the command on stdin
+   - before a call that posts a text, such as a tool of an MCP server: `--text`, with the fields of the text on stdin
+   - before a call that hands a brief to a subagent: `--text`, with the brief on stdin
+   - after an edit: `--inserted` and the path of the edited file, with the inserted text on stdin
+   - at the end of a turn or of a subagent: `--text`, with the last reply on stdin
+   - in the Git hook `commit-msg`: `--message "$1"`
 
-   With `--off`, the helper removes its groups from both JSON files, the pi extension, and `.ai-slop/` with the configuration.
+   A hook command must block the action of its client on exit code 1 and let the action proceed on every other code. A hook command at the end of a turn must block only once per turn, so that the agent does not loop on a wrong issue.
 
-2. **Adjust the configuration on request.** When the user asks for a change, edit `.ai-slop/hooks.toml`. The file has a comment on each setting. `[texts]` turns each kind of text on or off: `edits`, `commits`, `posts`, `briefs`, `reports`, and `replies`. `[scans]` sets `ste` (true, or a list of kinds such as `["briefs"]`), the `glossary` file, and the `exclude` patterns of files that the check of an edit skips, such as a file about glyphs. A `[[post-tools]]` table defines a tool that posts a text, such as the tool of an MCP server that posts to a chat, with a regular expression for its whole name and the fields that hold the text.
+3. **Write the hook commands on request.** When the user asks, add the hook commands to the hook configuration of the project and the Git hook, in the format of the client that the user names. Model them on the configurations of the ai-slop repository: `.claude/settings.json`, `.codex/hooks.json`, and `.pi/extensions/ai-slop-checks.ts`, at <https://github.com/se-uhd/ai-slop-skill>. Call `.ai-slop/hooks/check_prose.py` in place of `plugins/ai-slop/scripts/check_prose.py`, and leave out `check_markdown_files.py` and the `--exclude` option, which are for that repository only. Keep every other entry of the configuration. Without a request, do not write a client configuration.
 
-3. **Report what happened.** Tell the user which files the helper wrote, kept, or removed, and pass on each warning about a file that Git ignores, since the hooks then do not reach another clone. Then tell the user these points:
-   - Claude Code loads the hooks of `.claude/settings.json` at the start of the next session. `/hooks` lists them.
-   - Codex runs the hooks of `.codex/hooks.json` only in a trusted project, after the user reviews them with `/hooks`. Codex sends the brief of a subagent encrypted, so the hooks cannot check briefs in Codex.
-   - Pi loads `.pi/extensions/ai-slop-hooks.ts` when it starts at the root of a trusted project.
-   - The hooks need `python3` 3.11 or later on the `PATH`.
-   - To turn off one kind of text, set it to `false` in `.ai-slop/hooks.toml`. To turn all hooks off, run `/ai-slop:hooks --off`.
+4. **Clean up an earlier setup.** A release before 2026-12_rev12 wrote `.ai-slop/hooks.toml`, `.ai-slop/state/`, and hooks that run `.ai-slop/hooks/prose_hook.py`: groups in `.claude/settings.json` and `.codex/hooks.json`, and the pi extension `.pi/extensions/ai-slop-hooks.ts`. The helper replaces the earlier copy with one that does not contain `prose_hook.py`, and these hooks skip a missing script, so they now let every action proceed without a check. When the project contains any of these files or groups, tell the user, and remove them on request.
+
+5. **Report what happened.** Tell the user which files the helper copied or removed, and pass on its warning about a copy that Git ignores, since another clone then does not get the checks. The checks need `python3` on the `PATH`, and the hook commands of the agent clients also need `jq`. Codex runs the hooks of a project only in a trusted project after a review with `/hooks`, and pi loads an extension only at the root of a trusted project.
 
 ## Bundled files
 
-- `../../scripts/setup_hooks.py` writes and removes the configuration (step 1).
-- `../../scripts/prose_hook.py` is the hook, `../../scripts/check_prose.py` sorts the rows of the scans into issues and warnings, and `../../scripts/shell_line.py` reads the texts that a shell command posts and the directories of its commits. The events, the rules of each kind of text, and the limits of the parser are in their module docstrings.
-- `../../hooks/pi-extension.ts` is the pi extension that the helper copies.
+- `../../scripts/setup_hooks.py` copies and removes the checks (step 1).
+- `../../scripts/check_prose.py` sorts the rows of the scans into issues and warnings, and `../../scripts/shell_line.py` reads the texts that a shell command posts. Their module docstrings describe the inputs, the options, and the limits of the parser.
 
 ## Constraints
 
-- **Project only.** Never write a hook into the global configuration of a client.
-- **Let the helper write the client configuration.** It keeps the entries of the user and replaces only its own groups.
+- **Project only.** Never write into the global configuration of a client.
+- **No client code in the copy.** The copy takes plain arguments. Only the hook commands in the configuration of the project read the event of a client.
 - **No commits.** Leave the new files in the working tree. The user inspects them with `git diff` and commits when satisfied.

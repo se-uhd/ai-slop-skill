@@ -53,8 +53,8 @@ The check includes synonyms, conflicting meanings, undefined technical terms,
 and newly invented names for concepts that already have a term. It compares
 meanings in context, so a glossary does not have to enumerate every future coinage,
 and the ordinary sense of a word is not automatically forbidden.
-`scripts/scan_glossary.py` lists each use of a word that the glossary avoids,
-and the scope in its row determines whether the use is an issue. A term of the
+`scripts/scan_glossary.py` lists each use of a word that the glossary lists as
+vocabulary to avoid, and the reviewer judges each use by the scope in its row. A term of the
 glossary is never a word to avoid, and the script reports a glossary that lists
 one, so that a note of the term contains the distinction. With `--definitions`,
 it also lists the definitions that contain their own term, define each other,
@@ -187,4 +187,4 @@ An explicit output path exports the file without changing the global instruction
 
 ## `/ai-slop:hooks`
 
-Hooks mode turns on the hooks that check the prose that agents write in one project, or turns them off with `--off`. `scripts/setup_hooks.py` copies the hook and the scans that it imports into `.ai-slop/hooks/`, writes `.ai-slop/hooks.toml` once, merges the hook groups of ai-slop into `.claude/settings.json` and `.codex/hooks.json`, and copies the pi extension to `.pi/extensions/ai-slop-hooks.ts`. It keeps every other entry of these files and writes nothing into the global configuration of a client. `--clients=<list>` limits the clients to some of `claude`, `codex`, and `pi`. A later run replaces the copy with the scripts of the installed release and keeps the configuration. The skill edits `.ai-slop/hooks.toml` when the user asks for another setting, and it reports the files that the helper wrote and each file that Git ignores. [Hooks](hooks.md) describes the kinds of text, the issues and warnings, and the configuration.
+Hooks mode copies the checks into `.ai-slop/hooks/` of a project, where its hooks call them, or removes the copy with `--off`. `scripts/setup_hooks.py` copies `check_prose.py` and the scans that it imports, with the version of the bundle, and does not write a configuration of a client or of Git. The skill then names the input of `check_prose.py` for each hook, and it writes the hook commands into the hook configuration of the project and its Git hook only when the user asks. It also names the files of an earlier setup, `.ai-slop/hooks.toml` and the hooks that run `prose_hook.py`, which skip the missing script after the update. [Hooks](hooks.md) describes the inputs, the exit codes, the issues and warnings, and the hook commands for each client.

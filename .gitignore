@@ -9,7 +9,7 @@
 *~
 
 # Local Claude Code state, such as settings.local.json and worktrees/. The
-# project settings, which run scripts/agent_hook.py, are committed.
+# project settings, which hold the hooks of this repository, are committed.
 .claude/*
 !.claude/settings.json
 

@@ -25,13 +25,13 @@ the script read from the glossary:
 
     <warnings>\t<files>\t<avoided>\t<use instead>\t<scope>
 
-A word that the glossary avoids only in one sense, such as "run" for a
-session, can have hundreds of ordinary uses in a repository. The scope names
-that sense, and the counts show which words to judge use by use and which to
-sample before listing the uses of a word with `grep -P '\t<word>\t'` over the
-full output.
+A word that the glossary lists as vocabulary to avoid only in one sense,
+such as "run" for a session, can have hundreds of ordinary uses in a
+repository. The scope names that sense, and the counts show which words to
+judge use by use and which to sample before listing the uses of a word with
+`grep -P '\t<word>\t'` over the full output.
 
-Terms that the glossary avoids:
+Terms listed as vocabulary to avoid:
     A glossary term is never vocabulary to avoid, not even in one sense. When
     readers use a term for a neighboring concept, such as "rating" for the
     score of a rating, a note of the term states the distinction
@@ -177,8 +177,8 @@ Exit codes:
     2  usage error, the glossary cannot be read, or none of the FILE
        arguments can be read
 
-This scan lists warnings, not verdicts. A word that the glossary avoids
-in one sense can be correct in another, and quotations, identifiers, and
+This scan lists warnings, not verdicts. A word to avoid in one sense can
+be correct in another, and quotations, identifiers, and
 records that keep the terms of their date must stay as written. The caller
 must read each warning in context and apply the scope column of its row.
 """
@@ -750,7 +750,7 @@ def main(argv):
         return 2
     glossary_path, files = positional[0], positional[1:]
     try:
-        glossary_text = Path(glossary_path).read_text(encoding='utf-8')
+        glossary_text = Path(glossary_path).read_text(encoding='utf-8', errors='replace')
     except OSError as e:
         report_unreadable(glossary_path, e)
         return 2

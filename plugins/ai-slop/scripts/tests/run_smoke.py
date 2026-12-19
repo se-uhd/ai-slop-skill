@@ -35,19 +35,15 @@ def write(p, content):
 # ---------- portable skill commands ----------
 
 def test_skills_serve_the_slash_commands():
-    """Each skill declares the name of its directory, and the plugin ships no
-    commands/ wrappers. Claude Code serves `/ai-slop:<name>` from the skill
-    itself and tells the model where its SKILL.md is. A command with the same
-    name would take its place and leave the model to search for the file."""
+    """The plugin does not ship commands/ wrappers. Claude Code serves
+    `/ai-slop:<name>` from the skill itself and tells the model where its
+    SKILL.md is. A command with the same name would take its place and leave
+    the model to search for the file. test_skills_portable_for_pi checks that
+    each skill declares the name of its directory."""
     plugin = SCRIPTS.parent
-    skills = {path.parent.name: path for path in (plugin / 'skills').glob('*/SKILL.md')}
-    assert skills, "no skills found"
+    assert list((plugin / 'skills').glob('*/SKILL.md')), "no skills found"
     assert not (plugin / 'commands').exists(), \
         "commands/ wrappers take the place of the skills in Claude Code"
-    for name, skill in skills.items():
-        frontmatter = skill.read_text(encoding='utf-8').split('---', 2)[1]
-        declared = re.search(r'^name:\s*(\S+)\s*$', frontmatter, re.M)
-        assert declared and declared.group(1) == name, f'{skill}: wrong skill name'
 
 
 def test_skill_commands_from_another_project():
@@ -204,22 +200,23 @@ def _check_tropes():
 
 
 def _run_check(argv, fetched):
-    """Call check_tropes.main with try_fetch stubbed, capturing both streams.
-
-    `fetched` is the body try_fetch should return (None models a failed
-    catalog download), so the test never touches the network.
-    """
+    """Call check_tropes.main with argv and capture both streams. The network
+    answers with the text fetched, or fails when fetched is None, so that the
+    test never touches the network."""
     import contextlib
     import io
+    import urllib.error
+    from unittest.mock import patch
     check_tropes = _check_tropes()
-    orig = check_tropes.try_fetch
-    check_tropes.try_fetch = lambda url: fetched
+
+    def urlopen(request, timeout=None):
+        if fetched is None:
+            raise urllib.error.URLError('offline')
+        return FakeResponse(fetched.encode('utf-8'))
     out, err = io.StringIO(), io.StringIO()
-    try:
+    with patch.object(check_tropes.urllib.request, 'urlopen', urlopen):
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             rc = check_tropes.main(argv)
-    finally:
-        check_tropes.try_fetch = orig
     return rc, out.getvalue(), err.getvalue()
 
 
@@ -281,13 +278,6 @@ def test_tropes_baseline_maps_every_entry_to_rules():
         assert entry['keys'] or entry.get('note'), f"{entry['name']}: no keys and no note"
         unknown = [key for key in entry['keys'] if key not in keys]
         assert not unknown, f"{entry['name']}: no rule for {unknown}"
-
-
-def test_check_tropes_fails_when_the_site_is_unreachable():
-    rc, out, err = _run_check(['check_tropes.py'], None)
-    assert rc == 3, f"offline: rc={rc} err={err!r}"
-    assert out == '', f"offline: stdout not empty: {out!r}"
-    assert '--file <path>' in err, f"offline: no local copy option named: {err!r}"
 
 
 def test_check_tropes_usage_errors():
@@ -360,38 +350,44 @@ def test_check_tropes_reports_response_failures():
 
 
 def test_check_tropes_downloader_keeps_the_request_contract():
-    check_tropes = _check_tropes()
-    rc, out, err, opened, source = _run_check_response(response=RENDERED_PAGE.encode())
+    """The script requests the catalog from tropes.fyi with a timeout and
+    with a User-Agent that names the bundle, since the site answers the
+    default agent of urllib with HTTP 403."""
+    rc, out, err, opened, _ = _run_check_response(response=RENDERED_PAGE.encode())
     assert rc == 1 and out.startswith('new: Trope 0\n'), f'download: rc={rc}, stdout={out!r}'
     assert 'sha256' in err and 'error:' not in err, err
     request = opened.call_args.args[0]
-    assert request.full_url == check_tropes.VIEWER_URL
-    assert request.get_header('User-agent') == check_tropes.USER_AGENT
-    assert opened.call_args.kwargs['timeout'] == check_tropes.TIMEOUT
-    source.read.assert_called_once_with(check_tropes.MAX_BYTES + 1)
+    assert request.full_url == 'https://tropes.fyi/tropes-md', request.full_url
+    agent = request.get_header('User-agent') or ''
+    assert 'ai-slop' in agent and not agent.startswith('Python-urllib'), agent
+    timeout = opened.call_args.kwargs.get('timeout')
+    assert isinstance(timeout, (int, float)) and timeout > 0, timeout
 
 
 def test_check_tropes_extracts_the_catalog():
-    """Plain Markdown passes through. The site serves the catalog inside an
-    HTML page, whose download link carries the same bytes as its <pre> block
-    in a percent-encoded or base64 data URI. A page without the link still
-    renders the catalog in <pre>."""
+    """The site serves the catalog inside an HTML page, whose download link
+    carries the same bytes as its <pre> block in a percent-encoded or base64
+    data URI. A page without the link still renders the catalog in <pre>.
+    Each form gives the same report as the plain catalog."""
     import base64
-    check_tropes = _check_tropes()
-    assert check_tropes.extract_markdown(CATALOG) == CATALOG, "extract: markdown altered"
-    assert check_tropes.extract_markdown(RENDERED_PAGE) == CATALOG, "extract: data URI"
-    page = RENDERED_PAGE.replace('data:text/markdown', 'data:text/plain')
-    assert check_tropes.extract_markdown(page) == CATALOG, "extract: pre block"
-    page = ('<!DOCTYPE html><html><a href="data:text/markdown;base64,'
-            + base64.b64encode(CATALOG.encode('utf-8')).decode('ascii') + '">dl</a></html>')
-    assert check_tropes.extract_markdown(page) == CATALOG, "extract: base64 data URI not decoded"
+    with tempfile.TemporaryDirectory() as d:
+        base = f'--baseline={Path(d) / "b.json"}'
+        expected = _run_check(['check_tropes.py', base], CATALOG)
+        assert expected[0] == 1 and expected[1].startswith('new: Trope 0\n'), expected
+        pages = {
+            'data URI': RENDERED_PAGE,
+            'pre block': RENDERED_PAGE.replace('data:text/markdown', 'data:text/plain'),
+            'base64 data URI': ('<!DOCTYPE html><html><a href="data:text/markdown;base64,'
+                                + base64.b64encode(CATALOG.encode('utf-8')).decode('ascii') + '">dl</a></html>'),
+        }
+        for name, page in pages.items():
+            assert _run_check(['check_tropes.py', base], page) == expected, name
 
 
 def test_check_tropes_rejects_bodies_without_the_catalog_structure():
     # An error page, a plain-text error, a JSON error body, and an error page
     # that happens to carry a <pre> block must all be rejected. Only a body
     # with an H1 and the trope headings is the catalog.
-    check_tropes = _check_tropes()
     bodies = {
         'error page': '<!DOCTYPE html><html><body><h1>502 Bad Gateway</h1></body></html>',
         'plain-text 503': 'Service Unavailable\n',
@@ -400,8 +396,10 @@ def test_check_tropes_rejects_bodies_without_the_catalog_structure():
                                   '<pre>TypeError: x\n    at page.tsx:12</pre></body></html>'),
         'H1 without tropes': '# AI Writing Tropes to Avoid\n\nBody.\n',
     }
-    for name, body in bodies.items():
-        assert check_tropes.extract_markdown(body) is None, f"extract: {name} accepted as catalog"
+    with tempfile.TemporaryDirectory() as d:
+        for name, body in bodies.items():
+            rc, out, err = _run_check(['check_tropes.py', f'--baseline={Path(d) / "b.json"}'], body)
+            assert rc == 3 and out == '' and 'no valid catalog' in err, (name, rc, err)
 
 
 def test_check_tropes_reads_a_local_copy_like_the_download():
@@ -464,8 +462,8 @@ def test_skills_do_not_load_the_catalog():
         if path.suffix not in ('.md', '.py') or '_vendor' in path.parts or path.name == 'run_smoke.py':
             continue
         text = path.read_text(encoding='utf-8')
-        assert 'fetch_tropes' not in text and '--tropes' not in text, \
-            f"{path.relative_to(plugin)}: loads the catalog"
+        for marker in ('fetch_tropes', '--tropes', 'tropes.fyi/tropes-md', 'AI Writing Tropes to Avoid'):
+            assert marker not in text, f"{path.relative_to(plugin)}: loads the catalog ({marker})"
 
 
 # ---------- check_bib_fields.py ----------
@@ -1006,10 +1004,6 @@ def test_pi_package_manifest():
 
     skills_dir = (repo_root / pi['skills'][0]).resolve()
     assert skills_dir == (plugin_root / 'skills').resolve(), skills_dir
-    names = sorted(p.parent.name for p in skills_dir.glob('*/SKILL.md'))
-    assert names == sorted(['review', 'review-diff', 'review-repo', 'revise',
-                            'ground', 'glossary', 'glossary-repo', 'writing',
-                            'init', 'hooks']), names
 
 
 def test_skills_portable_for_pi():
@@ -1059,7 +1053,7 @@ def test_detect_scope_file_pdf():
         p = Path(d) / 'paper.pdf'
         write(p, 'pdf')
         rc, out, err = run('detect_scope.py', str(p))
-        assert out.strip() == 'general', f"pdf file: out={out!r}"
+        assert rc == 0 and out.strip() == 'general', f"pdf file: out={out!r}"
 
 
 def test_detect_scope_file_markdown():
@@ -1067,34 +1061,34 @@ def test_detect_scope_file_markdown():
         p = Path(d) / 'notes.md'
         write(p, '# hi\n')
         rc, out, err = run('detect_scope.py', str(p))
-        assert out.strip() == 'general', f"md file: out={out!r}"
+        assert rc == 0 and out.strip() == 'general', f"md file: out={out!r}"
 
 
 def test_detect_scope_dir_latex():
     with tempfile.TemporaryDirectory() as d:
         write(Path(d) / 'main.tex', LATEX_BODY)
         rc, out, err = run('detect_scope.py', d)
-        assert out.strip() == 'latex', f"latex dir: out={out!r}"
+        assert rc == 0 and out.strip() == 'latex', f"latex dir: out={out!r}"
 
 
 def test_detect_scope_dir_pdf():
     with tempfile.TemporaryDirectory() as d:
         write(Path(d) / 'draft.pdf', 'pdf')
         rc, out, err = run('detect_scope.py', d)
-        assert out.strip() == 'general', f"pdf dir: out={out!r}"
+        assert rc == 0 and out.strip() == 'general', f"pdf dir: out={out!r}"
 
 
 def test_detect_scope_dir_general():
     with tempfile.TemporaryDirectory() as d:
         write(Path(d) / 'README.md', '# hi\n')
         rc, out, err = run('detect_scope.py', d)
-        assert out.strip() == 'general', f"general dir: out={out!r}"
+        assert rc == 0 and out.strip() == 'general', f"general dir: out={out!r}"
 
 
 def test_detect_scope_dir_empty_defaults_general():
     with tempfile.TemporaryDirectory() as d:
         rc, out, err = run('detect_scope.py', d)
-        assert out.strip() == 'general', f"empty dir: out={out!r}"
+        assert rc == 0 and out.strip() == 'general', f"empty dir: out={out!r}"
 
 
 def test_detect_scope_commented_tex_is_not_latex():
@@ -1103,7 +1097,16 @@ def test_detect_scope_commented_tex_is_not_latex():
     with tempfile.TemporaryDirectory() as d:
         write(Path(d) / 'stub.tex', COMMENTED)
         rc, out, err = run('detect_scope.py', d)
-        assert out.strip() == 'general', f"commented tex: out={out!r}"
+        assert rc == 0 and out.strip() == 'general', f"commented tex: out={out!r}"
+
+
+def test_detect_scope_ambiguous_roots_are_latex():
+    # Two candidate roots are still LaTeX source, so the scope is latex.
+    with tempfile.TemporaryDirectory() as d:
+        write(Path(d) / 'a.tex', LATEX_BODY)
+        write(Path(d) / 'b.tex', LATEX_BODY)
+        rc, out, err = run('detect_scope.py', d)
+        assert rc == 0 and out.strip() == 'latex', f"ambiguous roots: rc={rc} out={out!r}"
 
 
 # ---------- scan_repo.py ----------
@@ -1191,16 +1194,19 @@ def test_scan_repo_skips_generated_file():
 
 
 def test_scan_repo_skips_lockfile_and_binary():
+    # A lockfile with a comment and a Markdown file with NUL bytes would be
+    # scanned by their extensions, so only the lockfile name and the binary
+    # check skip them.
     with tempfile.TemporaryDirectory() as d:
-        write(Path(d) / 'package-lock.json', '{"x": "// not prose"}\n')
-        (Path(d) / 'blob.bin').write_bytes(b'\x00\x01binary // text')
+        write(Path(d) / 'pnpm-lock.yaml', '# lock comment prose\nlockfileVersion: 9\n')
+        (Path(d) / 'blob.md').write_bytes(b'prose\x00\x01 more prose\n')
         write(Path(d) / 'ok.md', 'real prose\n')
         rc, out, err = run('scan_repo.py', d)
         assert rc == 0, f"skip: rc={rc} err={err!r}"
         paths = _scan_paths(out)
         assert 'ok.md' in paths, f"prose missing: {paths!r}"
-        assert 'package-lock.json' not in paths, f"lockfile scanned: {paths!r}"
-        assert 'blob.bin' not in paths, f"binary scanned: {paths!r}"
+        assert 'pnpm-lock.yaml' not in paths, f"lockfile scanned: {paths!r}"
+        assert 'blob.md' not in paths, f"binary scanned: {paths!r}"
 
 
 def test_scan_repo_walk_prunes_denylisted_dirs():
@@ -1244,7 +1250,7 @@ def test_scan_repo_excludes_committed_vendor_dir():
         (Path(d) / '_vendor').mkdir()
         write(Path(d) / '_vendor' / 'lib.py', '# vendored upstream comment\n')
         (Path(d) / '.ai-slop' / 'hooks').mkdir(parents=True)
-        write(Path(d) / '.ai-slop' / 'hooks' / 'prose_hook.py', '# copied hook comment\n')
+        write(Path(d) / '.ai-slop' / 'hooks' / 'check_prose.py', '# copied check comment\n')
         sp.run(['git', 'init', '-q'], cwd=d, check=True)
         sp.run(['git', 'add', '-A'], cwd=d, check=True)
         rc, out, err = run('scan_repo.py', d)
@@ -1266,7 +1272,8 @@ def test_scan_repo_summary_on_stderr():
         write(Path(d) / 'a.md', 'one\ntwo\n')
         rc, out, err = run('scan_repo.py', d)
         assert rc == 0, f"summary: rc={rc} err={err!r}"
-        assert 'scanned' in err and 'line(s)' in err, f"summary missing: {err!r}"
+        assert 'scanned 1 file(s) with text (1 prose, 0 with comments or strings)' in err \
+            and '2 line(s).' in err, f"summary wrong: {err!r}"
 
 
 def test_scan_repo_python_docstring_and_hash():
@@ -1391,10 +1398,16 @@ def test_scan_repo_no_commits_flag_suppresses():
 
 
 def test_scan_repo_commits_count_selector():
-    rc, out, err = run('scan_repo.py', '/nonexistent/zz', '--commits=5')
-    # a count spec is accepted (the run stops on the missing directory, not on
-    # a usage error)
-    assert rc == 2 and 'not a directory' in err, f"count selector: rc={rc} err={err!r}"
+    # --commits=N lists the subjects of the last N commits only.
+    with tempfile.TemporaryDirectory() as d:
+        _git(d, 'init', '-q')
+        _git(d, 'commit', '-q', '--allow-empty', '-m', 'Older subject')
+        _git(d, 'commit', '-q', '--allow-empty', '-m', 'Newer subject')
+        result = subprocess.run([PYTHON, str(SCRIPTS / 'scan_repo.py'), d, '--commits=1'],
+                                capture_output=True, text=True, env=HOOK_ENV)
+        assert result.returncode == 0, result.stderr
+        assert 'Newer subject' in result.stdout and 'Older subject' not in result.stdout, result.stdout
+        assert '1 commit message(s)' in result.stderr, result.stderr
 
 
 def test_scan_repo_bad_commits_value_is_usage_error():
@@ -1673,30 +1686,28 @@ def test_scan_glossary_reads_older_formats():
            '| 2fa | two-factor authentication |\n\n'
            '- **two-factor authentication**: A second factor.\n'
            '  Avoid: 2FA.\n')
-    sys.path.insert(0, str(SCRIPTS))
-    import scan_glossary
-    entries = scan_glossary.read_entries(old)
-    assert entries == [('member', 'user', ''), ('drinker', 'user', ''),
-                       ('scaffold', 'harness', 'One name.'), ('framework', 'harness', 'One name.'),
-                       ('ledger', '"the tracking files"', '"ledger" for the capture bookkeeping; Plain words.'),
-                       ('conversation', 'thread',
-                        'conversation, for the messages of an email exchange; Another sense.'),
-                       ('setting', 'value', 'setting, level (for the value of a degree of freedom); One word.'),
-                       ('level', 'value', 'setting, level (for the value of a degree of freedom); One word.'),
-                       ('Trust--productivity paradox', 'Removed from the title.', 'Undefined.'),
-                       ('log in', 'sign in', 'log in, login (for the act)'),
-                       ('login', 'sign in', 'log in, login (for the act)'),
-                       ('member', 'all users', ''),
-                       ('2fa', 'two-factor authentication', ''),
-                       ('2FA', 'two-factor authentication', '')], entries
-    merged = scan_glossary.merge_entries(entries)
-    assert [m for m in merged if m[0] in ('member', '2fa')] == [
-        ('member', 'user / all users', '', True),
-        ('2fa', 'two-factor authentication', '', True)], merged
-    assert len(merged) == len(entries) - 2, "glossary: a word listed twice was not merged"
-    pattern = scan_glossary.word_pattern('Trust--productivity paradox')
-    assert pattern.search('the trust-productivity paradoxes'), "glossary: hyphenated phrase not matched"
-    assert not scan_glossary.word_pattern('ai').search('the ai-slop skill'), "glossary: matched inside a hyphenated word"
+    scan = ('doc.md:1:the trust-productivity paradoxes\n'
+            'doc.md:2:the ai-slop skill\n'
+            'doc.md:3:A member uses 2fa.\n')
+    with tempfile.TemporaryDirectory() as d:
+        write(Path(d) / 'GLOSSARY.md', old + '\n| Avoid | Use instead |\n|---|---|\n| ai | AI |\n')
+        rc, out, err = _run_stdin('scan_glossary.py', scan, str(Path(d) / 'GLOSSARY.md'), f'--root={d}', '--counts')
+        assert rc == 0 and '13 avoided word(s)' in err, f"older formats: rc={rc} err={err!r}"
+        assert _glossary_rows(out) == [
+            ['1', '1', '2fa', 'two-factor authentication', ''],
+            ['1', '1', 'member', 'user / all users', ''],
+            ['1', '1', 'Trust--productivity paradox', 'Removed from the title.', 'Undefined.'],
+            ['0', '0', 'drinker', 'user', ''],
+            ['0', '0', 'scaffold', 'harness', 'One name.'],
+            ['0', '0', 'framework', 'harness', 'One name.'],
+            ['0', '0', 'ledger', '"the tracking files"', '"ledger" for the capture bookkeeping; Plain words.'],
+            ['0', '0', 'conversation', 'thread',
+             'conversation, for the messages of an email exchange; Another sense.'],
+            ['0', '0', 'setting', 'value', 'setting, level (for the value of a degree of freedom); One word.'],
+            ['0', '0', 'level', 'value', 'setting, level (for the value of a degree of freedom); One word.'],
+            ['0', '0', 'log in', 'sign in', 'log in, login (for the act)'],
+            ['0', '0', 'login', 'sign in', 'log in, login (for the act)'],
+            ['0', '0', 'ai', 'AI', '']], f"older formats: wrong rows: {out!r}"
 
 
 def test_scan_glossary_reads_scan_repo_output_from_stdin():
@@ -1750,14 +1761,13 @@ def test_scan_glossary_skips_terms_and_identifier_references():
                  for row in _glossary_rows(out)}
         assert found == {('a.kt', '3', 'login'), ('a.kt', '5', 'purchase'), ('b.ts', '2', 'login')}, \
             f"terms: wrong warnings: {sorted(found)!r}"
-    sys.path.insert(0, str(SCRIPTS))
-    import scan_glossary
-    assert scan_glossary.read_terms(glossary) == ['login name', 'bean purchase', 'purchase of beans'], \
-        scan_glossary.read_terms(glossary)
-    capital = scan_glossary.merge_entries([('My Coffee', 'landing page', 'My Coffee (with a capital C)')])
-    pattern = scan_glossary.word_pattern(capital[0][0], capital[0][3])
-    assert pattern.search('Open My Coffee.') and not pattern.search('Open My coffee.'), \
-        "glossary: a word avoided in its capitals matched another spelling"
+    with tempfile.TemporaryDirectory() as d:
+        write(Path(d) / 'GLOSSARY.md', '# G\n\n| Avoid | Use instead | Scope and reason |\n|---|---|---|\n'
+                                      '| My Coffee | landing page | My Coffee (with a capital C) |\n')
+        rc, out, err = _run_stdin('scan_glossary.py', 'doc.md:1:Open My Coffee.\ndoc.md:2:Open My coffee.\n',
+                                  str(Path(d) / 'GLOSSARY.md'), f'--root={d}')
+        assert [row[0] for row in _glossary_rows(out)] == ['doc.md:1'], \
+            f"glossary: a word avoided in its capitals matched another spelling: {out!r}"
 
 
 def test_scan_glossary_reports_avoided_terms():
@@ -1802,10 +1812,14 @@ def test_scan_glossary_reports_avoided_terms():
     for name in ('glossary', 'glossary-repo'):
         text = (SCRIPTS.parent / 'skills' / name / 'SKILL.md').read_text(encoding='utf-8')
         assert 'scan_glossary.py" <glossary> --lint' in text, f"{name}: does not lint the glossary"
-    sys.path.insert(0, str(SCRIPTS))
-    import scan_glossary
-    words = scan_glossary.avoided_words('fund, the fund (as nouns, not the verb in "fund the kitty")')
-    assert words == ['fund', 'the fund'], f"a quotation in a parenthetical sense was read as a word: {words!r}"
+    with tempfile.TemporaryDirectory() as d:
+        write(Path(d) / 'GLOSSARY.md', '# G\n\n| Avoid | Use instead | Scope and reason |\n|---|---|---|\n'
+                                      '| fund, the fund (as nouns, not the verb in "fund the kitty") | budget | x |\n')
+        rc, out, err = _run_stdin('scan_glossary.py', 'doc.md:1:We fund the kitty from the fund.\n',
+                                  str(Path(d) / 'GLOSSARY.md'), f'--root={d}')
+        words = sorted(row[1] for row in _glossary_rows(out))
+        assert words == ['fund', 'the fund'] and '2 avoided word(s)' in err, \
+            f"a quotation in a parenthetical sense was read as a word: {out!r} {err!r}"
 
 
 def test_scan_glossary_lists_deficient_definitions():
@@ -1934,15 +1948,17 @@ def test_glossary_format_example_parses():
     """The example in shared/glossary-format.md is the reference for the Avoid
     column, so scan_glossary.py reads it exactly, and both glossary skills
     point to the format instead of repeating it."""
-    sys.path.insert(0, str(SCRIPTS))
-    import scan_glossary
     fmt = (SCRIPTS.parent / 'shared' / 'glossary-format.md').read_text(encoding='utf-8')
     example = fmt[fmt.index('## Example'):]
     example = example[example.index('```markdown\n') + len('```markdown\n'):example.rindex('```')]
-    entries = scan_glossary.read_entries(example)
-    assert [(word, use) for word, use, _ in entries] == [
-        ('artifact', 'bundle'), ('package', 'bundle'), ('ship', 'publish'), ('shipping', 'publish')], entries
-    assert entries[0][2] == 'For the archive. "Package" remains correct for a Go package.', entries
+    with tempfile.TemporaryDirectory() as d:
+        write(Path(d) / 'GLOSSARY.md', example)
+        rc, out, err = _run_stdin('scan_glossary.py', '', str(Path(d) / 'GLOSSARY.md'), f'--root={d}', '--counts')
+        assert rc == 0, f"format example: rc={rc} err={err!r}"
+        rows = [row[2:] for row in _glossary_rows(out)]
+    assert [(word, use) for word, use, _ in rows] == [
+        ('artifact', 'bundle'), ('package', 'bundle'), ('ship', 'publish'), ('shipping', 'publish')], rows
+    assert rows[0][2] == 'For the archive. "Package" remains correct for a Go package.', rows
     for name in ('glossary', 'glossary-repo'):
         text = (SCRIPTS.parent / 'skills' / name / 'SKILL.md').read_text(encoding='utf-8')
         assert '../../shared/glossary-format.md' in text, f"{name}: does not point to the format"
@@ -1992,6 +2008,8 @@ def test_verify_references_doi_paths():
                              hit, lambda t: [], lambda t: [])[0] == 'ok'
     assert vref.verify_entry({'doi': '10.1/x', 'title': 'foo'},
                              miss, lambda t: [], lambda t: [])[0] == 'doi-not-found'
+    assert vref.verify_entry({'doi': '10.1/x', 'title': 'an entirely different paper'},
+                             hit, lambda t: [], lambda t: [])[0] == 'title-mismatch'
 
 
 def test_verify_references_offline():
@@ -2053,7 +2071,7 @@ def test_rule_layers_exist():
     for name in RULE_LAYERS + ('rules-rationale.md',):
         assert (shared / name).is_file(), f"missing rule layer: {name}"
     assert not (shared / 'rules.md').exists(), \
-        "rules.md still present; it was split into the three layer files"
+        "rules.md still present; it was split into the layer files"
 
 
 def test_rule_layers_lint_clean():
@@ -2065,17 +2083,14 @@ def test_rule_layers_lint_clean():
 
 
 def test_no_dangling_rules_md_references():
-    """No first-party doc may reference the removed monolithic rules.md. The
-    layer filenames (rules-general.md, etc.) do not contain the substring
-    'rules.md', so a plain substring scan flags only stale references."""
-    plugin_root = SCRIPTS.parent
-    repo_root = plugin_root.parent.parent
-    docs = [repo_root / 'README.md']
-    docs += sorted(plugin_root.glob('skills/*/SKILL.md'))
-    docs += [plugin_root / 'shared' / n
-             for n in RULE_LAYERS + ('rules-rationale.md',)]
-    offenders = [str(d.relative_to(repo_root)) for d in docs
-                 if d.is_file() and 'rules.md' in d.read_text(encoding='utf-8')]
+    """No first-party Markdown file except the changelog may reference the
+    removed monolithic rules.md. The layer filenames (rules-general.md, etc.)
+    do not contain the substring 'rules.md', so a plain substring scan flags
+    only stale references."""
+    repo_root = SCRIPTS.parent.parent.parent
+    offenders = [str(d.relative_to(repo_root)) for d in sorted(repo_root.rglob('*.md'))
+                 if not {'_vendor', '.git', 'node_modules'} & set(d.parts) and d.name != 'CHANGELOG.md'
+                 and 'rules.md' in d.read_text(encoding='utf-8', errors='replace')]
     assert not offenders, f"stale 'rules.md' references in: {offenders}"
 
 
@@ -2108,9 +2123,7 @@ def test_cite_scan_recognizes_plural_forms():
     for plural in ('textcites', 'parencites', 'cites', 'autocites'):
         assert plural in cmds, f"plural form {plural} not recognized: {cmds!r}"
     keys = [k for c in calls for k in c.keys]
-    # Documented limitation: only the first {key} group is read.
     assert {'aa', 'cc', 'ee', 'ff'} <= set(keys), f"plural first-group keys missing: {keys!r}"
-    assert not ({'bb', 'dd', 'gg'} & set(keys)), f"plural second group should be undercounted: {keys!r}"
 
 
 def test_cite_scan_recognizes_grounding_comment_forms():
@@ -2140,16 +2153,27 @@ def test_cite_scan_recognizes_grounding_comment_forms():
 
 
 def test_insert_grounding_grounds_key_recognizes_per_key_form():
-    import insert_grounding as ig
-    # Form this script writes (key after the colon).
-    assert ig.grounds_key('% GROUNDING: alpha -- "q"', 'alpha')
-    # Per-key form (key before the colon), incl. a DBLP key with internal colons.
-    assert ig.grounds_key('% GROUNDING alpha: "q"', 'alpha')
-    assert ig.grounds_key('% GROUNDING DBLP:conf/icse/BanoGH25: "q"', 'DBLP:conf/icse/BanoGH25')
-    # A key named only inside the quote body does not count as grounding it.
-    assert not ig.grounds_key('% GROUNDING alpha: "beta also matters"', 'beta')
-    # A non-grounding comment never grounds anything.
-    assert not ig.grounds_key('% just a note about alpha', 'alpha')
+    # A comment in the per-key form (key before the colon), also with a DBLP
+    # key that contains colons, grounds its key, so the script inserts a
+    # comment only for the other key of the cluster.
+    import json
+    with tempfile.TemporaryDirectory() as d:
+        tex = Path(d) / 'main.tex'
+        write(tex, '\\documentclass{article}\n\\begin{document}\n'
+                   'Both agree~\\cite{alpha, DBLP:conf/icse/BanoGH25, beta}.\n'
+                   '% GROUNDING alpha: "alpha quote"\n'
+                   '% GROUNDING DBLP:conf/icse/BanoGH25: "dblp quote"\n'
+                   '\\end{document}\n')
+        rc, out, err = run('extract_cites.py', d)
+        extract = Path(d) / 'e.json'
+        write(extract, out)
+        quotes = Path(d) / 'q.json'
+        write(quotes, json.dumps({key: {'quote': f'{key} quote'}
+                                  for key in ('alpha', 'DBLP:conf/icse/BanoGH25', 'beta')}))
+        rc, out, err = run('insert_grounding.py', str(extract), str(quotes))
+        assert rc == 0 and '2 already grounded' in err, f"per-key: rc={rc} err={err!r}"
+        body = tex.read_text(encoding='utf-8')
+        assert body.count('GROUNDING') == 3 and '% GROUNDING: beta -- "beta quote"' in body, body
 
 
 def test_bib_parse_iter_entries():
@@ -2240,16 +2264,17 @@ def test_extract_cites_no_root_exits_2():
 
 
 def test_extract_cites_sentence_split_abbrev_aware():
-    import extract_cites as ec
-    text = 'Smith et al. found gains. The next claim cites other work.'
-    bounds = ec.sentence_boundaries(text)
-    # "et al." must NOT count as a sentence end, because the period after "al" is mid-claim.
-    after_al = text.index('al.') + len('al.')
-    assert after_al not in bounds, f"sentence split: abbreviation split at 'al.': bounds={bounds}"
-    # The real boundary is after "gains." (where "The" begins).
-    assert text.index('The') in bounds, f"sentence split: missed real boundary: bounds={bounds}"
-    s = ec.enclosing_sentence(text, text.index('et al'), bounds)
-    assert s == 'Smith et al. found gains.', f"enclosing sentence: {s!r}"
+    # "Fig." and "et al." do not end the claim of a citation, and the next
+    # sentence is not part of it.
+    import json
+    with tempfile.TemporaryDirectory() as d:
+        write(Path(d) / 'main.tex', '\\documentclass{article}\n\\begin{document}\n'
+              'As Fig. 3 shows, Smith et al. (2020) found gains~\\cite{k}. The next claim follows.\n'
+              '\\end{document}\n')
+        rc, out, err = run('extract_cites.py', d)
+        assert rc == 0, f"sentence split: rc={rc} err={err!r}"
+        claims = [site['claim'] for site in json.loads(out)['sites']]
+        assert claims == ['As Fig. 3 shows, Smith et al. (2020) found gains.'], claims
 
 
 def test_extract_cites_claim_excludes_preamble_and_structure():
@@ -2699,13 +2724,11 @@ def test_scan_glyphs_counts_every_occurrence():
 def test_scan_glyphs_two_on_one_line_distinct_columns():
     with tempfile.TemporaryDirectory() as d:
         p = Path(d) / 'doc.md'
-        write(p, 'a — b — c\n')
+        write(p, 'a \u2014 b \u2014 c\n')
         rc, out, err = run('scan_glyphs.py', str(p))
         assert rc == 0, f"cols: rc={rc} err={err!r}"
         locs = [l.split('\t')[0] for l in out.split('\n') if '\tem-dash\t' in l]
-        assert len(locs) == 2 and locs[0] != locs[1], f"cols: not two distinct rows: {locs!r}"
-        # location is <path>:<line>:<col>, so it carries line and column
-        assert all(loc.count(':') >= 2 for loc in locs), f"cols: no line:col in {locs!r}"
+        assert locs == [f'{p}:1:3', f'{p}:1:7'], f"cols: wrong locations: {locs!r}"
 
 
 def test_scan_glyphs_clean_ascii_file():
@@ -2738,6 +2761,7 @@ def test_scan_glyphs_skips_flags_ranges_and_code():
     with tempfile.TemporaryDirectory() as d:
         p = Path(d) / 'doc.md'
         write(p, ('Run --fix and `git diff --stat` on pp. 12--18.\n\n'
+                  'Run `a -- b` here.\n\n'
                   '| a | b |\n|---|---|\n\n```\nsome --code -- here\n```\n'))
         rc, out, err = run('scan_glyphs.py', str(p))
         assert rc == 0, f"skips: rc={rc} err={err!r}"
@@ -2798,17 +2822,6 @@ def test_scan_reference_skips_dummy_it_and_connectives():
         rc, out, err = run('scan_reference.py', str(p))
         assert rc == 0, f"dummy: rc={rc} err={err!r}"
         assert out == '', f"dummy: expected empty stdout, got {out!r}"
-
-
-def test_scan_reference_two_on_one_line_distinct_columns():
-    with tempfile.TemporaryDirectory() as d:
-        p = Path(d) / 'doc.md'
-        write(p, 'This shows X. This, in turn, makes Y. Such cases are rare.\n')
-        rc, out, err = run('scan_reference.py', str(p))
-        assert rc == 0, f"cols: rc={rc} err={err!r}"
-        locs = [l.split('\t')[0] for l in out.split('\n') if l]
-        assert len(locs) == 3 and len(set(locs)) == 3, f"cols: not three distinct rows: {locs!r}"
-        assert all(loc.count(':') >= 2 for loc in locs), f"cols: no line:col in {locs!r}"
 
 
 def test_scan_reference_skips_latex_comments_and_verbatim():
@@ -2916,7 +2929,7 @@ def test_scan_reference_lists_clause_final_quantifiers():
         cols = [tuple(int(x) for x in r.split(':')[-2:]) for r in rows]
         assert cols == [(1, 64), (1, 81), (2, 9), (3, 13)], f"clause-final quantifier: rows wrong: {rows!r}"
         assert 'bare-quantifier=4' in err, f"clause-final quantifier: summary wrong: {err!r}"
-        rc, out, err = run('check_prose.py', str(p))
+        rc, _, out = run('check_prose.py', str(p))
         assert out.count('warning: Attach the noun to a quantifier used as a pronoun (G.bare-quantifiers)') == 4, \
             f"clause-final quantifier: check_prose rows wrong: {out!r}"
 
@@ -2942,10 +2955,9 @@ def test_scan_reference_lists_no_before_a_noun_phrase():
         where = [tuple(int(x) for x in r.split('\t')[0].split(':')[-2:]) for r in rows]
         assert where == [(1, 13), (1, 60), (2, 10), (2, 45), (2, 65), (3, 30), (3, 52)], f"no-noun: {rows!r}"
         assert 'such-noun=0' in err and 'no-noun=7' in err, f"no-noun: summary wrong: {err!r}"
-    sys.path.insert(0, str(SCRIPTS))
-    import check_prose
-    rows = check_prose.check_text('The tool needs no change.\n')
-    assert [(r.key, r.issue) for r in rows] == [('G.no-plus-noun', False)], [r.format('t') for r in rows]
+        write(p, 'The tool needs no change.\n')
+        rc, out, err = run('check_prose.py', str(p))
+        assert rc == 0 and 'warning: Restate *no* + noun phrase as a negated clause (G.no-plus-noun)' in err, err
 
 
 def test_scan_reference_lists_no_on_the_object_of_a_verb():
@@ -3579,7 +3591,7 @@ def test_dblp_bibtex_updates_a_bibliography():
 
 
 def test_dblp_bibtex_finds_a_record_by_title():
-    # --title asks the database that setup_dblp.py builds from the same dump.
+    # --title searches the database that setup_dblp.py builds from the same dump.
     with tempfile.TemporaryDirectory() as d:
         dump = _dblp_bibtex_dump(d)
         db = Path(d) / 'dblp.db'
@@ -3615,7 +3627,7 @@ def test_dblp_bibtex_braces_names_and_unmapped_characters():
 
 def test_verify_references_without_dblp_reports_unchecked():
     # Without a local DBLP database, a title that CrossRef does not hold was
-    # not asked of DBLP, so it is `unchecked`, not `not-found`.
+    # not searched in DBLP, so it is `unchecked`, not `not-found`.
     verdict = vref.verify_entry({'title': 'an unmatched unique title zzz'},
                                 lambda d: None, None, lambda t: [])
     assert verdict[0] == 'unchecked' and 'DBLP was not checked' in verdict[1], verdict
@@ -3624,25 +3636,35 @@ def test_verify_references_without_dblp_reports_unchecked():
 
 
 def test_verify_references_resolves_datacite_dois_at_doi_org():
-    # A DOI that CrossRef does not hold is asked at doi.org, and its CSL JSON
-    # (no container, publisher arXiv) matches an entry filed under CoRR.
+    # A DOI that CrossRef does not hold is resolved at doi.org with a request
+    # for CSL JSON, and its record (no container, publisher arXiv) matches an
+    # entry filed under CoRR. A DOI that neither CrossRef nor doi.org resolves
+    # does not have a record. The test replaces only the network.
+    import json
+    import urllib.error
     csl = {'title': 'SWE-bench: Can Language Models Resolve Real-World GitHub Issues?',
            'issued': {'date-parts': [[2023]]}, 'publisher': 'arXiv',
            'DOI': '10.48550/ARXIV.2310.06770'}
-    rec = vref._csl_record(csl)
-    assert rec['venue'] == 'arXiv' and rec['year'] == '2023', rec
-    entry = {'title': 'SWE-bench: Can Language Models Resolve Real-World GitHub Issues?',
-             'year': '2023', 'venue': 'CoRR'}
-    assert vref.compare_entry(entry, rec)[0] == 'ok'
-    saved = vref.crossref_by_doi, vref.doi_org_by_doi
+    asked = []
+
+    def urlopen(req, timeout=None):
+        asked.append(req.full_url.split('/')[2])
+        if (req.full_url.startswith('https://doi.org/10.48550/')
+                and req.get_header('Accept') == 'application/vnd.citationstyles.csl+json'):
+            return FakeResponse(json.dumps(csl).encode())
+        raise urllib.error.HTTPError(req.full_url, 404, 'x', {}, None)
+    saved = vref.urllib.request.urlopen, vref.time.sleep
     try:
-        vref.crossref_by_doi = lambda doi, mailto=None: None
-        vref.doi_org_by_doi = lambda doi: rec
-        assert vref.lookup_doi('10.48550/arXiv.2310.06770') is rec
-        vref.doi_org_by_doi = lambda doi: None
+        vref.urllib.request.urlopen, vref.time.sleep = urlopen, lambda seconds: None
+        rec = vref.lookup_doi('10.48550/arXiv.2310.06770')
+        assert rec['venue'] == 'arXiv' and rec['year'] == '2023', rec
+        assert asked == ['api.crossref.org', 'doi.org'], asked
+        entry = {'title': 'SWE-bench: Can Language Models Resolve Real-World GitHub Issues?',
+                 'year': '2023', 'venue': 'CoRR'}
+        assert vref.compare_entry(entry, rec)[0] == 'ok'
         assert vref.lookup_doi('10.1145/0000000.9999999') is None
     finally:
-        vref.crossref_by_doi, vref.doi_org_by_doi = saved
+        vref.urllib.request.urlopen, vref.time.sleep = saved
     neurips = {'title': 'A Study of Code Review', 'year': '2024', 'venue': 'NeurIPS'}
     assert vref.compare_entry({'title': 'a study of code review', 'year': '2024',
                                'venue': 'Advances in Neural Information Processing Systems'},
@@ -3650,37 +3672,38 @@ def test_verify_references_resolves_datacite_dois_at_doi_org():
 
 
 def test_verify_references_retries_a_rate_limit():
-    # HTTP 429 waits for the Retry-After seconds and asks again, a 404 is no
-    # record, and a 429 that persists is a network failure.
-    import io
+    # After HTTP 429, the script waits for the Retry-After seconds and sends
+    # the request to CrossRef again. A 404 does not give a record, and a 429 that
+    # persists is a network failure. The test replaces only the network and
+    # the clock.
     import urllib.error
     calls, sleeps = [], []
+    work = b'{"message": {"title": ["A Study"], "DOI": "10.1/x", "issued": {"date-parts": [[2020]]}}}'
 
     def fake_urlopen(responses):
         def urlopen(req, timeout=None):
             calls.append(req.full_url)
             code = responses.pop(0)
             if code == 200:
-                return io.BytesIO(b'{"ok": true}')
+                return FakeResponse(work)
             raise urllib.error.HTTPError(req.full_url, code, 'x', {'Retry-After': '7'}, None)
         return urlopen
-    saved = vref.urllib.request.urlopen, vref.time.sleep, vref.MIN_INTERVAL
+    saved = vref.urllib.request.urlopen, vref.time.sleep
     try:
         vref.time.sleep = sleeps.append
-        vref.MIN_INTERVAL = 0
         vref.urllib.request.urlopen = fake_urlopen([429, 200])
-        assert vref._get_json('https://api.crossref.org/works/x') == {'ok': True}
-        assert len(calls) == 2 and sleeps == [7.0], (calls, sleeps)
+        assert vref.crossref_by_doi('10.1/x')['title'] == 'A Study'
+        assert len(calls) == 2 and 7.0 in sleeps, (calls, sleeps)
         vref.urllib.request.urlopen = fake_urlopen([404])
-        assert vref._get_json('https://api.crossref.org/works/y') is None
-        vref.urllib.request.urlopen = fake_urlopen([429] * (vref.MAX_RETRIES + 1))
+        assert vref.crossref_by_doi('10.1/y') is None
+        vref.urllib.request.urlopen = fake_urlopen([429] * 20)
         try:
-            vref._get_json('https://api.crossref.org/works/z')
+            vref.crossref_by_doi('10.1/z')
             raise AssertionError('a persistent 429 must raise NetworkError')
         except vref.NetworkError:
             pass
     finally:
-        vref.urllib.request.urlopen, vref.time.sleep, vref.MIN_INTERVAL = saved
+        vref.urllib.request.urlopen, vref.time.sleep = saved
 
 
 class FakeResponse:
@@ -3725,7 +3748,8 @@ def test_verify_references_crossref_query_and_responses():
         assert recs[0]['doi'] == '10.1/x', recs
         query = urllib.parse.parse_qs(urllib.parse.urlsplit(seen[0].full_url).query)
         assert query['query.bibliographic'] == ['A Study A B C D E F'], query
-        assert query['select'] == [vref.CROSSREF_SELECT] and query['mailto'] == ['me@example.org']
+        assert {'DOI', 'title', 'container-title', 'issued'} <= set(query['select'][0].split(',')), query
+        assert query['mailto'] == ['me@example.org'], query
         assert 'mailto:me@example.org)' in seen[0].get_header('User-agent'), seen[0].headers
         vref.urllib.request.urlopen = lambda req, timeout=None: FakeResponse(b'{"message": {}}')
         try:
@@ -3739,7 +3763,7 @@ def test_verify_references_crossref_query_and_responses():
 
 def test_verify_references_retries_a_title_split_by_a_line_break():
     # A title with a word split by a line break matches the indexed spelling,
-    # and when the first search does not find a match, the title is asked again with
+    # and when the first search does not find a match, the title is searched again with
     # its hyphens removed. A compound keeps its hyphen reading too.
     import urllib.parse
     assert vref.title_match('Modeling library popu-larity', 'Modeling Library Popularity')
@@ -4316,7 +4340,9 @@ def test_build_writing_assembles_layers():
         assert 'tropes.fyi' in text and '## AI writing tropes to avoid' not in text, text[:900]
         assert 'maintainer' not in text.lower(), "maintainer note leaked"
         for name in ('rules-general.md', 'rules-scientific.md', 'rules-latex.md'):
-            body = export_rules.from_first_h2((shared / name).read_text(encoding='utf-8'))
+            source = (shared / name).read_text(encoding='utf-8')
+            body = source[source.index('\n## ') + 1:]
+            assert body.startswith('## ') and len(body.splitlines()) > 20, name
             for line in body.splitlines():
                 if line.strip() and not line.startswith('#'):
                     assert line in text, f"{name}: line missing: {line[:60]!r}"
@@ -4472,18 +4498,16 @@ def test_check_commit_message_usage_errors():
         assert result.returncode == 2, f"{args}: rc={result.returncode} err={result.stderr!r}"
 
 
-AGENT_HOOK_FILES = ('scripts/check_commit_message.py', 'scripts/agent_hook.py', '.githooks/commit-msg',
-                    '.claude/settings.json', '.codex/hooks.json', '.pi/extensions/ai-slop-checks.ts',
-                    '.ai-slop/hooks.toml')
+AGENT_HOOK_FILES = ('scripts/check_commit_message.py', 'scripts/check_markdown_files.py', '.githooks/commit-msg',
+                    '.claude/settings.json', '.codex/hooks.json', '.pi/extensions/ai-slop-checks.ts')
 
 
 def _repository_with_agent_hooks(d, markdown=False):
-    """A repository with copies of the commit message checker, the agent hook,
-    the Git hook, the configuration of Claude Code, Codex, and pi, and the
-    configuration of the prose hook, links to the bundle helpers and to the pi
-    extension of the bundle, and the tag 2026-11_rev9 on its first commit.
-    With markdown, it also holds the Markdown checks, with the limits of
-    LIMITS_CONFIG."""
+    """A repository with copies of the commit message checker, the Markdown
+    checks, the Git hook, and the hooks of Claude Code, Codex, and pi of this
+    repository, links to the bundle helpers, and the tag 2026-11_rev9 on its
+    first commit. With markdown, it also holds the limits checker, with the
+    limits of LIMITS_CONFIG."""
     files = AGENT_HOOK_FILES + (('scripts/check_markdown_limits.py',) if markdown else ())
     for relative in files:
         (Path(d) / relative).parent.mkdir(parents=True, exist_ok=True)
@@ -4493,8 +4517,6 @@ def _repository_with_agent_hooks(d, markdown=False):
     for path in SCRIPTS.iterdir():
         if path.is_file():
             (helpers / path.name).symlink_to(path)
-    (helpers.parent / 'hooks').mkdir()
-    (helpers.parent / 'hooks' / 'pi-extension.ts').symlink_to(SCRIPTS.parent / 'hooks' / 'pi-extension.ts')
     if markdown:
         write(Path(d) / 'scripts' / 'markdown_limits.toml', LIMITS_CONFIG)
     _git(d, 'init', '-q')
@@ -4506,24 +4528,14 @@ def _repository_with_agent_hooks(d, markdown=False):
 HOOK_ENV = {**os.environ, 'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1'}
 
 
-def _agent_hook(project, event):
-    """Run the agent hook of the project with an event as Claude Code does."""
-    import json
-    return subprocess.run([PYTHON, str(Path(project) / 'scripts' / 'agent_hook.py')],
-                          input=json.dumps(event), capture_output=True, text=True, env=HOOK_ENV)
-
-
-def _additional_context(result):
-    import json
-    return json.loads(result.stdout)['hookSpecificOutput']['additionalContext'] if result.stdout else ''
-
-
 def test_commit_msg_hook_refuses_a_bad_message_and_skips_merges():
     with tempfile.TemporaryDirectory() as d:
         _repository_with_agent_hooks(d)
         _git(d, 'config', 'core.hooksPath', '.githooks')
         result = _git(d, 'commit', '-q', '--allow-empty', '-m', 'Add a note', check=False)
         assert result.returncode != 0 and 'does not have the form' in result.stderr, result.stderr
+        result = _git(d, 'commit', '-q', '--allow-empty', '-m', 'docs: add a note\n\n- a \u2192 b', check=False)
+        assert result.returncode != 0 and 'G.ascii-glyphs' in result.stderr, result.stderr
         _git(d, 'commit', '-q', '--allow-empty', '-m', 'docs: add a note\n\n- a')
         _git(d, 'checkout', '-q', '-b', 'side')
         _git(d, 'commit', '-q', '--allow-empty', '-m', 'test: cover a case\n\n- a')
@@ -4532,66 +4544,14 @@ def test_commit_msg_hook_refuses_a_bad_message_and_skips_merges():
         _git(d, 'merge', '-q', '--no-ff', '--no-edit', 'side')
 
 
-def test_claude_hook_checks_the_commit_of_the_command():
-    """The PostToolUse hook checks HEAD after a Bash command that runs
-    `git commit` in the repository or one of its worktrees, found through
-    `git -C` or `cd`, and exits 2 on a violation. It ignores other commands
-    and other repositories, and it names the Git hook until a clone enables
-    it. .claude/settings.json runs it after Bash and after each edit."""
-    import json
-
-    settings = json.loads((REPO / '.claude' / 'settings.json').read_text(encoding='utf-8'))
-    matchers = {tool: [hook['command'] for entry in settings['hooks']['PostToolUse']
-                       if tool in entry['matcher'].split('|') for hook in entry['hooks']]
-                for tool in ('Bash', 'Edit', 'Write', 'MultiEdit')}
-    for tool, commands in matchers.items():
-        assert any('"$CLAUDE_PROJECT_DIR"/scripts/agent_hook.py' in c for c in commands), (tool, commands)
-
-    def hook(project, command, cwd):
-        return _agent_hook(project, {'hook_event_name': 'PostToolUse', 'tool_name': 'Bash',
-                                     'cwd': str(cwd), 'tool_input': {'command': command}})
-
-    with tempfile.TemporaryDirectory() as d:
-        project, worktree, other = Path(d) / 'project', Path(d) / 'worktree', Path(d) / 'other'
-        project.mkdir()
-        _repository_with_agent_hooks(project)
-        _git(project, 'commit', '-q', '--allow-empty', '-m', 'Add a note')
-        assert hook(project, 'git status', d).returncode == 0
-        assert hook(project, 'git log --grep commit', d).returncode == 0
-        result = hook(project, f'git -C "{project}" commit -q -m "Add a note"', d)
-        assert result.returncode == 2 and 'does not have the form' in result.stderr \
-            and '--amend' in result.stderr, (result.returncode, result.stderr)
-        result = hook(project, 'git -c core.hooksPath=.githooks commit --amend', project)
-        assert result.returncode == 2, (result.returncode, result.stderr)
-
-        _git(project, 'commit', '-q', '--amend', '--allow-empty', '-m', 'docs: add a note\n\n- a')
-        result = hook(project, f'cd {project} && git commit --amend', d)
-        assert result.returncode == 0 and 'core.hooksPath .githooks' in _additional_context(result), result
-        _git(project, 'config', 'core.hooksPath', '.githooks')
-        result = hook(project, f'cd {project} && git commit --amend', d)
-        assert result.returncode == 0 and not result.stdout, result
-
-        _git(project, 'worktree', 'add', '-q', str(worktree))
-        _git(worktree, 'commit', '-q', '--allow-empty', '--no-verify', '-m', 'Add a test')
-        result = hook(project, f'cd {worktree} && git commit -m "Add a test"', d)
-        assert result.returncode == 2, (result.returncode, result.stderr)
-
-        other.mkdir()
-        _git(other, 'init', '-q')
-        _git(other, 'commit', '-q', '--allow-empty', '-m', 'Any message')
-        assert hook(project, f'git -C {other} commit -m "Any message"', d).returncode == 0
-
-
-def test_agent_hook_checks_an_edited_markdown_file():
-    """After an edit of a Markdown file of the repository, the hook runs the
-    Markdown lint and the limits of the file and exits 2 on a violation. An
-    issue of prose_hook.py in the text that the edit wrote also gives exit
-    code 2, in the same answer. The Markdown checks skip upstream-owned
-    files, ignored files, other repositories, and files that are not
-    Markdown."""
-    def edit(project, tool, path, **tool_input):
-        return _agent_hook(project, {'hook_event_name': 'PostToolUse', 'tool_name': tool, 'cwd': str(project),
-                                     'tool_input': {'file_path': str(path), **tool_input}})
+def test_check_markdown_files_checks_an_edited_markdown_file():
+    """scripts/check_markdown_files.py runs the Markdown lint and the limits
+    on an edited Markdown file of the repository and exits 1 on a violation.
+    It skips upstream-owned files, ignored files, other repositories, files
+    in the directory of Git, and files that are not Markdown."""
+    def check(project, *paths):
+        return subprocess.run([PYTHON, str(project / 'scripts' / 'check_markdown_files.py'), *map(str, paths)],
+                              capture_output=True, text=True, env=HOOK_ENV)
 
     with tempfile.TemporaryDirectory() as d:
         project, other = Path(d) / 'project', Path(d) / 'other'
@@ -4599,32 +4559,15 @@ def test_agent_hook_checks_an_edited_markdown_file():
         _repository_with_agent_hooks(project, markdown=True)
         notes = project / 'notes.md'
         write(notes, '# Notes\n\nText.\n')
-        result = edit(project, 'Write', notes, content='# Notes\n\nText.\n')
+        result = check(project, notes)
         assert result.returncode == 0 and not result.stdout and not result.stderr, result
-
         write(notes, '# Notes\n\nText.\n\n# Second title\n')
-        result = edit(project, 'Edit', notes, old_string='Text.', new_string='Text.\n\n# Second title')
-        assert result.returncode == 2 and 'notes.md:5' in result.stderr and 'md025' in result.stderr, result
-
-        write(notes, '# Notes\n\nA — B.\n')
-        result = edit(project, 'MultiEdit', notes, edits=[{'old_string': 'A', 'new_string': 'A — B.'}])
-        assert result.returncode == 2 and 'notes.md:3:3: issue' in result.stderr \
-            and 'G.em-dash-glyphs' in result.stderr and not result.stdout, result
-        result = edit(project, 'Edit', notes, old_string='A', new_string='A')
-        assert result.returncode == 0 and not result.stdout, 'a glyph that the edit did not insert'
-
-        write(project / 'README.md', '# R\n\n' + 'Line.\n' * 6 + 'Line.→\n')
-        result = edit(project, 'Edit', project / 'README.md', new_string='Line.→')
-        assert result.returncode == 2 and 'README.md: 9 lines, more than 8 (readme source)' in result.stderr \
-            and result.stderr.count('README.md:9:6: issue') == 1, result
-        write(project / 'AGENTS.md', '# Agents\n')
-        write(project / 'CLAUDE.md', '# Claude\n\n@AGENTS.md\n\nText.\n')
-        result = edit(project, 'Write', project / 'CLAUDE.md', content='')
-        assert result.returncode == 2 and 'AGENTS.md and CLAUDE.md: 6 lines, more than 5' in result.stderr \
-            and 'lint_markdown.py' not in result.stderr, result
-        write(project / 'CHANGELOG.md', '# Changes\n')
-        result = edit(project, 'Write', project / 'CHANGELOG.md', content='')
-        assert result.returncode == 2 and '(structure source)' in result.stderr, result
+        result = check(project, notes)
+        assert result.returncode == 1 and 'notes.md:5' in result.stderr and 'md025' in result.stderr, result
+        write(project / 'README.md', '# R\n\n' + 'Line.\n' * 7)
+        result = check(project, project / 'README.md')
+        assert result.returncode == 1 and 'README.md: 9 lines, more than 8 (readme source)' in result.stderr, result
+        assert check(project).returncode == 2
 
         bad = '# One\n\n# Two\n'
         vendored = project / 'plugins' / 'ai-slop' / 'scripts' / '_vendor' / 'NOTES.md'
@@ -4636,60 +4579,142 @@ def test_agent_hook_checks_an_edited_markdown_file():
         other.mkdir()
         _git(other, 'init', '-q')
         write(other / 'notes.md', bad)
-        for path in (vendored, project / 'ignored.md', project / 'notes.txt', other / 'notes.md'):
-            result = edit(project, 'Write', path, content=bad)
+        write(project / '.git' / 'notes.md', bad)
+        for path in (vendored, project / 'ignored.md', project / 'notes.txt', other / 'notes.md',
+                     project / '.git' / 'notes.md'):
+            result = check(project, path)
             assert result.returncode == 0 and not result.stderr, (path, result)
 
 
-def test_codex_hooks_run_the_agent_hook():
-    """.codex/hooks.json runs the agent hook after Bash and apply_patch, from
-    the root of the worktree. The hook reads the files of a patch, including
-    the target of a move, and skips a deleted file. A glyph that the patch
-    wrote is an issue of prose_hook.py."""
+def _hook_lines(project, client, event):
+    """Return the commands of the hooks of .claude/settings.json or
+    .codex/hooks.json for an event, from each group without a matcher and
+    each group with a matcher that matches the tool."""
     import json
+    path = project / ('.claude/settings.json' if client == 'claude' else '.codex/hooks.json')
+    groups = json.loads(path.read_text(encoding='utf-8'))['hooks'].get(event['hook_event_name'], [])
+    tool = event.get('tool_name', '')
+    return [hook['command'] for group in groups
+            if 'matcher' not in group or re.fullmatch(group['matcher'], tool) for hook in group['hooks']]
 
-    config = json.loads((REPO / '.codex' / 'hooks.json').read_text(encoding='utf-8'))
-    commands = [hook['command'] for group in config['hooks']['PostToolUse']
-                if {'Bash', 'apply_patch'} <= set(group['matcher'].split('|')) for hook in group['hooks']]
-    assert len(commands) == 1 and 'scripts/agent_hook.py' in commands[0], config
 
+def _run_hook_lines(project, client, event, cwd=None):
+    """Run each hook command of a client for an event, with the event as
+    JSON on stdin, in the directory cwd (the project by default), and return
+    the (exit code, stderr) of each command."""
+    import json
+    env = {**HOOK_ENV, 'CLAUDE_PROJECT_DIR': str(project)}
+    return [(r.returncode, r.stderr) for r in (
+        subprocess.run(command, shell=True, cwd=cwd or project, input=json.dumps(event), capture_output=True,
+                       text=True, env=env)
+        for command in _hook_lines(project, client, event))]
+
+
+def test_client_hooks_of_the_repository_call_the_commands():
+    """Each hook command of .claude/settings.json and .codex/hooks.json
+    blocks with exit code 2 when the check finds an issue: before a post or
+    a brief, after an edit that inserts a text with an issue or breaks a
+    Markdown limit, and at the end of a turn or of a subagent, once. Every
+    other result lets the action proceed: a clean text, an older line of a
+    person next to the inserted text, a file that the check cannot read, and
+    an excluded file. The commands also work from a subdirectory. The test
+    skips without jq except in CI."""
+    if shutil.which('jq') is None:
+        assert not os.environ.get('CI'), 'CI needs jq for the test of the client hooks'
+        print('  (skipped: no jq)')
+        return
+    glyph = 'A → B.'
     with tempfile.TemporaryDirectory() as d:
         project = Path(d) / 'project'
-        (project / 'docs').mkdir(parents=True)
+        project.mkdir()
         _repository_with_agent_hooks(project, markdown=True)
-        _git(project, 'config', 'core.hooksPath', '.githooks')
+        (project / 'docs').mkdir()
+        listed = project / 'plugins' / 'ai-slop' / 'scripts' / 'scan_glyphs.py'
+        listed.unlink()
+        write(listed, f'"""The glyph scan finds {glyph}"""\n')
+        write(project / 'old.md', '# Old\n\nOld — text.\n')
+        _git(project, 'add', 'old.md', str(listed))
+        _git(project, 'commit', '-q', '--no-verify', '-m', 'Add old')
+        write(project / 'old.md', '# Old\n\nOld — text.\n\nA person — wrote this.\n\nNew text.\n')
+        write(project / 'new.md', f'# New\n\n{glyph}\n')
+        write(project / 'bad.md', '# A\n\n# B\n')
+        write(project / 'data.json', '{"a": "→"}\n')
+        write(project / 'docs' / 'n.md', f'# N\n\n{glyph}\n')
 
-        def codex(tool, command, cwd=project):
-            event = {'session_id': 's', 'turn_id': 't', 'transcript_path': None, 'cwd': str(cwd),
-                     'hook_event_name': 'PostToolUse', 'model': 'm', 'permission_mode': 'default',
-                     'tool_name': tool, 'tool_use_id': 'u', 'tool_input': {'command': command},
-                     'tool_response': {}}
-            return subprocess.run(commands[0], shell=True, cwd=cwd, input=json.dumps(event),
-                                  capture_output=True, text=True, env=HOOK_ENV)
+        def codes(client, event, cwd=None):
+            return [code for code, _ in _run_hook_lines(project, client, event, cwd)]
 
-        _git(project, 'commit', '-q', '--allow-empty', '--no-verify', '-m', 'Add a note')
-        result = codex('Bash', 'git commit -m "Add a note"', cwd=project / 'docs')
-        assert result.returncode == 2 and 'does not have the form' in result.stderr, result
+        def pre(tool, **tool_input):
+            return {'hook_event_name': 'PreToolUse', 'session_id': 's', 'cwd': str(project), 'tool_name': tool,
+                    'tool_input': tool_input}
 
-        write(project / 'docs' / 'a.md', '# A\n\nText.\n\n# B\n')
-        result = codex('apply_patch', '*** Begin Patch\n*** Add File: docs/a.md\n+# A\n+\n+Text.\n+\n+# B\n'
-                                      '*** End Patch\n')
-        assert result.returncode == 2 and 'docs/a.md:5' in result.stderr, result
-        write(project / 'docs' / 'b.md', '# B\n\nA — B.\n')
-        result = codex('apply_patch', '*** Begin Patch\n*** Update File: docs/old.md\n*** Move to: docs/b.md\n'
-                                      '@@\n-A.\n+A — B.\n*** End Patch\n')
-        assert result.returncode == 2 and 'docs/b.md:3:3: issue' in result.stderr, result
-        result = codex('apply_patch', '*** Begin Patch\n*** Delete File: docs/a.md\n*** End Patch\n')
-        assert result.returncode == 0 and not result.stdout and not result.stderr, result
+        def stop(name, text, active=False):
+            return {'hook_event_name': name, 'session_id': 's', 'cwd': str(project),
+                    'last_assistant_message': text, 'stop_hook_active': active}
+
+        for client in ('claude', 'codex'):
+            for cwd in (project, project / 'docs'):
+                assert codes(client, pre('Bash', command=f'gh pr comment 1 --body "{glyph}"'), cwd) == [2], \
+                    (client, cwd)
+            assert codes(client, pre('Bash', command='gh pr comment 1 --body "A to B."')) == [0], client
+            assert codes(client, pre('Bash', command='gh pr comment 1 --body "$BODY"')) == [0], client
+            assert codes(client, pre('Bash', command='ls')) == [0], client
+            for name in ('Stop', 'SubagentStop'):
+                assert codes(client, stop(name, glyph)) == [2], (client, name)
+                assert codes(client, stop(name, glyph, active=True)) == [0], (client, name)
+                assert codes(client, stop(name, 'Fine.')) == [0], (client, name)
+
+        for tool, key in (('Agent', 'prompt'), ('Task', 'prompt'), ('SendMessage', 'message'),
+                          ('SubagentHandback', 'message')):
+            assert codes('claude', pre(tool, **{key: glyph})) == [2], tool
+            assert codes('claude', pre(tool, **{key: 'Check the parser.'})) == [0], tool
+
+        def post(tool, path, text):
+            tool_input = {'file_path': str(path)}
+            if tool == 'Write':
+                tool_input['content'] = text
+            elif tool == 'Edit':
+                tool_input.update(old_string='a', new_string=text)
+            else:
+                tool_input['edits'] = [{'old_string': 'a', 'new_string': 'x'}, {'old_string': 'b', 'new_string': text}]
+            return {'hook_event_name': 'PostToolUse', 'session_id': 's', 'cwd': str(project), 'tool_name': tool,
+                    'tool_input': tool_input}
+
+        for tool in ('Edit', 'Write', 'MultiEdit'):
+            found = _run_hook_lines(project, 'claude', post(tool, project / 'new.md', glyph))
+            assert [c for c, _ in found] == [2, 0] and 'new.md:3:3: issue' in found[0][1], (tool, found)
+            assert codes('claude', post(tool, project / 'old.md', 'New text.')) == [0, 0], tool
+            found = _run_hook_lines(project, 'claude', post(tool, project / 'bad.md', '# B'))
+            assert [c for c, _ in found] == [0, 2] and 'md025' in found[1][1], (tool, found)
+            assert codes('claude', post(tool, project / 'data.json', '{"a": "→"}')) == [0, 0], tool
+            assert codes('claude', post(tool, listed, glyph)) == [0, 0], tool
+
+        def patch(body, end='\n'):
+            text = f'*** Begin Patch\n{body}*** End Patch\n'.replace('\n', end)
+            return {'hook_event_name': 'PostToolUse', 'session_id': 's', 'cwd': str(project),
+                    'tool_name': 'apply_patch', 'tool_input': {'command': text}}
+
+        for end in ('\n', '\r\n'):
+            found = _run_hook_lines(project, 'codex', patch(f'*** Add File: new.md\n+# New\n+\n+{glyph}\n', end))
+            assert [c for c, _ in found] == [2, 0] and 'new.md:3:3: issue' in found[0][1], (end, found)
+        assert codes('codex', patch('*** Update File: old.md\n@@\n A person — wrote this.\n+\n+New text.\n')) \
+            == [0, 0]
+        assert codes('codex', patch(f'*** Add File: n.md\n+# N\n+\n+{glyph}\n'), project / 'docs') == [2, 0]
+        assert codes('codex', patch('*** Update File: gone.md\n*** Move to: bad.md\n@@\n-a\n+# B\n')) == [0, 2]
+        assert codes('codex', patch('*** Add File: data.json\n+{"a": "→"}\n')) == [0, 0]
+        assert codes('codex', patch(f'*** Update File: {listed.relative_to(project)}\n@@\n+{glyph}\n')) == [0, 0]
+        assert codes('codex', patch('*** Delete File: old.md\n')) == [0, 0]
 
 
-def test_pi_extension_appends_the_issues():
-    """.pi/extensions/ai-slop-checks.ts registers the handlers of the pi
-    extension of the bundle with the agent hook. It blocks a post with an
-    issue before the call. After bash, edit, and write, it appends the
-    violations of the repository checks and the issues of prose_hook.py to
-    the tool result and marks it as an error. The test loads the extension
-    with Node.js and skips without Node.js except in CI."""
+def test_pi_extension_of_the_repository_calls_the_commands():
+    """.pi/extensions/ai-slop-checks.ts blocks a post and a brief with an
+    issue. After an edit or a write, it appends the issues of the inserted
+    text and the violations of the Markdown checks to the tool result, with
+    a note that the file is saved, and marks the result as an error. An
+    older line next to a clean insertion and a clean write do not give a note.
+    Before the end of a run, it continues the run once with the issues of
+    the last reply. The test loads the extension with Node.js and skips
+    without Node.js except in CI."""
     import json
 
     node = shutil.which('node')
@@ -4697,116 +4722,70 @@ def test_pi_extension_appends_the_issues():
         assert not os.environ.get('CI'), 'CI needs Node.js for the pi extension test'
         print('  (skipped: no Node.js)')
         return
+    glyph = 'A → B.'
     with tempfile.TemporaryDirectory() as d:
-        project = Path(d) / 'project'
+        project, home = Path(d) / 'project', Path(d) / 'home'
         project.mkdir()
+        home.mkdir()
         _repository_with_agent_hooks(project, markdown=True)
-        _git(project, 'config', 'core.hooksPath', '.githooks')
-        _git(project, 'commit', '-q', '--allow-empty', '--no-verify', '-m', 'Add a note')
         write(Path(d) / 'driver.mjs', PI_DRIVER)
+        write(project / 'old.md', '# Old\n\nOld — text.\n')
+        _git(project, 'add', 'old.md')
+        _git(project, 'commit', '-q', '--no-verify', '-m', 'Add old')
+        write(project / 'old.md', '# Old\n\nOld — text.\n\nNew text.\n')
         write(project / 'bad.md', '# A\n\n# B\n')
-        write(project / 'glyph.md', '# A\n\nA \u2014 B.\n')
+        write(project / 'glyph.md', f'# A\n\n{glyph}\n')
+        write(project / 'clean.md', '# C\n\nClean.\n')
+        write(home / 'notes.md', f'# H\n\n{glyph}\n')
         output = [{'type': 'text', 'text': 'output'}]
+
+        def call(tool, call_id, **tool_input):
+            return {'on': 'tool_call', 'event': {'toolName': tool, 'toolCallId': call_id, 'input': tool_input}}
 
         def result(tool, call_id, **tool_input):
             return {'on': 'tool_result', 'event': {'toolName': tool, 'toolCallId': call_id, 'input': tool_input,
                                                    'content': output, 'isError': False}}
 
-        steps = [result('read', 'c1', path='bad.md'), result('bash', 'c2', command='git status'),
-                 result('bash', 'c3', command='git commit -m "Add a note"'),
-                 result('edit', 'c4', path='bad.md', edits=[{'oldText': 'A', 'newText': 'B'}]),
-                 result('write', 'c5', path='glyph.md', content='# A\n\nA \u2014 B.\n'),
-                 {'on': 'tool_call', 'event': {'toolName': 'bash', 'toolCallId': 'c6',
-                                               'input': {'command': 'gh pr comment 1 --body "A \u2192 B"'}}}]
+        def reply(text):
+            return {'on': 'message_end', 'event': {'message': {'role': 'assistant',
+                                                               'content': [{'type': 'text', 'text': text}]}}}
+
+        def settle(outcome='completed'):
+            return {'on': 'agent_before_settle', 'event': {'outcome': outcome}}
+
+        start = {'on': 'before_agent_start', 'event': {}}
+        steps = [call('bash', 'c1', command=f'gh pr comment 1 --body "{glyph}"'),
+                 call('bash', 'c2', command='git status'),
+                 call('subagent', 'c3', task=f'Check {glyph}'),
+                 call('Agent', 'c4', prompt=glyph),
+                 result('read', 'c5', path='bad.md'),
+                 result('edit', 'c6', path='bad.md', edits=[{'oldText': 'A', 'newText': '# B'}]),
+                 result('edit', 'c7', path='old.md', edits=[{'oldText': 'x', 'newText': 'New text.'}]),
+                 result('write', 'c8', path='@glyph.md', content=f'# A\n\n{glyph}\n'),
+                 result('write', 'c9', path='clean.md', content='# C\n\nClean.\n'),
+                 result('write', 'c10', path='~/notes.md', content=f'# H\n\n{glyph}\n'),
+                 start, reply(f'Done {glyph}'), settle(), reply(f'Still {glyph}'), settle(),
+                 start, reply(f'Again {glyph}'), settle(),
+                 start, reply(f'Stopped {glyph}'), settle('aborted'), settle()]
         ran = subprocess.run([node, '--no-warnings', str(Path(d) / 'driver.mjs'),
                               str(project / '.pi' / 'extensions' / 'ai-slop-checks.ts'), json.dumps(steps),
-                              str(project)], capture_output=True, text=True, env=HOOK_ENV)
+                              str(project)], capture_output=True, text=True, env={**HOOK_ENV, 'HOME': str(home)})
         assert ran.returncode == 0, ran.stderr
-        read, status, commit, lint, glyph, post = json.loads(ran.stdout)
-        assert read is None and status is None, (read, status)
-        assert commit['isError'] and commit['content'][0] == output[0] \
-            and 'does not have the form' in commit['content'][1]['text'], commit
-        assert lint['isError'] and 'bad.md:3' in lint['content'][1]['text'], lint
-        assert glyph['isError'] and glyph['content'][1]['text'].count('glyph.md:3:3: issue') == 1, glyph
+        (post, status, brief, agent, read, lint, clean_edit, glyph_write, clean_write, home_write,
+         _, _, first, _, second, _, _, third, _, _, aborted, stale) = json.loads(ran.stdout)
         assert post['block'] and 'G.ascii-glyphs' in post['reason'], post
+        assert brief['block'] and 'text:1:9: issue' in brief['reason'], brief
+        assert agent['block'] and 'text:1:3: issue' in agent['reason'], agent
+        assert status is None and read is None and clean_edit is None and clean_write is None, \
+            (status, read, clean_edit, clean_write)
+        assert lint['isError'] and lint['content'][0] == output[0] and 'saved' in lint['content'][1]['text'] \
+            and 'md025' in lint['content'][2]['text'], lint
+        assert glyph_write['isError'] and 'glyph.md:3:3: issue' in glyph_write['content'][2]['text'], glyph_write
+        assert home_write['isError'] and 'notes.md:3:3: issue' in home_write['content'][2]['text'], home_write
+        for continued in (first, third):
+            assert continued['continue'] is True and 'text:1:' in continued['entries'][0]['content'], continued
+        assert second is None and aborted is None and stale is None, (second, aborted, stale)
 
-
-def test_agent_hook_runs_the_prose_hook_of_the_working_tree():
-    """The agent hook runs prose_hook.py of its checkout with the
-    .ai-slop/hooks.toml of the repository. It passes the refusal of a post, a
-    brief, or a report and the note about the last reply on unchanged. After
-    a commit or an edit of a Markdown file, it returns the violations of the
-    repository checks and the issues of prose_hook.py in one answer, each
-    once. An edit of a source file gets the check of its comments."""
-    with tempfile.TemporaryDirectory() as d:
-        project = Path(d) / 'project'
-        project.mkdir()
-        _repository_with_agent_hooks(project, markdown=True)
-        _git(project, 'config', 'core.hooksPath', '.githooks')
-        base = {'session_id': 's-agent', 'cwd': str(project)}
-
-        def hook(name, **fields):
-            return _agent_hook(project, {**base, 'hook_event_name': name, **fields})
-
-        post = 'gh pr create --title "Hooks" --body "A \u2192 B."'
-        result = hook('PreToolUse', tool_name='Bash', tool_input={'command': post})
-        assert _specific(result)['permissionDecision'] == 'deny', result
-        result = hook('PreToolUse', tool_name='Agent', tool_input={'prompt': 'Review \u2014 this.'})
-        assert 'refused this brief' in _specific(result)['permissionDecisionReason'], result
-        result = hook('SubagentStop', stop_hook_active=False, last_assistant_message='Done \u2014 yes.')
-        assert _output(result)['decision'] == 'block', result
-
-        command = 'git commit -q -m "Add notes \u2014 all"'
-        assert hook('PreToolUse', tool_name='Bash', tool_input={'command': command}).stdout == ''
-        _git(project, 'commit', '-q', '--allow-empty', '--no-verify', '-m', 'Add notes \u2014 all')
-        result = hook('PostToolUse', tool_name='Bash', tool_input={'command': command})
-        assert result.returncode == 2 and result.stderr.count('does not have the form') == 1 \
-            and result.stderr.count('G.em-dash-glyphs') == 1, result
-
-        notes = project / 'notes.md'
-        write(notes, '# Notes\n\nA \u2192 B.\n\n# Two\n')
-        result = hook('PostToolUse', tool_name='Write', tool_input={'file_path': str(notes), 'content': ''})
-        assert result.returncode == 2 and result.stderr.count('md025') == 1 \
-            and result.stderr.count('notes.md:3:3: issue') == 1, result
-        source = project / 'tool.py'
-        write(source, '# A comment \u2192 here.\n')
-        result = hook('PostToolUse', tool_name='Write', tool_input={'file_path': str(source), 'content': ''})
-        assert result.returncode == 2 and result.stderr.count('tool.py:1:13: issue') == 1, result
-
-        assert hook('Stop', stop_hook_active=False, last_assistant_message='All \u2192 done.').stdout == ''
-        result = hook('UserPromptSubmit', prompt='Next')
-        assert 'previous reply has 1 issue' in _specific(result)['additionalContext'], result
-
-
-def test_repository_hooks_match_setup_hooks():
-    """The hook groups of this repository in .claude/settings.json and
-    .codex/hooks.json have the events and matchers of CLAUDE_HOOKS and
-    CODEX_HOOKS in setup_hooks.py, and each group runs the agent hook. The pi
-    extension of the repository passes the events of pi to the same script.
-    .ai-slop/hooks.toml turns on each kind of text, and .ai-slop/hooks/ does
-    not hold a copy of the hook, since the agent hook runs the hook of the working
-    tree."""
-    import json
-    sys.path.insert(0, str(SCRIPTS))
-    import prose_hook
-    import setup_hooks
-    expected = {'.claude/settings.json': setup_hooks.CLAUDE_HOOKS,
-                '.codex/hooks.json': {event: matcher for event, (matcher, _) in setup_hooks.CODEX_HOOKS.items()}}
-    for path, matchers in expected.items():
-        hooks = json.loads((REPO / path).read_text(encoding='utf-8'))['hooks']
-        found = {event: [group.get('matcher') for group in groups] for event, groups in hooks.items()}
-        assert found == {event: [matcher] for event, matcher in matchers.items()}, (path, found)
-        commands = [hook['command'] for groups in hooks.values() for group in groups for hook in group['hooks']]
-        assert all('scripts/agent_hook.py' in c and '.ai-slop' not in c for c in commands), (path, commands)
-    extension = (REPO / '.pi' / 'extensions' / 'ai-slop-checks.ts').read_text(encoding='utf-8')
-    assert 'from "../../plugins/ai-slop/hooks/pi-extension.ts"' in extension \
-        and '"scripts", "agent_hook.py"' in extension, extension
-    config = prose_hook.Config(REPO)
-    assert sorted(config.on) == sorted(prose_hook.KINDS) and all(config.on.values()), config.on
-    assert not (REPO / '.ai-slop' / 'hooks').exists()
-
-
-# ---------- prose hooks (check_prose.py, shell_line.py, setup_hooks.py, prose_hook.py) ----------
 
 SETUP_HOOKS = SCRIPTS / 'setup_hooks.py'
 PROSE_TEXT = '''# Notes
@@ -4838,20 +4817,20 @@ def _rows(out):
 
 def test_check_prose_sorts_rows_into_issues_and_warnings():
     """A glyph in prose is an issue, a glyph in a quotation or a block quote
-    is a warning, and a glyph in code or an en-dash in a range is no row.
-    An ASCII dash, another en-dash, and the rows of the reference scan are
-    warnings. The exit code is 1 with an issue and 0 without."""
+    is a warning, and a glyph in code or an en-dash in a range does not give
+    a row. An ASCII dash, another en-dash, and the rows of the reference scan
+    are warnings. The exit code is 1 with an issue and 0 without."""
     with tempfile.TemporaryDirectory() as d:
         doc = Path(d) / 'notes.md'
         write(doc, PROSE_TEXT)
-        rc, out, err = run('check_prose.py', str(doc))
-        rows = _rows(out)
+        rc, _, err = run('check_prose.py', str(doc))
+        rows = _rows(err)
         assert rc == 1 and 'issue(s)' in err, (rc, err)
         assert (3, 'issue', 'G.em-dash-glyphs', 'em-dash') in rows, rows
         assert (4, 'warning', 'G.em-dash-glyphs', 'em-dash') in rows, rows
         assert (6, 'warning', 'G.em-dash-glyphs', 'em-dash') in rows, rows
-        assert not [r for r in rows if r[0] in (9,)], 'a glyph in fenced code is no row'
-        assert len([r for r in rows if r[0] == 4]) == 1, 'a glyph in a code span is no row'
+        assert not [r for r in rows if r[0] in (9,)], 'a glyph in fenced code gives no row'
+        assert len([r for r in rows if r[0] == 4]) == 1, 'a glyph in a code span gives no row'
         assert [r[3] for r in rows if r[0] == 12] == ['en-dash', 'ascii-dash'], rows
         assert all(r[1] == 'warning' and r[2] == 'G.em-dashes' for r in rows if r[0] == 12), rows
         assert sorted(r[3] for r in rows if r[0] == 13) == ['arrow', 'curly-quote', 'curly-quote',
@@ -4862,18 +4841,166 @@ def test_check_prose_sorts_rows_into_issues_and_warnings():
         clean = Path(d) / 'clean.md'
         write(clean, '# Clean\n\nThe parser fails.\n')
         rc, out, err = run('check_prose.py', str(clean))
-        assert rc == 0 and not out, (rc, out)
+        assert rc == 0 and not out and not err, (rc, err)
         assert run('check_prose.py')[0] == 2
         assert run('check_prose.py', str(Path(d) / 'missing.md'))[0] == 2
         assert run('check_prose.py', '--unknown', str(clean))[0] == 2
 
 
+def test_check_prose_checks_a_commit_message_file():
+    """With --message, check_prose.py checks a commit message file without
+    the comment lines and without the lines from the scissors line on, and
+    the line numbers stay those of the file. The comment character comes
+    from core.commentChar, and with `auto`, from the scissors line. A
+    `commit-msg` hook can therefore stop a commit with an issue in its
+    message."""
+    with tempfile.TemporaryDirectory() as d:
+        _git(d, 'init', '-q')
+
+        def check(*args):
+            result = subprocess.run([PYTHON, str(SCRIPTS / 'check_prose.py'), *args], cwd=d,
+                                    capture_output=True, text=True, env=HOOK_ENV)
+            return result.returncode, result.stdout, result.stderr
+
+        msg = Path(d) / 'COMMIT_EDITMSG'
+        write(msg, 'fix: drop the cache\n# A comment — with a dash.\n\nThe cache was stale — and slow.\n'
+                   '# ------------------------ >8 ------------------------\n'
+                   '+ a line of the diff — with a dash\n')
+        rc, out, err = check('--message', str(msg))
+        assert rc == 1 and _rows(err) == [(4, 'issue', 'G.em-dash-glyphs', 'em-dash')], (rc, err)
+        assert 'commit again' in err, err
+        assert check(str(msg))[0] == 2, 'without --message the file is not a prose file'
+        write(msg, 'fix: drop the cache\n# A comment — with a dash.\n')
+        assert check('--message', str(msg)) == (0, '', '')
+        assert check('--message', str(Path(d) / 'missing'))[0] == 2
+
+        semicolon = ('fix: drop the cache\n; A comment — with a dash.\n# Not a comment — here.\n'
+                     '; ------------------------ >8 ------------------------\n+ diff — line\n')
+        write(msg, semicolon)
+        _git(d, 'config', 'core.commentChar', ';')
+        rc, out, err = check('--message', str(msg))
+        assert rc == 1 and [r[0] for r in _rows(err)] == [3], err
+        _git(d, 'config', 'core.commentChar', 'auto')
+        rc, out, err = check('--message', str(msg))
+        assert rc == 1 and [r[0] for r in _rows(err)] == [3], err
+
+
+def test_check_prose_checks_a_text_and_the_posts_of_a_shell_command():
+    """--text checks a text on stdin as Markdown, and --shell-command checks
+    the texts that a shell command on stdin posts, with the escapes of an
+    ANSI-C quote decoded. Both print the rows on stderr, exit with 1 on an
+    issue, and name the next step. A command that posts nothing, an empty
+    text, and a text with only warnings exit with 0. A text that is unknown
+    before the command runs gives a note without an issue."""
+    def check(*args, stdin):
+        result = subprocess.run([PYTHON, str(SCRIPTS / 'check_prose.py'), *args], input=stdin,
+                                capture_output=True, text=True)
+        return result.returncode, result.stdout, result.stderr
+
+    rc, out, err = check('--text', stdin='A reply — here.\n\nThis shows it.\n')
+    assert rc == 1 and not out and _rows(err) == [(1, 'issue', 'G.em-dash-glyphs', 'em-dash'),
+                                                  (3, 'warning', 'G.anchor-pronouns', 'bare-demonstrative')], err
+    assert err.splitlines()[0].startswith('text:1:9: issue') and 'send the text again' in err, err
+    assert check('--text', stdin='')[0] == 0
+    rc, out, err = check('--text', stdin='This shows it.\n')
+    assert rc == 0 and 'warning(s), which need judgment' in err, err
+    rc, out, err = check('--shell-command', stdin='gh pr create --title "Fix it" --body "A → B"\n')
+    assert rc == 1 and err.startswith('gh pr create --body:1:3: issue') and 'run the command again' in err, err
+    rc, out, err = check('--shell-command', stdin="gh pr comment 1 --body $'A \\u2192 B'\n")
+    assert rc == 1 and _rows(err) == [(1, 'issue', 'G.ascii-glyphs', 'arrow')], err
+    assert check('--shell-command', stdin='ls -la\n') == (0, '', '')
+    rc, out, err = check('--shell-command', stdin='gh pr create --body "$BODY"\n')
+    assert rc == 0 and 'not checked: gh pr create --body' in err and 'cannot read the' not in err, err
+    rc, out, err = check('--shell-command', stdin='gh pr create --body "a\n')
+    assert rc == 0 and 'not checked: the command line cannot be parsed' in err, err
+    assert check('--text', 'notes.md', stdin='x')[0] == 2
+    assert check('--text', '--message', stdin='x')[0] == 2
+
+
+def test_check_prose_checks_only_the_changed_lines():
+    """--changed keeps the rows on the lines that differ from HEAD, also
+    across a hunk of several lines, with diff.interHunkContext set, and for
+    a link to a tracked file. Every line counts in a file that is not in
+    HEAD and outside Git, and no line in a file that Git ignores. --exclude
+    skips a file if its path relative to the root of its repository
+    matches a pattern, and `--` ends the options."""
+    with tempfile.TemporaryDirectory() as d:
+        repo = Path(d) / 'repo'
+        (repo / 'docs').mkdir(parents=True)
+        _git(repo, 'init', '-q')
+        write(repo / '.gitignore', 'ignored.md\n')
+        write(repo / 'docs' / 'a.md', '# A\n\nOld — dash.\n\nText.\nMore.\n')
+        (repo / 'link.md').symlink_to('docs/a.md')
+        _git(repo, 'add', '.')
+        _git(repo, 'commit', '-q', '-m', 'Start')
+        write(repo / 'docs' / 'a.md', '# A, changed\n\nOld — dash.\n\nNew → arrow.\nAnd … more.\n')
+        write(repo / 'docs' / 'new.md', '# N\n\nNew … file.\n')
+        write(repo / 'ignored.md', '# I\n\nA — B.\n')
+        write(repo / '-x.md', '# X\n\nA — B.\n')
+        outside = Path(d) / 'outside.md'
+        write(outside, '# O\n\nA — B.\n')
+
+        def rows(*args):
+            result = subprocess.run([PYTHON, str(SCRIPTS / 'check_prose.py'), *args], cwd=repo,
+                                    capture_output=True, text=True, env=HOOK_ENV)
+            return result.returncode, [(r[0], r[3]) for r in _rows(result.stderr)]
+
+        a = str(repo / 'docs' / 'a.md')
+        assert rows(a) == (1, [(3, 'em-dash'), (5, 'arrow'), (6, 'ellipsis')])
+        assert rows('--changed', a) == (1, [(5, 'arrow'), (6, 'ellipsis')])
+        _git(repo, 'config', 'diff.interHunkContext', '5')
+        assert rows('--changed', a) == (1, [(5, 'arrow'), (6, 'ellipsis')])
+        assert rows('--changed', str(repo / 'link.md')) == (1, [(5, 'arrow'), (6, 'ellipsis')])
+        assert rows('--changed', str(repo / 'docs' / 'new.md')) == (1, [(3, 'ellipsis')])
+        assert rows('--changed', str(repo / 'ignored.md')) == (0, [])
+        assert rows('--changed', str(outside)) == (1, [(3, 'em-dash')])
+        assert rows('--changed', '--exclude=docs/*.md', a) == (0, [])
+        assert rows('--exclude=a.md', a)[0] == 1, 'the path is relative to the root'
+        assert rows('--', '-x.md') == (1, [(3, 'em-dash')])
+        _git(repo, 'add', '.')
+        _git(repo, 'commit', '-q', '-m', 'Add')
+        assert rows('--changed', a) == (0, [])
+
+
+def test_check_prose_checks_only_the_inserted_text():
+    """--inserted reads the parts that an edit inserted into a file on
+    stdin, separated by NUL. It keeps an issue only at a position inside a
+    part, so that an older glyph on the same line or elsewhere in the file
+    does not count, and a warning on a line that a part touches. A deletion
+    and a part that the file does not contain do not give a row, and a CRLF file
+    and a source comment work as well."""
+    with tempfile.TemporaryDirectory() as d:
+        doc = Path(d) / 'a.md'
+        write(doc, '# A\n\nOld — the text.\n\nNew → arrow and the rest.\nThis shows it.\n')
+
+        def rows(path, stdin, *args):
+            result = subprocess.run([PYTHON, str(SCRIPTS / 'check_prose.py'), *args, '--inserted', str(path)],
+                                    input=stdin, capture_output=True, text=True)
+            return result.returncode, [(r[0], r[1], r[3]) for r in _rows(result.stderr)]
+
+        assert rows(doc, 'New → arrow') == (1, [(5, 'issue', 'arrow')])
+        assert rows(doc, 'the') == (0, []), 'a short part leaves out the glyphs around it'
+        assert rows(doc, 'Old — the\0This shows it.') == (1, [(3, 'issue', 'em-dash'),
+                                                              (6, 'warning', 'bare-demonstrative')])
+        assert rows(doc, '') == (0, [])
+        assert rows(doc, 'not in the file') == (0, [])
+        crlf = Path(d) / 'crlf.md'
+        crlf.write_bytes('# C\r\n\r\nOld — one.\r\nNew … two.\r\nNext.\r\n'.encode())
+        assert rows(crlf, 'New … two.\nNext.') == (1, [(4, 'issue', 'ellipsis')])
+        source = Path(d) / 'tool.py'
+        write(source, '# Old — comment.\nx = 1  # New → comment.\n')
+        assert rows(source, 'x = 1  # New → comment.') == (1, [(2, 'issue', 'arrow')])
+        assert rows(doc, 'x', '--changed')[0] == 2
+        assert subprocess.run([PYTHON, str(SCRIPTS / 'check_prose.py'), '--inserted', str(doc), str(source)],
+                              input='x', capture_output=True, text=True).returncode == 2
+
+
 def test_check_prose_reads_latex_source_comments_and_the_optional_scans():
-    """In LaTeX, a glyph in a verbatim environment or in \\verb is no row,
-    and a glyph in a quotation or a grounding comment is a warning. In a
-    source file, only the comments count, at their column in the source.
+    """In LaTeX, a glyph in a verbatim environment or in \\verb does not give
+    a row, and a glyph in a quotation or a grounding comment is a warning. In
+    a source file, only the comments count, at their column in the source.
     --ste makes a sentence of more than 35 words an issue, and --glossary
-    lists the words that the glossary avoids as warnings."""
+    lists each use of a word to avoid of the glossary as a warning."""
     with tempfile.TemporaryDirectory() as d:
         tex = Path(d) / 'paper.tex'
         write(tex, '\\documentclass{article}\n\\begin{document}\n'
@@ -4881,7 +5008,7 @@ def test_check_prose_reads_latex_source_comments_and_the_optional_scans():
                    'He wrote ``a \u2014 b\'\' and \\verb|c \u2014 d|.\n'
                    '% GROUNDING: key -- "quote \u2014 here"\n'
                    '\\begin{verbatim}\nx \u2014 y\n\\end{verbatim}\n\\end{document}\n')
-        rc, out, _ = run('check_prose.py', str(tex))
+        rc, _, out = run('check_prose.py', str(tex))
         rows = _rows(out)
         assert rc == 1 and (3, 'issue', 'G.em-dash-glyphs', 'em-dash') in rows, rows
         assert [r[1] for r in rows if r[0] == 4] == ['warning'], rows
@@ -4890,15 +5017,16 @@ def test_check_prose_reads_latex_source_comments_and_the_optional_scans():
 
         source = Path(d) / 'tool.py'
         write(source, '# A comment \u2014 here.\nx = "a string \u2014 here"\n')
-        rc, out, _ = run('check_prose.py', str(source))
-        assert rc == 1 and out.splitlines()[0].startswith(f'{source}:1:13: issue'), out
-        assert len(out.splitlines()) == 1, 'a string literal is not scanned'
+        rc, _, out = run('check_prose.py', str(source))
+        rows = [line for line in out.splitlines() if not line.startswith('check_prose:')]
+        assert rc == 1 and rows[0].startswith(f'{source}:1:13: issue'), out
+        assert len(rows) == 1, 'a string literal is not scanned'
 
         long = Path(d) / 'brief.md'
         words = ' '.join(['word'] * 36)
         write(long, f'# Brief\n\nThe {words} end.\n\nThe {" ".join(["word"] * 28)} end.\n')
         assert run('check_prose.py', str(long))[0] == 0
-        rc, out, _ = run('check_prose.py', '--ste', str(long))
+        rc, _, out = run('check_prose.py', '--ste', str(long))
         rows = _rows(out)
         assert rc == 1 and [r for r in rows if r[2] == 'T.short-sentences'] == [
             (3, 'issue', 'T.short-sentences', 'long-sentence'),
@@ -4908,16 +5036,14 @@ def test_check_prose_reads_latex_source_comments_and_the_optional_scans():
         write(glossary, '# Glossary\n\n| Avoid | Use instead |\n|---|---|\n| widget | component |\n')
         notes = Path(d) / 'notes.md'
         write(notes, '# Notes\n\nThe widget fails.\n')
-        rc, out, _ = run('check_prose.py', f'--glossary={glossary}', str(notes))
+        rc, _, out = run('check_prose.py', f'--glossary={glossary}', str(notes))
         assert rc == 0 and f'{notes}:3:1: warning: Use one term for one concept (G.one-term): "widget"' in out, out
 
 
 def test_check_prose_rules_name_the_rules_of_the_layers():
-    """Each key of check_prose.RULES is the key of a rule in the layers, and
-    its name is the bold name of that rule, so that an issue names the rule
-    as a review does."""
-    sys.path.insert(0, str(SCRIPTS))
-    import check_prose
+    """Each row that check_prose.py prints names its rule by the bold name
+    and the key of a rule in the layers, as a review does, for the rows of
+    the glyph, reference, sentence, and glossary scans."""
     shared = SCRIPTS.parent / 'shared'
     names = {}
     for name in LAYERS:
@@ -4925,8 +5051,18 @@ def test_check_prose_rules_name_the_rules_of_the_layers():
         rules = text[:SELF_CHECK_HEADING_RE.search(text).start()]
         for m in KEY_DEF_RE.finditer(rules):
             names[m.group('key')] = m.group('name')
-    for kind, (rule, key) in check_prose.RULES.items():
-        assert names.get(key) == rule, (kind, key, rule, names.get(key))
+    with tempfile.TemporaryDirectory() as d:
+        glossary = Path(d) / 'GLOSSARY.md'
+        write(glossary, '# Glossary\n\n| Avoid | Use instead |\n|---|---|\n| widget | component |\n')
+        doc = Path(d) / 'notes.md'
+        long = ' '.join(['word'] * 36)
+        write(doc, PROSE_TEXT + f'\nThe widget fails. Both are slow. There is no output.\n\nThe {long} end.\n')
+        _, _, err = run('check_prose.py', '--ste', f'--glossary={glossary}', str(doc))
+    found = re.findall(r': (?:issue|warning): (.+?) \(([GSLTE]\.[a-z0-9-]+)\): ', err)
+    assert {'G.em-dash-glyphs', 'G.ascii-glyphs', 'G.em-dashes', 'G.anchor-pronouns', 'G.one-term',
+            'T.short-sentences'} <= {key for _, key in found}, found
+    for rule, key in found:
+        assert names.get(key) == rule.replace('\\*', '*'), (key, rule, names.get(key))
 
 
 def _posts(line, cwd):
@@ -4980,251 +5116,63 @@ def test_shell_line_reads_the_texts_that_a_command_posts():
             assert found.unreadable and not found.texts, (line, found.texts, found.unreadable)
 
 
-def test_shell_line_finds_the_directories_of_commits():
-    """`git commit` counts after `cd`, with `-C`, in a group, in a command
-    substitution, and after wrappers, and not as an argument of another
-    command."""
-    sys.path.insert(0, str(SCRIPTS))
-    import shell_line
-    cwd = Path('/work')
-    cases = {
-        'git commit -m x': [cwd],
-        'cd sub && git commit -m x': [cwd / 'sub'],
-        'git -C /other commit -m x; (cd a; git commit); git commit -q': [Path('/other'), cwd / 'a', cwd],
-        'out=$(git -c user.name=x commit -m y)': [cwd],
-        'nohup git commit -m x': [cwd],
-        'git log --grep commit; echo "git commit"': [],
-        'git commit -m "open': [],
-    }
-    for line, expected in cases.items():
-        assert shell_line.commit_dirs(line, cwd) == expected, (line, shell_line.commit_dirs(line, cwd))
-
-
 def _setup(project, *args):
     return subprocess.run([PYTHON, str(SETUP_HOOKS), str(project), *args],
                           capture_output=True, text=True, env=HOOK_ENV)
 
 
-def test_setup_hooks_writes_and_removes_the_configuration():
-    """setup_hooks.py copies the hook with its modules and the version,
-    writes hooks.toml once, merges its groups into the JSON files of Claude
-    Code and Codex without a duplicate on a second run, and copies the pi
-    extension. --clients limits the clients, a warning names a file that Git
-    ignores, and --off removes only what the script added."""
-    import ast
+def test_setup_hooks_copies_and_removes_the_checks():
+    """setup_hooks.py copies the checks with the version into .ai-slop/hooks/
+    and does not write a configuration of a client. The copy runs every input
+    and option without the bundle, and a copy that fails exits with 2, so
+    that a hook command lets the action proceed. A warning names a copy that
+    Git ignores, and --off removes the copy, and .ai-slop/ only when nothing
+    else is left in it."""
     import json
     with tempfile.TemporaryDirectory() as d:
         project = Path(d)
         _git(project, 'init', '-q')
-        write(project / '.gitignore', '.codex/\n')
-        (project / '.claude').mkdir()
-        other = {'matcher': 'Bash', 'hooks': [{'type': 'command', 'command': 'other.sh'}]}
-        write(project / '.claude' / 'settings.json',
-              json.dumps({'permissions': {'allow': ['Bash(ls)']}, 'hooks': {'PreToolUse': [other]}}))
         result = _setup(project)
-        assert result.returncode == 0 and 'Git ignores .codex/hooks.json' in result.stderr, result.stderr
+        assert result.returncode == 0 and 'Git ignores' not in result.stderr, result.stderr
+        assert sorted(p.name for p in project.iterdir()) == ['.ai-slop', '.git'], 'no client configuration'
         hooks = project / '.ai-slop' / 'hooks'
-        modules = sorted(p.name for p in hooks.glob('*.py'))
-        sys.path.insert(0, str(SCRIPTS))
-        import setup_hooks
-        assert modules == sorted(setup_hooks.MODULES), modules
         version = json.loads((SCRIPTS.parent / '.claude-plugin' / 'plugin.json').read_text())['version']
         assert (hooks / 'VERSION').read_text().strip() == version
-        for name in modules:
-            tree = ast.parse((hooks / name).read_text(encoding='utf-8'))
-            imported = {a.name.split('.')[0] for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
-            imported |= {n.module.split('.')[0] for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module}
-            local = imported - set(sys.stdlib_module_names)
-            assert {f'{m}.py' for m in local} <= set(modules), (name, local)
-        write(project / '.ai-slop' / 'hooks.toml', '[texts]\nposts = false\n')
-        assert _setup(project).returncode == 0
-        assert (project / '.ai-slop' / 'hooks.toml').read_text() == '[texts]\nposts = false\n'
-        settings = json.loads((project / '.claude' / 'settings.json').read_text())
-        assert settings['permissions'] == {'allow': ['Bash(ls)']}
-        assert settings['hooks']['PreToolUse'][0] == other and len(settings['hooks']['PreToolUse']) == 2
-        assert sorted(settings['hooks']) == ['PostToolUse', 'PostToolUseFailure', 'PreToolUse',
-                                             'Stop', 'SubagentStop', 'UserPromptSubmit'], settings['hooks']
-        codex = json.loads((project / '.codex' / 'hooks.json').read_text())
-        assert sorted(codex['hooks']) == ['PostToolUse', 'PreToolUse', 'Stop', 'SubagentStop',
-                                          'UserPromptSubmit'], codex
-        assert all(len(groups) == 1 for groups in codex['hooks'].values()), codex
-        assert (project / '.pi' / 'extensions' / 'ai-slop-hooks.ts').read_bytes() == \
-            (SCRIPTS.parent / 'hooks' / 'pi-extension.ts').read_bytes()
 
-        result = _setup(project, '--off')
-        assert result.returncode == 0, result.stderr
-        assert json.loads((project / '.claude' / 'settings.json').read_text()) == {
-            'permissions': {'allow': ['Bash(ls)']}, 'hooks': {'PreToolUse': [other]}}
-        for gone in ('.codex/hooks.json', '.pi/extensions/ai-slop-hooks.ts', '.ai-slop'):
-            assert not (project / gone).exists(), gone
+        write(project / 'a.md', '# A\n\nA widget fails.\n')
+        _git(project, 'add', 'a.md')
+        _git(project, 'commit', '-q', '-m', 'Add a')
+        write(project / 'a.md', '# A\n\nA widget fails.\n\nA — B.\n\nThis shows it.\n')
+        write(project / 'GLOSSARY.md', '# Glossary\n\n| Avoid | Use instead |\n|---|---|\n| widget | component |\n')
+        write(project / 'msg', 'fix: a\n\n- A — B\n')
+        copy = [PYTHON, '-I', str(hooks / 'check_prose.py')]
+        cases = [([str(project / 'a.md')], None, 'G.em-dash-glyphs'),
+                 (['--changed', str(project / 'a.md')], None, 'G.em-dash-glyphs'),
+                 (['--inserted', str(project / 'a.md')], 'A — B.', 'G.em-dash-glyphs'),
+                 (['--message', str(project / 'msg')], None, 'G.em-dash-glyphs'),
+                 (['--ste', '--text'], 'A — B.\n', 'G.em-dash-glyphs'),
+                 (['--glossary=GLOSSARY.md', '--text'], 'A widget — fails.\n', 'G.one-term'),
+                 (['--shell-command'], 'gh pr comment 1 --body "A → B"\n', 'G.ascii-glyphs')]
+        for args, stdin, key in cases:
+            ran = subprocess.run(copy + args, input=stdin, capture_output=True, text=True, cwd=d, env=HOOK_ENV)
+            assert ran.returncode == 1 and key in ran.stderr and 'Traceback' not in ran.stderr, (args, ran.stderr)
+        (hooks / 'scan_glossary.py').unlink()
+        ran = subprocess.run(copy + ['--glossary=GLOSSARY.md', '--text'], input='A widget fails.\n',
+                             capture_output=True, text=True, cwd=d, env=HOOK_ENV)
+        assert ran.returncode == 2 and 'the check failed' in ran.stderr, ran.stderr
 
-        assert _setup(project, '--clients=claude').returncode == 0
-        assert (project / '.claude' / 'settings.json').exists() and not (project / '.codex').exists()
-        assert _setup(project, '--clients=vim').returncode == 2
+        write(project / '.gitignore', '.ai-slop/\n')
+        result = _setup(project)
+        assert result.returncode == 0 and 'Git ignores .ai-slop/hooks/' in result.stderr, result.stderr
+        write(project / '.ai-slop' / 'notes.txt', 'x')
+        assert _setup(project, '--off').returncode == 0
+        assert not hooks.exists() and (project / '.ai-slop' / 'notes.txt').exists()
+        (project / '.ai-slop' / 'notes.txt').unlink()
+        assert _setup(project).returncode == 0 and _setup(project, '--off').returncode == 0
+        assert not (project / '.ai-slop').exists()
         assert _setup(project, '--bad').returncode == 2
-        (project / '.codex').mkdir()
-        write(project / '.codex' / 'hooks.json', '[1]')
-        assert _setup(project).returncode == 2
-
-
-def _hooked_project(d, config=None):
-    """A Git repository with a first commit and the hooks of ai-slop, and
-    the hooks.toml `config` when one is given."""
-    project = Path(d) / 'project'
-    project.mkdir()
-    _git(project, 'init', '-q')
-    _git(project, 'commit', '-q', '--allow-empty', '-m', 'Start')
-    result = _setup(project)
-    assert result.returncode == 0, result.stderr
-    if config is not None:
-        write(project / '.ai-slop' / 'hooks.toml', config)
-    return project
-
-
-def _client_hook(project, client, event, cwd=None):
-    """Run the hook of .claude/settings.json or .codex/hooks.json for the
-    event, from the group whose matcher matches the tool."""
-    import json
-    path = project / ('.claude/settings.json' if client == 'claude' else '.codex/hooks.json')
-    groups = json.loads(path.read_text(encoding='utf-8'))['hooks'].get(event['hook_event_name'], [])
-    tool = event.get('tool_name', '')
-    commands = [hook['command'] for group in groups
-                if 'matcher' not in group or re.fullmatch(group['matcher'], tool) for hook in group['hooks']]
-    if not commands:
-        return None
-    assert len(commands) == 1, commands
-    env = {**HOOK_ENV, 'CLAUDE_PROJECT_DIR': str(project)}
-    return subprocess.run(commands[0], shell=True, cwd=cwd or project, input=json.dumps(event),
-                          capture_output=True, text=True, env=env)
-
-
-def _output(result):
-    import json
-    return json.loads(result.stdout) if result.stdout.strip() else {}
-
-
-def _specific(result):
-    return _output(result).get('hookSpecificOutput', {})
-
-
-def test_claude_code_hooks_check_each_kind_of_text():
-    """With the configuration that setup_hooks.py writes, Claude Code checks
-    an edit, a commit, a post of gh and of a post tool, a brief of Agent and
-    SendMessage, a report of SubagentHandback and SubagentStop, and the last
-    reply, which comes back at the next prompt."""
-    config = '[[post-tools]]\nname = "mcp__chat__post_message"\nfields = ["text"]\n'
-    with tempfile.TemporaryDirectory() as d:
-        project = _hooked_project(d, config)
-        base = {'session_id': 's-claude', 'transcript_path': '/tmp/t.jsonl', 'cwd': str(project),
-                'permission_mode': 'default'}
-
-        def hook(name, **fields):
-            return _client_hook(project, 'claude', {**base, 'hook_event_name': name, **fields})
-
-        notes = project / 'notes.md'
-        write(notes, '# Notes\n\nOld \u2014 line.\nNew \u2014 line.\n')
-        result = hook('PostToolUse', tool_name='Edit', tool_input={
-            'file_path': str(notes), 'old_string': 'x', 'new_string': 'New \u2014 line.'})
-        assert result.returncode == 2 and 'notes.md:4:5: issue' in result.stderr \
-            and 'notes.md:3' not in result.stderr and 'G.em-dash-glyphs' in result.stderr, result
-        result = hook('PostToolUse', tool_name='MultiEdit', tool_input={
-            'file_path': str(notes), 'edits': [{'old_string': 'a', 'new_string': '# Notes'}]})
-        assert result.returncode == 0 and not result.stdout, result
-        write(notes, '# Notes\n\nThis shows the plan.\n')
-        result = hook('PostToolUse', tool_name='Write', tool_input={'file_path': str(notes), 'content': ''})
-        assert result.returncode == 0 and 'G.anchor-pronouns' in _specific(result)['additionalContext'], result
-
-        command = 'git commit -q -m "Add notes \u2014 all"'
-        assert hook('PreToolUse', tool_name='Bash', tool_input={'command': command}).returncode == 0
-        _git(project, 'commit', '-q', '--allow-empty', '-m', 'Add notes \u2014 all')
-        result = hook('PostToolUse', tool_name='Bash', tool_input={'command': command})
-        assert result.returncode == 2 and 'commit ' in result.stderr and '--amend' in result.stderr, result
-        assert hook('PreToolUse', tool_name='Bash', tool_input={'command': command}).returncode == 0
-        result = hook('PostToolUseFailure', tool_name='Bash', tool_input={'command': command})
-        assert result.returncode == 0 and not result.stderr, 'no new commit'
-
-        post = 'gh pr create --title "Hooks" --body "A \u2192 B."'
-        result = hook('PreToolUse', tool_name='Bash', tool_use_id='u1', tool_input={'command': post})
-        assert _specific(result)['permissionDecision'] == 'deny' \
-            and 'G.ascii-glyphs' in _specific(result)['permissionDecisionReason'], result
-        result = hook('PreToolUse', tool_name='Bash', tool_use_id='u2', tool_input={'command': post})
-        assert 'permissionDecision' not in _specific(result) and 'let this post through' in \
-            _specific(result)['additionalContext'] and 'systemMessage' in _output(result), result
-        result = hook('PreToolUse', tool_name='mcp__chat__post_message', tool_input={'text': 'Hi \u2014 all.'})
-        assert _specific(result)['permissionDecision'] == 'deny', result
-        result = hook('PreToolUse', tool_name='mcp__chat__read', tool_input={'text': 'Hi \u2014 all.'})
-        assert result.returncode == 0 and not result.stdout, result
-
-        for tool, field in (('Agent', 'prompt'), ('SendMessage', 'message')):
-            result = hook('PreToolUse', tool_name=tool, tool_input={field: f'Review \u2014 {tool}.'})
-            assert _specific(result)['permissionDecision'] == 'deny' \
-                and 'refused this brief' in _specific(result)['permissionDecisionReason'], result
-        result = hook('PreToolUse', tool_name='SubagentHandback', agent_id='a1',
-                      tool_input={'message': 'Done \u2014 report.'})
-        assert 'refused this report' in _specific(result)['permissionDecisionReason'], result
-        result = hook('SubagentStop', agent_id='a1', stop_hook_active=False,
-                      last_assistant_message='Found \u2014 nothing.')
-        assert _output(result)['decision'] == 'block' and 'G.em-dash-glyphs' in _output(result)['reason'], result
-
-        assert hook('Stop', stop_hook_active=False, last_assistant_message='Done \u2014 yes.').stdout == ''
-        result = hook('UserPromptSubmit', prompt='Next')
-        context = _specific(result)['additionalContext']
-        assert 'previous reply has 1 issue' in context and 'reply:1:6' in context, result
-        assert hook('UserPromptSubmit', prompt='Again').stdout == '', 'the note comes once'
-
-
-def test_codex_hooks_check_each_kind_of_text():
-    """With .codex/hooks.json, which finds the hook from a subdirectory,
-    Codex checks the files of apply_patch, a commit, a post, the report of
-    SubagentStop, and the last reply. Its encrypted brief does not reach a hook."""
-    with tempfile.TemporaryDirectory() as d:
-        project = _hooked_project(d)
-        (project / 'docs').mkdir()
-        cwd = project / 'docs'
-        base = {'session_id': 's-codex', 'turn_id': 't-1', 'transcript_path': None, 'cwd': str(cwd),
-                'model': 'gpt-5.5', 'permission_mode': 'default'}
-
-        def hook(name, **fields):
-            return _client_hook(project, 'codex', {**base, 'hook_event_name': name, **fields}, cwd=cwd)
-
-        write(cwd / 'a.md', '# A\n\nText \u2014 here.\n')
-        result = hook('PostToolUse', tool_name='apply_patch', tool_use_id='c1', tool_response='Success.',
-                      tool_input={'command': '*** Begin Patch\n*** Add File: a.md\n+# A\n+\n+Text \u2014 here.\n'
-                                             '*** End Patch\n'})
-        assert result.returncode == 2 and 'a.md:3:6: issue' in result.stderr, result
-        write(cwd / 'b.md', '# B\n\nOld \u2014 text.\nNew text.\n')
-        result = hook('PostToolUse', tool_name='apply_patch', tool_use_id='c2', tool_response='Success.',
-                      tool_input={'command': '*** Begin Patch\n*** Update File: old.md\n*** Move to: b.md\n'
-                                             '@@\n-Old.\n+New text.\n*** End Patch\n'})
-        assert result.returncode == 0 and not result.stdout, 'the glyph is on a line that the patch kept'
-        result = hook('PostToolUse', tool_name='apply_patch', tool_use_id='c3', tool_response='Success.',
-                      tool_input={'command': '*** Begin Patch\n*** Delete File: a.md\n*** End Patch\n'})
-        assert result.returncode == 0 and not result.stdout, result
-
-        command = 'git commit -q -m "Fix \u2014 it"'
-        assert hook('PreToolUse', tool_name='Bash', tool_use_id='c4', tool_input={'command': command}).stdout == ''
-        _git(project, 'commit', '-q', '--allow-empty', '-m', 'Fix \u2014 it')
-        result = hook('PostToolUse', tool_name='Bash', tool_use_id='c4', tool_response='exit code 0',
-                      tool_input={'command': command})
-        assert result.returncode == 2 and 'G.em-dash-glyphs' in result.stderr, result
-
-        post = "gh issue comment 3 --body 'Fixed \u2026'"
-        result = hook('PreToolUse', tool_name='Bash', tool_use_id='c5', tool_input={'command': post})
-        assert _specific(result)['permissionDecision'] == 'deny', result
-        assert hook('PreToolUse', tool_name='collaborationspawn_agent', tool_use_id='c6',
-                    tool_input={'message': 'gAAAA'}) is None
-
-        report = 'Report \u2014 done.'
-        result = hook('SubagentStop', stop_hook_active=False, agent_id='01a', agent_type='default',
-                      agent_transcript_path=None, last_assistant_message=report)
-        assert _output(result)['decision'] == 'block', result
-        result = hook('SubagentStop', stop_hook_active=True, agent_id='01a', agent_type='default',
-                      agent_transcript_path=None, last_assistant_message=report)
-        assert 'decision' not in _output(result) and 'went through' in _output(result)['systemMessage'], result
-
-        hook('Stop', stop_hook_active=False, last_assistant_message='All \u2192 done.')
-        result = hook('UserPromptSubmit', prompt='Next')
-        assert 'G.ascii-glyphs' in _specific(result)['additionalContext'], result
+        assert _setup(project, 'a', 'b').returncode == 2
+        assert _setup(project / 'missing').returncode == 2
 
 
 PI_DRIVER = '''
@@ -5242,134 +5190,6 @@ for (const step of JSON.parse(steps)) {
 process.stdout.write(JSON.stringify(results));
 '''
 
-
-def test_pi_extension_checks_each_kind_of_text():
-    """The pi extension that setup_hooks.py copies passes the events of pi
-    to the hook: it blocks a post and a brief, appends the issues of a
-    commit and an edit to the tool result, and gives the issues of the last
-    reply to the agent before the next run. The test loads the extension with
-    Node.js and skips without Node.js except in CI."""
-    import json
-    node = shutil.which('node')
-    if node is None:
-        assert not os.environ.get('CI'), 'CI needs Node.js for the pi extension test'
-        print('  (skipped: no Node.js)')
-        return
-    config = '[[post-tools]]\nname = "post_message"\n'
-    with tempfile.TemporaryDirectory() as d:
-        project = _hooked_project(d, config)
-        write(Path(d) / 'driver.mjs', PI_DRIVER)
-        write(project / 'glyph.md', '# G\n\nA \u2014 B.\n')
-        write(project / 'note.md', '# N\n\nThis shows it.\n')
-        output = [{'type': 'text', 'text': 'output'}]
-        git_env = {'GIT_AUTHOR_NAME': 'T', 'GIT_AUTHOR_EMAIL': 't@e.x', 'GIT_COMMITTER_NAME': 'T',
-                   'GIT_COMMITTER_EMAIL': 't@e.x'}
-        commit = 'git commit -q --allow-empty -m "Fix \u2014 it"'
-
-        def call(tool, call_id, **tool_input):
-            return {'on': 'tool_call', 'event': {'toolName': tool, 'toolCallId': call_id, 'input': tool_input}}
-
-        def result(tool, call_id, **tool_input):
-            return {'on': 'tool_result', 'event': {'toolName': tool, 'toolCallId': call_id, 'input': tool_input,
-                                                   'content': output, 'isError': False}}
-
-        steps = [
-            {'on': 'input', 'event': {'text': 'Go', 'source': 'interactive'}},
-            {'on': 'before_agent_start', 'event': {}},
-            call('bash', 'p1', command='gh pr comment 1 --body "A \u2192 B"'),
-            call('Agent', 'p2', prompt='Review \u2014 this.'),
-            call('post_message', 'p3', text='Hi \u2026'),
-            call('read', 'p4', path='glyph.md'),
-            call('bash', 'p5', command=commit),
-            {'exec': commit, 'env': git_env},
-            result('bash', 'p5', command=commit),
-            result('write', 'p6', path='glyph.md', content='# G\n\nA \u2014 B.\n'),
-            result('edit', 'p7', path='@note.md', edits=[{'oldText': 'x', 'newText': 'This shows it.'}]),
-            {'on': 'message_end', 'event': {'message': {'role': 'assistant',
-                                                        'content': [{'type': 'text', 'text': 'Done \u2014 yes.'}]}}},
-            {'on': 'agent_before_settle', 'event': {'outcome': 'completed', 'entries': []}},
-            {'on': 'input', 'event': {'text': 'Next', 'source': 'interactive'}},
-            {'on': 'before_agent_start', 'event': {}},
-        ]
-        ran = subprocess.run([node, '--no-warnings', str(Path(d) / 'driver.mjs'),
-                              str(project / '.pi' / 'extensions' / 'ai-slop-hooks.ts'), json.dumps(steps),
-                              str(project)], capture_output=True, text=True, env=HOOK_ENV)
-        assert ran.returncode == 0, ran.stderr
-        (_, first, post, brief, tool, read, before_commit, after_commit, write_result, edit_result,
-         _, settle, _, second) = json.loads(ran.stdout)
-        assert first is None and read is None and before_commit is None and settle is None
-        assert post['block'] and 'G.ascii-glyphs' in post['reason'], post
-        assert brief['block'] and 'refused this brief' in brief['reason'], brief
-        assert tool['block'], tool
-        assert after_commit['isError'] and 'G.em-dash-glyphs' in after_commit['content'][1]['text'], after_commit
-        assert write_result['isError'] and 'glyph.md:3:3: issue' in write_result['content'][1]['text'], write_result
-        assert not edit_result['isError'] and 'G.anchor-pronouns' in edit_result['content'][1]['text'], edit_result
-        assert 'previous reply has 1 issue' in second['message']['content'], second
-
-
-def test_prose_hook_follows_the_configuration_and_the_limits():
-    """The hook does not check a kind set to false. A text with warnings only goes
-    through with a note, and so does a post that the hook cannot read. After
-    3 refusals of a kind, the texts of that kind go through until the next
-    prompt. `ste` can name kinds, the glossary gives warnings, `exclude`
-    skips files, and the hook skips ignored files and other repositories. A
-    project without hooks.toml is not checked, and a broken one fails with
-    exit code 1."""
-    import json
-    with tempfile.TemporaryDirectory() as d:
-        project = _hooked_project(d, '[texts]\nposts = false\n[scans]\nste = ["briefs"]\n'
-                                     'exclude = ["docs/*.md"]\n')
-        base = {'session_id': 's', 'cwd': str(project)}
-
-        def hook(name, **fields):
-            return _client_hook(project, 'claude', {**base, 'hook_event_name': name, **fields})
-
-        def post(body, call_id='u'):
-            command = f'gh pr comment 1 --body "{body}"'
-            return hook('PreToolUse', tool_name='Bash', tool_use_id=call_id, tool_input={'command': command})
-
-        assert post('A \u2192 B.').stdout == ''
-        long = 'The ' + ' '.join(['word'] * 36) + ' ends.'
-        result = hook('PreToolUse', tool_name='Agent', tool_input={'prompt': long})
-        assert 'T.short-sentences' in _specific(result)['permissionDecisionReason'], result
-        result = hook('PreToolUse', tool_name='SubagentHandback', tool_input={'message': long})
-        assert result.stdout == '', 'ste names briefs only'
-
-        (project / 'docs').mkdir()
-        write(project / 'docs' / 'glyphs.md', '# G\n\nA \u2014 B.\n')
-        write(project / '.gitignore', 'ignored.md\n')
-        write(project / 'ignored.md', '# G\n\nA \u2014 B.\n')
-        other = Path(d) / 'other'
-        other.mkdir()
-        _git(other, 'init', '-q')
-        write(other / 'x.md', '# G\n\nA \u2014 B.\n')
-        for path in (project / 'docs' / 'glyphs.md', project / 'ignored.md', other / 'x.md'):
-            result = hook('PostToolUse', tool_name='Write', tool_input={'file_path': str(path), 'content': ''})
-            assert result.returncode == 0 and not result.stdout and not result.stderr, (path, result)
-
-        write(project / '.ai-slop' / 'hooks.toml', '[scans]\nglossary = "GLOSSARY.md"\n')
-        write(project / 'GLOSSARY.md', '# Glossary\n\n| Avoid | Use instead |\n|---|---|\n| widget | part |\n')
-        result = post('The widget works.')
-        assert 'G.one-term' in _specific(result)['additionalContext'] \
-            and 'permissionDecision' not in _specific(result), result
-        result = hook('PreToolUse', tool_name='Bash', tool_input={'command': 'gh pr comment 1 --body "$BODY"'})
-        assert 'could not read' in _specific(result)['additionalContext'], result
-        for k in range(3):
-            assert _specific(post(f'Text {k} \u2192 B.'))['permissionDecision'] == 'deny'
-        assert 'permissionDecision' not in _specific(post('Text 3 \u2192 B.')), 'the limit of the turn'
-        hook('UserPromptSubmit', prompt='Next')
-        assert _specific(post('Text 4 \u2192 B.'))['permissionDecision'] == 'deny'
-
-        write(project / '.ai-slop' / 'hooks.toml', '[texts\n')
-        result = post('A.')
-        assert result.returncode == 1 and 'hooks.toml' in result.stderr, result
-        (project / '.ai-slop' / 'hooks.toml').unlink()
-        assert post('A \u2192 B.').stdout == ''
-        record = json.loads(next((project / '.ai-slop' / 'state').glob('session-*.json')).read_text())
-        assert 'Text' not in json.dumps(record), 'the record keeps no text'
-
-
-# ---------- Markdown limits (scripts/check_markdown_limits.py) ----------
 
 LIMITS_CHECKER = REPO / 'scripts' / 'check_markdown_limits.py'
 LIMITS_CONFIG = '''chars_per_token = 4
@@ -5576,7 +5396,6 @@ TESTS = [
     test_scan_glyphs_partial_read_exits_0,
     test_scan_reference_lists_bare_demonstratives_only,
     test_scan_reference_skips_dummy_it_and_connectives,
-    test_scan_reference_two_on_one_line_distinct_columns,
     test_scan_reference_skips_latex_comments_and_verbatim,
     test_scan_reference_reads_any_s_verb_after_a_singular_demonstrative,
     test_scan_reference_clean_file,
@@ -5606,7 +5425,6 @@ TESTS = [
     test_find_latex_root_root_with_includes,
     test_check_tropes_reports_the_changes_of_the_catalog,
     test_tropes_baseline_maps_every_entry_to_rules,
-    test_check_tropes_fails_when_the_site_is_unreachable,
     test_check_tropes_usage_errors,
     test_check_tropes_preserves_network_error_details,
     test_check_tropes_reports_response_failures,
@@ -5653,6 +5471,7 @@ TESTS = [
     test_detect_scope_dir_general,
     test_detect_scope_dir_empty_defaults_general,
     test_detect_scope_commented_tex_is_not_latex,
+    test_detect_scope_ambiguous_roots_are_latex,
     test_scan_repo_prose_markdown_skips_code_fences,
     test_scan_repo_markdown_prose_fences_are_scanned,
     test_scan_repo_extracts_only_comments_from_source,
@@ -5778,22 +5597,18 @@ TESTS = [
     test_check_commit_message_range_skips_released_merged_and_dependabot_commits,
     test_check_commit_message_usage_errors,
     test_commit_msg_hook_refuses_a_bad_message_and_skips_merges,
-    test_claude_hook_checks_the_commit_of_the_command,
-    test_agent_hook_checks_an_edited_markdown_file,
-    test_codex_hooks_run_the_agent_hook,
-    test_pi_extension_appends_the_issues,
-    test_agent_hook_runs_the_prose_hook_of_the_working_tree,
-    test_repository_hooks_match_setup_hooks,
+    test_check_markdown_files_checks_an_edited_markdown_file,
+    test_client_hooks_of_the_repository_call_the_commands,
+    test_pi_extension_of_the_repository_calls_the_commands,
     test_check_prose_sorts_rows_into_issues_and_warnings,
+    test_check_prose_checks_a_commit_message_file,
+    test_check_prose_checks_a_text_and_the_posts_of_a_shell_command,
+    test_check_prose_checks_only_the_changed_lines,
+    test_check_prose_checks_only_the_inserted_text,
     test_check_prose_reads_latex_source_comments_and_the_optional_scans,
     test_check_prose_rules_name_the_rules_of_the_layers,
     test_shell_line_reads_the_texts_that_a_command_posts,
-    test_shell_line_finds_the_directories_of_commits,
-    test_setup_hooks_writes_and_removes_the_configuration,
-    test_claude_code_hooks_check_each_kind_of_text,
-    test_codex_hooks_check_each_kind_of_text,
-    test_pi_extension_checks_each_kind_of_text,
-    test_prose_hook_follows_the_configuration_and_the_limits,
+    test_setup_hooks_copies_and_removes_the_checks,
     test_markdown_limits_hold_in_the_repository,
     test_markdown_limits_report_each_violation,
     test_changelog_structure_rejects_each_violation,

@@ -1,27 +1,26 @@
 #!/usr/bin/env python3
 """shell_line.py [--cwd <dir>] < <command>
 
-The texts that a shell command posts, and the directories of its commits.
+The texts that a shell command posts.
 
-prose_hook.py reads a shell command before it runs. It needs the titles,
-bodies, and comments that the command sends to GitHub or GitLab, so that it
-can check them before they become visible, and the directories in which the
-command runs `git commit`, so that it can check the new commits afterward.
-This module parses the command and never runs it. On the command line, it
-reads a command on stdin and prints what it finds, for a test by hand.
+`check_prose.py --shell-command` reads a shell command before it runs. It
+needs the titles, bodies, and comments that the command sends to GitHub or
+GitLab, so that it can check them before they become visible. This module
+parses the command and never runs it. On the command line, it reads a command
+on stdin and prints what it finds, for a test by hand.
 
 The parser splits the line into simple commands at `;`, `&`, `&&`, `||`, `|`,
 newlines, and parentheses, and it reads the commands of a command
 substitution. It removes the quotes as the shell does, keeps the escapes of
-double quotes and of ANSI-C quotes (`$'...'`), and gives a command its
-standard input from a heredoc, a here-string, a redirection from a file, or
+double quotes, decodes the escapes of ANSI-C quotes (`$'...'`), and gives a
+command its standard input from a heredoc, a here-string, a redirection from a file, or
 the command before it in a pipeline. A command substitution of `cat`, `echo`,
 or `printf '%s'` gives what that command prints, so that
 `--body "$(cat <<'EOF' ... EOF)"` gives the body. A file that the line writes
 before it posts, with a redirection or `tee`, holds what the line writes into
 it. `cd <dir>` sets the directory of the commands after it, up to the end of
 the parentheses around it. Every other expansion, such as `$BODY`, is a part
-whose value the parser does not know, and the text of a word leaves it out.
+whose value is unknown before the command runs, and the text of a word leaves it out.
 
 `posts` finds these texts:
 
@@ -46,8 +45,8 @@ The parser unwraps `env`, `command`, `exec`, `nohup`, `time`, `timeout`,
 script file that the line runs, a function or an alias, a command on another
 host, or a program in another language that posts. It leaves out release
 notes (`gh release`), the message of a merge (`gh pr merge`), and `curl`. A
-text that the parser cannot read, such as a body that is only an expansion
-or a body file that does not exist, is reported as unreadable.
+text that is unknown before the command runs, such as a body that is only
+an expansion or a body file that does not exist, is reported as unreadable.
 """
 import json
 import os
@@ -57,6 +56,8 @@ from pathlib import Path
 
 NAME_RE = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
 ASSIGNMENT_RE = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*(\[[^]]*\])?\+?=')
+# The numeric escapes of an ANSI-C quote: \xHH, \uHHHH, \UHHHHHHHH, and octal \nnn.
+ANSI_C_NUMERIC_RE = re.compile(r'\\(?:x([0-9A-Fa-f]{1,2})|u([0-9A-Fa-f]{1,4})|U([0-9A-Fa-f]{1,8})|([0-7]{1,3}))')
 EXPANSION_RE = re.compile(
     r'\$(?:[A-Za-z_][A-Za-z0-9_]*|[0-9@*#?$!-]|\{[^}]*\}|\([^)]*\))|`[^`]*`')
 RESERVED = {'!', '{', '}', 'if', 'then', 'else', 'elif', 'fi', 'do', 'done', 'while',
@@ -109,7 +110,8 @@ class Substitution:
 
 class Word:
     """A shell word as a list of parts. A part is a str, None for an
-    expansion whose value the parser does not know, or a Substitution."""
+    expansion whose value is unknown before the command runs, or a
+    Substitution."""
 
     def __init__(self, parts=None):
         self.parts = parts or []
@@ -383,7 +385,13 @@ class Parser:
             if c == "'":
                 self.i += 1
                 return ''.join(out)
-            if c == '\\' and self.peek(1) in escapes:
+            numeric = ANSI_C_NUMERIC_RE.match(self.src, self.i) if c == '\\' else None
+            if numeric:
+                digits = next(group for group in numeric.groups() if group is not None)
+                code = int(digits, 8 if numeric.group(4) else 16)
+                out.append(chr(code) if code <= sys.maxunicode else '')
+                self.i = numeric.end()
+            elif c == '\\' and self.peek(1) in escapes:
                 out.append(escapes[self.peek(1)])
                 self.i += 2
             else:
@@ -446,7 +454,7 @@ def parse(line):
 
 class Value:
     """The value of a word or of an output: its text without the unknown
-    parts, and whether the parser knows every part."""
+    parts, and whether every part is known before the command runs."""
 
     def __init__(self, text, known=True):
         self.text = text
@@ -625,8 +633,8 @@ def run_pipeline(pipeline, ctx):
 
 def output_of(pipelines, ctx):
     """Return the Value that a command substitution prints, or None. The
-    parser knows the output of `cat`, `echo`, and `printf '%s'` as the last
-    command."""
+    output is known when the last command is `cat`, `echo`, or
+    `printf '%s'`."""
     return run(pipelines, ctx) if pipelines else Value('')
 
 
@@ -698,33 +706,9 @@ def git_parts(args):
     return dirs, configs, None, []
 
 
-def commit_dirs(line, cwd):
-    """Return the directories in which a shell line runs `git commit`, or
-    an empty list for a line that the parser cannot follow."""
-    dirs = []
-
-    def visit(values, stdin, ctx):
-        if not values or os.path.basename(values[0].name() or '') != 'git':
-            return
-        extra, _, sub, _ = git_parts(values[1:])
-        if sub != 'commit' or any(d is None for d in extra):
-            return
-        directory = ctx.cwd
-        for d in extra:
-            directory = Path(os.path.normpath(directory / os.path.expanduser(d)))
-        if directory not in dirs:
-            dirs.append(directory)
-
-    try:
-        run(parse(line), Context(cwd, visit))
-    except ParseError:
-        return []
-    return dirs
-
-
 class Posts:
     """The texts that a line posts, as (label, text) pairs, and the reasons
-    why the parser cannot read some of them."""
+    why some of them are unknown before the command runs."""
 
     def __init__(self):
         self.texts = []
@@ -734,7 +718,7 @@ class Posts:
         """Add the text of a Value. A text with unknown parts keeps its known
         parts, and a text of only unknown parts is unreadable."""
         if v is None or (not v.known and not v.text.strip()):
-            self.unreadable.append(f'{label}: the text comes from an expansion that the hook cannot read')
+            self.unreadable.append(f'{label}: the text comes from an expansion, and its value is unknown before the command runs')
         elif v.text.strip():
             self.texts.append((label, v.text))
 
@@ -744,7 +728,7 @@ class Posts:
             self.add(label, None)
         elif name == '-':
             if stdin is None:
-                self.unreadable.append(f'{label}: the hook cannot read the standard input')
+                self.unreadable.append(f'{label}: the standard input is unknown before the command runs')
             else:
                 self.add(label, stdin)
         else:
@@ -808,7 +792,7 @@ def api_posts(tool, args, stdin, ctx, found):
             source = v.name()
             text = stdin if source == '-' else (ctx.read(source) if source else None)
             if text is None or not text.known:
-                found.unreadable.append(f'{label} --input: the hook cannot read the input')
+                found.unreadable.append(f'{label} --input: the input is unknown before the command runs')
                 continue
             try:
                 json_texts(json.loads(text.text), label, found)
@@ -861,7 +845,7 @@ def posts(line, cwd):
         run(parse(line), Context(cwd, visit))
     except ParseError as e:
         if re.search(r'(?<![\w.-])(gh|glab)(?![\w-])|merge_request\.', line):
-            found.unreadable.append(f'the hook cannot parse the command line ({e})')
+            found.unreadable.append(f'the command line cannot be parsed ({e})')
     return found
 
 
@@ -873,8 +857,6 @@ def main(argv):
         print(f'{label}:\n{text}')
     for reason in found.unreadable:
         print(f'unreadable: {reason}')
-    for directory in commit_dirs(line, cwd):
-        print(f'git commit in {directory}')
     return 0
 
 

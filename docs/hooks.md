@@ -2,57 +2,77 @@
 
 The hooks of ai-slop check the prose that an agent writes while it works in a project. They apply the deterministic scans of the bundle, which the review skills run before their reading pass, so an issue reaches the agent at the moment it writes the text. The rules that need judgment stay with `/ai-slop:review` and its variants.
 
-## Turn the hooks on and off
+The checks do not depend on the agent clients that call them. `check_prose.py` takes plain arguments, prints its rows on stderr, and exits with a code. Each project calls it from the hooks of its clients and from its Git hooks. A hook command reads the event of the client and passes the arguments, so a new field or tool name in a release of a client needs a change of a hook command in the project, not a release of ai-slop.
 
-The hooks are off until a project turns them on. `/ai-slop:hooks` runs `scripts/setup_hooks.py` in the current project and writes these files:
+## Copy the checks into a project
 
-| File | Content |
+`/ai-slop:hooks` runs `scripts/setup_hooks.py`, which copies `check_prose.py` and the scans that it imports into `.ai-slop/hooks/` of the project, with the version of the bundle in `VERSION`. When the project commits the copy, its collaborators can run the checks without installing ai-slop. A later run replaces the copy with the scripts of the installed release, and `/ai-slop:hooks --off` removes it. The script does not write a configuration of a client or of Git. The checks need `python3` on the `PATH`, and the hook commands of the agent clients also need `jq`.
+
+## Inputs and exit codes
+
+| Call | Input |
 |---|---|
-| `.ai-slop/hooks/` | A copy of `prose_hook.py` and of the scans that it imports, with the version of the bundle in `VERSION` |
-| `.ai-slop/hooks.toml` | The configuration, written once and kept by later runs |
-| `.claude/settings.json` | The hook groups of Claude Code, merged into the existing file |
-| `.codex/hooks.json` | The hook groups of Codex, merged into the existing file |
-| `.pi/extensions/ai-slop-hooks.ts` | The extension that passes the events of pi to the hook |
+| `check_prose.py <file>...` | Prose files as a whole, and the comments of source files |
+| `check_prose.py --inserted <file>` | The text that an edit inserted into the file, on stdin, with a NUL character between two parts |
+| `check_prose.py --changed <file>...` | The same files as without an option, with only the rows on the lines that differ from HEAD in Git |
+| `check_prose.py --message <file>` | A commit message file without the comment lines and without the lines from the scissors line on |
+| `check_prose.py --text` | A text on stdin, such as a reply, a brief, or a report |
+| `check_prose.py --shell-command` | The titles, bodies, and comments that a shell command on stdin posts with `gh`, `glab`, or `git push` |
 
-Nothing goes into the global configuration of a client, such as `~/.claude/settings.json`. When the project commits the files, its collaborators get the same hooks without an install of ai-slop. `--clients=claude,codex` limits the clients. A later run of `/ai-slop:hooks` replaces the copy with the scripts of the installed release.
+With `--inserted`, the script scans the whole file and keeps an issue only inside the inserted text, so an edit hook checks what the agent wrote and not the older text of the file, which a person may have written. With `--changed`, a row counts on every line that differs from HEAD, whoever changed it. Every line counts in a file that is not in HEAD and in a file outside Git, and no line counts in a file that Git ignores. `--exclude=<pattern>` skips a file if its path relative to the root of its repository matches the shell pattern, such as a file that lists glyphs on purpose. `--ste` adds the sentence scan of the STE layer, and `--glossary=<file>` adds a scan for each word that the glossary lists as vocabulary to avoid.
 
-To turn off one kind of text, set it to `false` in `[texts]` of `.ai-slop/hooks.toml`. To turn off all hooks, run `/ai-slop:hooks --off`. It removes the hook groups of ai-slop from `.claude/settings.json` and `.codex/hooks.json`, the pi extension, and `.ai-slop/` with the configuration, and it keeps every other entry of those files. Each client can also skip the hooks of a project without a change to its files: Claude Code with `"disableAllHooks": true` in `.claude/settings.local.json`, and Codex and pi when the project is not trusted.
-
-Claude Code loads the hooks at the start of a session. Codex runs the hooks of `.codex/hooks.json` only in a trusted project, after a review with `/hooks`. Pi loads the extension when it starts at the root of a trusted project. The hooks need `python3` 3.11 or later on the `PATH`, for the `tomllib` module.
-
-## Checked texts
-
-| Kind of text | Claude Code | Codex | pi | When |
-|---|---|---|---|---|
-| `edits` | Edit, Write, MultiEdit | apply_patch | edit, write | After the edit, on the text that the edit wrote |
-| `commits` | Bash | Bash | bash | After a command that runs `git commit`, on each new commit |
-| `posts` | Bash, post tools | Bash, post tools | bash, post tools | Before the call |
-| `briefs` | Agent, Task, SendMessage | None | Agent, steer_subagent, subagent | Before the call |
-| `reports` | SubagentHandback, SubagentStop | SubagentStop | None | Before the report goes back |
-| `replies` | Stop | Stop | the end of a run | At the next prompt, as a note |
-
-An edit counts for a prose file, such as Markdown, plain text, or LaTeX, and for the comments of a source file. The hook skips a file that Git ignores, a file of another repository, and a file that matches `exclude` in `[scans]`. A post is the title, the body, or the comment that `gh pr|issue create|edit|comment|review|close|reopen`, `glab mr|issue create|update|note`, `gh api` or `glab api` with text fields, or `git push -o merge_request.title=...` sends. `scripts/shell_line.py` reads them from the command without running it, also from a heredoc, a file that the command writes first, and the string of `bash -c`. Its docstring lists the forms that it does not follow. A post tool is a tool that a `[[post-tools]]` table defines, such as the tool of an MCP server that posts to a chat. Claude Code and pi pass the call of each such tool to the hook, and Codex passes it when the matcher `Bash|mcp__.*` matches the name of the tool. Codex sends the brief of a subagent encrypted, and pi does not pass the report of a subagent to an extension, so the hooks do not check these texts there.
+The script exits with 0 without an issue and with 1 when it finds at least one issue. It exits with 2 on a usage error, when it could not read any input, and when it fails, with the traceback on stderr. A hook command must block the action of its client on exit code 1 and let the action proceed on every other code, so that a check that cannot run never stops the agent. A shell command whose text is unknown before it runs, such as a body from a variable, gives a note and exit code 0.
 
 ## Issues and warnings
 
-`scripts/check_prose.py` runs the scans and sorts each row into an issue or a warning, with the rule name and key that a review uses:
+`check_prose.py` sorts each row of a scan into an issue or a warning, with the rule name and key that a review uses:
 
 | Scan | Issue | Warning |
 |---|---|---|
 | `scan_glyphs.py` | An em-dash (`G.em-dash-glyphs`), or an arrow, a curly quote, an ellipsis, or a non-breaking space (`G.ascii-glyphs`) in prose | The same glyph in a quotation, a block quote, or a `% GROUNDING` comment, an en-dash outside a range, and an ASCII dash (`G.em-dashes`) |
 | `scan_reference.py` | None | Every row, under the **Reference** rule of its kind, or under `G.no-plus-noun` for *no* + noun after a verb such as *has*, *needs*, or *found*, after *there is*, or after *with* |
 | `scan_repeats.py` | None | Every row (`G.refer-back`) |
-| `scan_sentences.py`, with `ste` | A sentence of more than 35 words (`T.short-sentences`) | The other rows of the STE layer |
-| `scan_glossary.py`, with a glossary | None | Each use of a word that the glossary avoids (`G.one-term`) |
+| `scan_sentences.py`, with `--ste` | A sentence of more than 35 words (`T.short-sentences`) | The other rows of the STE layer |
+| `scan_glossary.py`, with `--glossary` | None | Each use of a word that the glossary lists as vocabulary to avoid (`G.one-term`) |
 
-A glyph in code, such as fenced code, a code span, or a LaTeX verbatim environment, is no row. An issue of an edit or a commit comes back to the agent at once: the hook exits with code 2, Claude Code shows the rows to the model, Codex puts them in place of the tool result, and pi appends them to the tool result. The hook refuses a post, a brief, or a report with an issue once, with the rows as the reason. An issue can be wrong, such as a glyph in a quotation, so the identical text goes through the second time, with the rows as a note for the agent and a message for the user. After three refusals of one kind of text, the texts of that kind go through in the same way until the next prompt. A warning never blocks and comes back as a note. A reply never blocks: the hook records its issues at the end of the turn and gives them to the agent with the next prompt.
+A warning needs judgment, and an issue does not. A glyph in code, such as fenced code, a code span, or a LaTeX verbatim environment, does not give a row. The issues come first in the output, followed by the warnings, which do not change the exit code. The last line names the next step for the input, such as fixing the file or sending the text again.
 
-## Configuration
+## Call the checks from Git
 
-`.ai-slop/hooks.toml` has a comment on each setting:
+A `commit-msg` hook checks each commit message, in every client and for a person who commits by hand:
 
-- `[texts]` turns each kind of text on or off.
-- `[scans]` sets `ste` (`true`, or a list of kinds such as `["briefs"]`), the `glossary` file (default `GLOSSARY.md`, and `""` turns it off), and `exclude`, the shell patterns of the files that the check of an edit skips, relative to the root of the repository.
-- Each `[[post-tools]]` table defines a post tool with `name`, a regular expression for the whole name of the tool, and `fields`, the fields of its input that hold the text (default `["text"]`).
+```sh
+#!/bin/sh
+python3 .ai-slop/hooks/check_prose.py --message "$1"
+[ $? -ne 1 ]
+```
 
-The hook keeps a record of each session in `.ai-slop/state/`, which ignores itself in Git. The record holds the hashes of the refused texts, the refusals of the current turn, the HEAD of each directory of a commit until the command ends, and the issues of the last reply. It does not hold a post, a brief, or a report, and a prompt deletes the records that nobody changed for 30 days.
+Git stops the commit on an issue and keeps the message in `.git/COMMIT_EDITMSG` for the next attempt. The comment character comes from `core.commentChar` or `core.commentString`. A project that has other checks of its messages runs them from the same hook file, as `.githooks/commit-msg` of this repository does.
+
+## Call the checks from an agent client
+
+Each hook command reads the event with `jq` and calls `check_prose.py`:
+
+| Hook | Input | From the event |
+|---|---|---|
+| Before a shell command | `--shell-command` | The command, on stdin |
+| Before a call that posts a text, such as a tool of an MCP server | `--text` | The fields of the text, on stdin |
+| Before a call that hands a brief to a subagent | `--text` | The brief, on stdin |
+| After an edit | `--inserted` | The path of the edited file as the argument, and the inserted text on stdin |
+| At the end of a subagent or of a turn | `--text` | The last reply, on stdin |
+
+After an edit, the file already contains the change, so exit code 2 shows the issues to the agent, which fixes them in the file. A hook command at the end of a turn must block only once, so that the agent does not loop on an issue that it cannot fix, such as a glyph that the text must quote. Claude Code and Codex mark the second Stop event of a turn with `stop_hook_active`. This hook command of Claude Code checks the text that an `Edit`, a `Write`, or a `MultiEdit` inserts:
+
+```sh
+e=$(cat); f=$(printf '%s' "$e" | jq -r '.tool_input.file_path // empty'); [ -z "$f" ] || printf '%s' "$e" | jq -j '[.tool_input.content, .tool_input.new_string, .tool_input.edits[]?.new_string] | map(strings) | join("\u0000")' | python3 "$CLAUDE_PROJECT_DIR/.ai-slop/hooks/check_prose.py" --inserted "$f"; [ $? -ne 1 ] || exit 2
+```
+
+This hook command checks the text of a tool that posts to a chat, with the matcher of that tool, such as `mcp__slack__post_message`, and the name of its text field:
+
+```sh
+jq -r '.tool_input.text // empty' | python3 "$CLAUDE_PROJECT_DIR/.ai-slop/hooks/check_prose.py" --text; [ $? -ne 1 ] || exit 2
+```
+
+The configurations of this repository have a hook command for each hook: `.claude/settings.json` for Claude Code, and `.codex/hooks.json` for Codex, which reads the paths and the inserted lines of an `apply_patch` patch. Pi does not run shell commands as hooks, so `.pi/extensions/ai-slop-checks.ts` makes the same calls from an extension. The extension appends the issues of an edit to the result of the tool, and before the end of a run, it continues the run once with the issues of the last reply. The configurations call the scripts of the working tree instead of a copy, and they add the Markdown checks of this repository.
+
+Claude Code loads the hooks of a project at the start of a session. Codex runs the hooks of `.codex/hooks.json` only in a trusted project, after a review with `/hooks`. Pi loads an extension when it starts at the root of a trusted project. Codex sends the brief of a subagent encrypted, and pi does not pass the report of a subagent to an extension, so the hooks cannot check these texts there.

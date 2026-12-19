@@ -10,8 +10,8 @@ comparison (DBLP is the canonical record for CS/SE venues under the
 rule layers). An entry without a DOI is looked up by title in the local DBLP
 database, and online at CrossRef when DBLP has no match. The CrossRef search
 sends the title with the first three author names, which rank the right work
-first, and asks only for the fields that the comparison reads. When no hit
-matches, it asks once more with the hyphens of the title removed, and titles
+first, and requests only the fields that the comparison reads. When no hit
+matches, the script searches once more with the hyphens of the title removed, and titles
 match under either reading of a hyphen, since a word that a line break split
 ("popu-larity") survives into a title copied from a PDF.
 
@@ -27,8 +27,8 @@ monthly DBLP dump, at --dblp, else at $AI_SLOP_DBLP, else at ~/dblp/dblp.db.
 Without that database the script reports this on stderr, with the command that
 builds it, and still checks the DOIs. An entry without a DOI that CrossRef does
 not hold is then reported `unchecked`, not `not-found`, because DBLP was not
-asked. Requests to one host are spaced MIN_INTERVAL apart, and a rate-limit
-answer (HTTP 429 or 503) is retried after the wait that the server asks for.
+searched. Requests to one host are spaced MIN_INTERVAL apart, and a rate-limit
+answer (HTTP 429 or 503) is retried after the wait in its Retry-After header.
 When an online lookup still fails, the entry is reported `unchecked-offline`
 and the run still exits 0.
 
@@ -47,7 +47,7 @@ Prints one tab-separated line per entry that is NOT cleanly verified:
     <key>\\t<verdict>\\t<detail>
 
 Verdicts:
-    doi-not-found      DOI present, but neither CrossRef nor doi.org knows it
+    doi-not-found      DOI present, but neither CrossRef nor doi.org resolves it
                        (likely fabricated)
     title-mismatch     DOI resolves, but to a different title than the entry
     year-mismatch      record found, but the year differs
@@ -58,7 +58,7 @@ Verdicts:
                        unparseable response)
     unchecked          entry has no DOI and no title to look up, CrossRef does
                        not hold an entry without a DOI and there is no local
-                       DBLP database to ask, or the per-run lookup cap was
+                       DBLP database to search, or the per-run lookup cap was
                        reached
 
 Cleanly verified entries (`ok`) are not printed. A one-line summary is always
@@ -399,9 +399,9 @@ def crossref_by_doi(doi, mailto=None):
 
 
 def crossref_by_title(title, mailto=None, authors=()):
-    """CrossRef records for a title, asked together with the first
+    """CrossRef records for a title, searched together with the first
     MAX_QUERY_AUTHORS author names, which rank the right work first. When no
-    hit matches the title, the title is asked once more with its hyphens
+    hit matches the title, the title is searched once more with its hyphens
     removed, because a word that a line break split ("popu-larity") survives
     into a title copied from a PDF and does not match an indexed spelling. A
     search that answers 404 or without a result list has not answered, so it
@@ -457,7 +457,7 @@ def _csl_record(data):
 def doi_org_by_doi(doi):
     """Resolve a DOI at doi.org, which answers with the metadata of whichever
     agency registered it (CrossRef, DataCite, mEDRA, ...). None when doi.org
-    does not know the DOI."""
+    does not resolve the DOI."""
     data = _get_json('https://doi.org/' + urllib.parse.quote(doi, safe=DOI_SAFE),
                      {'Accept': CSL_JSON}, timeout=DOI_ORG_TIMEOUT)
     return None if data is None else _csl_record(data)
@@ -528,7 +528,7 @@ class LocalDblp:
 
     def by_title(self, title):
         """DBLP records whose title matches `title`, best first. The title is
-        asked as a phrase, with a hyphen read as part of the word and as a
+        searched as a phrase, with a hyphen read as part of the word and as a
         space, and then as a set of words when no phrase matches. A published
         record comes before a CoRR preprint."""
         queries = []
@@ -586,7 +586,7 @@ def verify_entry(entry, fetch_doi, fetch_dblp, fetch_title):
     """Resolve one entry to a verdict using the supplied fetchers (injected so
     this is testable without network). A DOI resolves at CrossRef or doi.org,
     and DBLP's record for the same title is then merged in so its curated year
-    and venue count. Without a DOI, DBLP is asked first and CrossRef only when
+    and venue count. Without a DOI, DBLP is searched first and CrossRef only when
     DBLP has no match, so a DBLP title match is used whenever one exists.
     `fetch_dblp` is None when there is no local DBLP database."""
     doi = (entry.get('doi') or '').strip()
@@ -638,7 +638,7 @@ def main(argv):
     args = p.parse_args(argv[1:])
     mailto = args.mailto if is_contact(args.mailto) else ''
     if args.mailto and not mailto:
-        print(f"warning: {args.mailto!r} is not an email address, so CrossRef is asked without one",
+        print(f"warning: {args.mailto!r} is not an email address, so the script queries CrossRef without one",
               file=sys.stderr)
 
     dblp = LocalDblp(dblp_db_path(args.dblp))

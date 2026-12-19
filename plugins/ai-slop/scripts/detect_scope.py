@@ -20,8 +20,8 @@ Detection:
     A file is `latex` iff its extension is `.tex`. Everything else (.pdf, .md,
     .txt, ...) is `general`.
     A directory is `latex` iff it contains a LaTeX root (a .tex with an
-    uncommented \\documentclass and \\begin{document}, as find_latex_root.py
-    decides), and `general` otherwise.
+    uncommented \\documentclass and \\begin{document}, which find_latex_root.py
+    detects), and `general` otherwise.
 
 The directory check shells out to find_latex_root.py so the two agree on what
 counts as a root (e.g., commented-out markers, main.tex/paper.tex preference,
