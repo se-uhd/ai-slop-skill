@@ -130,7 +130,7 @@ Rules below follow APA 7th edition conventions where they align with SE practice
 
 ## Self-check before presenting text (scientific)
 
-Apply these in addition to the general-layer self-check:
+Apply these in addition to the self-check of the general rule set:
 
 1. **"Significant" audit** (`S.significant`). Check each "significant", "significantly", and "significance" for a statistical test.
 2. **Citations** (`S.citation-clusters`, `S.cite-specific-works`, `S.no-citation-nouns`, `S.no-abstract-citations`). Check each cluster of references, each mention of unnamed prior work, each quantity word before references, each citation marker used as a noun, and each reference in the abstract.

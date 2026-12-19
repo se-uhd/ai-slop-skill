@@ -1154,7 +1154,7 @@ def parse_args(argv):
                 return None  # empty, or a value git would read as an option
             commit_spec = int(val) if val.isdigit() else val
         elif arg.startswith('--'):
-            continue  # a skill-layer flag (e.g. --scientific), not ours
+            continue  # a flag of a skill that adds a rule set (e.g. --scientific), not of this script
         elif root is None:
             root = Path(arg)
         else:

@@ -1,6 +1,6 @@
 ---
 name: review-diff
-description: Review only the modified parts of a git-versioned document for AI slop and rule violations. Use when the user has uncommitted edits or a feature branch and wants to audit only what they changed, not the whole draft. Triggers on prompts such as "check my edits", "review what I just changed", "audit this branch's prose", or `/ai-slop:review-diff`. Uses the same rule sets as `/ai-slop:review` (general by default; `--scientific` and LaTeX layers as detected; `--ste` for the Simplified Technical English layer; `--economist` for core Economist style advice), scoped to the diff. Writes a structured Markdown report that `/ai-slop:revise` can apply.
+description: Review only the modified parts of a git-versioned document for AI slop and rule violations. Use when the user has uncommitted edits or a feature branch and wants to audit only what they changed, not the whole draft. Triggers on prompts such as "check my edits", "review what I just changed", "audit this branch's prose", or `/ai-slop:review-diff`. Uses the same rule sets as `/ai-slop:review` (general by default; `--scientific` and LaTeX rule sets as detected; `--ste` for the Simplified Technical English rule set; `--economist` for core Economist style advice), scoped to the diff. Writes a structured Markdown report that `/ai-slop:revise` can apply.
 license: CC-BY-4.0
 metadata:
   version: "2026-12_rev13"

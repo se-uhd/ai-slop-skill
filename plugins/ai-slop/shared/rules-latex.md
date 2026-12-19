@@ -38,7 +38,7 @@ rule set. The rationale behind the rules that a reader might push back on is in
 
 ## Self-check before presenting text (LaTeX)
 
-Apply these in addition to the general- and scientific-layer self-checks:
+Apply these in addition to the self-checks of the general and the scientific rule set:
 
 1. **Caption punctuation** (`L.caption-punctuation`). Check the end of each `\paragraph{}`, `\subparagraph{}`, and run-in `\textbf{}` caption against what follows it, and of each display heading.
 2. **LaTeX quotation marks** (`L.quotes`). Replace straight `"` and `'` with <code>``...''</code> and <code>`...'</code>.

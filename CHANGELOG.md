@@ -4,6 +4,16 @@ Notable changes to the ai-slop plugin. The plugin uses CalVer and numbers the re
 
 ## [Unreleased]
 
+### Changed
+
+- `test_first_party_prose_follows_the_glossary` also reads the YAML front matter of the Markdown files and the descriptions in the JSON files. `scan_repo.py` skips these lines, so the test did not find the words to avoid in the descriptions of the skills and the manifests. The test also splits the words that a hyphen joins, such as "general-layer", because the table of words to avoid matches only whole words.
+
+### Fixed
+
+- The descriptions of five skills use "rule set" in place of "layer". Agent clients show these descriptions in the list of skills.
+- The descriptions in `marketplace.json` and `plugin.json` use "plugin", "rule set", "reference verification", and the commands of the skills, such as `/ai-slop:review-repo`. Before this release, they used "bundle", "layer", "reference check", and names such as "Repository mode".
+- The scientific and LaTeX rule sets and a comment of `scan_repo.py` do not use "layer" now. A comment and a message of the smoke suite do not use "layer" or "edit hook" now.
+
 ## [2026-12_rev13] - 2026-12-19
 
 ### Added

@@ -5,6 +5,7 @@ Runs each script against fixtures and asserts exit codes + stdout/stderr.
 Exits 0 if all tests pass, or 1 if any fails, with the failure count printed at
 the end.
 """
+import json
 import math
 import os
 import re
@@ -2165,7 +2166,7 @@ def test_verify_references_partial_read_exits_0():
         assert 'checked 1 reference' in err, f"partial refs: wrong count: {err!r}"
 
 
-# ---------- rule-layer structure ----------
+# ---------- structure of the rule sets ----------
 
 RULE_LAYERS = ('rules-general.md', 'rules-scientific.md', 'rules-latex.md',
                'rules-economist.md', 'rules-ste.md')
@@ -4077,7 +4078,11 @@ def test_first_party_prose_follows_the_glossary():
     test can apply it without judgment. The Markdown, docstrings, comments,
     and messages of the repository must not use such a word outside double
     quotes, code spans, italic mentions, and the code blocks of Markdown,
-    which hold quotations and examples. The test reads the table with
+    which hold quotations and examples. The scan skips the YAML front matter
+    of Markdown and the JSON files, so the test adds the front matter, such as
+    the description of each skill, and the descriptions in the manifests. It
+    splits the words that a hyphen joins, as in "general-layer", since the
+    table matches only whole words. The test reads the table with
     scan_glossary.py, which also matches the plural and a phrase across a
     line break. CHANGELOG.md, which keeps the terms of its date, and the
     upstream-owned files are skipped."""
@@ -4099,8 +4104,20 @@ def test_first_party_prose_follows_the_glossary():
                     numbers.add(i)
             fenced[rel] = numbers
         return int(number) in fenced[rel]
+    scanned = out.split('\n')
+    tracked = subprocess.run(['git', '-C', str(repo_root), 'ls-files', '*.md', '*.json'],
+                             capture_output=True, text=True, check=True).stdout.split()
+    for rel in tracked:
+        if any(s in rel for s in skip):
+            continue
+        texts = (repo_root / rel).read_text(encoding='utf-8').split('\n')
+        if rel.endswith('.json'):
+            scanned += [f'{rel}:{i}:{json.loads(t.split(":", 1)[1].strip().rstrip(","))}'
+                        for i, t in enumerate(texts, 1) if t.lstrip().startswith('"description":')]
+        elif texts[0] == '---' and '---' in texts[1:]:
+            scanned += [f'{rel}:{i}:{t}' for i, t in enumerate(texts[1:texts.index('---', 1)], 2)]
     lines = []
-    for line in out.split('\n'):
+    for line in scanned:
         rel, _, rest = line.partition(':')
         if not line or line.startswith('commit ') or any(s in rel for s in skip):
             continue
@@ -4108,6 +4125,7 @@ def test_first_party_prose_follows_the_glossary():
         if in_code_block(rel, number):
             continue
         text = re.sub(r'`[^`]*`', '``', text)
+        text = re.sub(r'(?<=[A-Za-z])-(?=[A-Za-z])', ' ', text)
         text = re.sub(r'"[^"]*"|“[^”]*”', '""', text)
         text = re.sub(r'(?<![*\w])\*[^*\s][^*]*\*(?![*\w])', '**', text)
         lines.append(f'{rel}:{number}:{text}')
@@ -5291,7 +5309,7 @@ def test_check_prose_applies_only_the_rules_of_the_core():
         assert outside and all(key.startswith('T.') for key in outside), sorted(outside)
 
         if shutil.which('jq') is None or shutil.which('node') is None:
-            assert not os.environ.get('CI'), 'CI needs jq and Node.js for the test of the edit hooks'
+            assert not os.environ.get('CI'), 'CI needs jq and Node.js for the test of the hooks after an edit'
             print('  (skipped the hooks: no jq or Node.js)')
             return
         project = Path(d) / 'project'
