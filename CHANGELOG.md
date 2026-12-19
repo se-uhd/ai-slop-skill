@@ -4,6 +4,8 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ## [Unreleased]
 
+## [2026-12_rev12] - 2026-12-19
+
 ### Added
 
 - `check_prose.py --inserted <file>` reads the text that an edit inserted into the file on stdin, with a NUL character between two parts. It keeps an issue only inside that text, so an edit hook does not report the older text of the file. The hooks of this repository use it after each edit.
