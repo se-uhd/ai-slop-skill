@@ -2,7 +2,7 @@
 """scan_reference.py <file> [<file> ...]
 
 Recall aid for the **Reference** rules and for **Restate *no* + noun phrase as
-a negated clause** in the general layer. The per-section review pass is an LLM
+a negated clause** in the general rule set. The per-section review pass is an LLM
 reading prose, and it misses unanchored references the same way it undercounts
 Unicode glyphs. A sentence-initial "This shows that ..." reads fluently, so the
 reviewer does not stop on it, and the same holds for "has no effect on". This

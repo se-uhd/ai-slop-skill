@@ -1,7 +1,7 @@
-# Writing rules: STE layer
+# Writing rules: STE rule set
 
-This layer is optional. A skill loads it on top of the other layers when it is
-passed `--ste`. The layer applies part of ASD-STE100 Simplified Technical
+This rule set is optional. A skill loads it on top of the other rule sets when it is
+passed `--ste`. The rule set applies part of ASD-STE100 Simplified Technical
 English (STE), a controlled language first developed for aerospace maintenance
 documentation. It leaves out the STE dictionary of approved words, keeps the
 STE rules on sentences, voice, paragraphs, words, and articles, and changes the
@@ -11,14 +11,14 @@ load.
 
 ## Scope and precedence
 
-- **Apply the layer to all prose you write or edit** (`T.scope`). The rules cover every natural-language text written or edited in STE mode: documents, code comments, commit messages, reports, and the replies that an assistant writes while it works under these rules. Quotations and literal strings are the exception (see `T.quotations` and `T.literals`).
-- **Apply the stricter limit of this layer** (`T.precedence`). This layer adds to the general, scientific, and LaTeX layers and relaxes none of their rules. Where this layer and another layer set different limits for the same construction, the limit in this layer applies.
+- **Apply the rule set to all prose you write or edit** (`T.scope`). The rules cover every natural-language text written or edited in STE mode: documents, code comments, commit messages, reports, and the replies that an assistant writes while it works under these rules. Quotations and literal strings are the exception (see `T.quotations` and `T.literals`).
+- **Apply the stricter limit of this rule set** (`T.precedence`). This rule set adds to the general, scientific, and LaTeX rule sets and relaxes none of their rules. Where this rule set and another rule set set different limits for the same construction, the limit in this rule set applies.
 
 ## Sentences
 
 - **Keep most sentences short** (`T.short-sentences`). Give each sentence one main idea. Put the subject and the main verb near the start, before any long opening phrase or clause. Split a sentence when the reader must hold several clauses in mind before the point arrives, as in "Because the parser, which the build loads before any test runs, accepts unterminated strings, the report can lose data." -> "The parser accepts unterminated strings, so the report can lose data. The build loads the parser before any test runs." Aim for 25 words or fewer. The count is approximate, so the target has a tolerance band. A sentence of 26 to 35 words may stay when it has one main idea and the reader does not have to hold several clauses before its point. Split a sentence of more than 35 words at a clause boundary, or move a qualification into a sentence of its own. A quotation or a literal string counts as one word.
 - **Vary sentence length** (`T.vary-length`). Put a short sentence next to a long one that builds an idea, for example a five-word sentence next to a 24-word one. Do not write several sentences of similar length in a row. Three consecutive sentences within 5 words of each other in length are a flag. The long sentence must still follow the length band of **Keep most sentences short** (`T.short-sentences`).
-- **Use active voice** (`T.active-voice`). Make the actor the subject, as in "The script writes the report," not "The report is written by the script." Use the passive voice only when the actor is unknown. **Prefer active voice** (`G.active-voice`) also allows the passive when the actor is irrelevant or when the passive reads better, and this layer drops both exceptions. In a research article, the actor of the actions reported in the study is "we" (see `S.we` in the scientific layer).
+- **Use active voice** (`T.active-voice`). Make the actor the subject, as in "The script writes the report," not "The report is written by the script." Use the passive voice only when the actor is unknown. **Prefer active voice** (`G.active-voice`) also allows the passive when the actor is irrelevant or when the passive reads better, and this rule set drops both exceptions. In a research article, the actor of the actions reported in the study is "we" (see `S.we` in the scientific rule set).
 
 ## Paragraphs
 
@@ -32,7 +32,7 @@ load.
 
 ## Style
 
-- **Use one stylistic device per unit, at most** (`T.one-device`). A stylistic device is a metaphor, an aside, or a vivid sentence written for effect. A unit is one reply, one headed section, or one text without headings. Use at most one device in each unit, and keep the sentences around it plain. The limit narrows what the other layers permit and permits nothing new. The only metaphor allowed is one marked analogy that helps a reader understand an unfamiliar concept, as described under **Do not personify, and use figures of speech only with a clear purpose** (`G.no-figurative-language`). Idioms, clichés, personification, and the familiar metaphors that the general layer keeps are not allowed. An aside must still meet **Write about the subject, not about the writing** (`G.no-metacommentary`). A parenthetical that expands an abbreviation, defines a term, or lists examples is not an aside.
+- **Use one stylistic device per unit, at most** (`T.one-device`). A stylistic device is a metaphor, an aside, or a vivid sentence written for effect. A unit is one reply, one headed section, or one text without headings. Use at most one device in each unit, and keep the sentences around it plain. The limit narrows what the other rule sets permit and permits nothing new. The only metaphor allowed is one marked analogy that helps a reader understand an unfamiliar concept, as described under **Do not personify, and use figures of speech only with a clear purpose** (`G.no-figurative-language`). Idioms, clichés, personification, and the familiar metaphors that the general rule set keeps are not allowed. An aside must still meet **Write about the subject, not about the writing** (`G.no-metacommentary`). A parenthetical that expands an abbreviation, defines a term, or lists examples is not an aside.
 
 ## Text that stays as written
 
@@ -41,11 +41,11 @@ load.
 
 ## Editing existing text
 
-- **Keep a sentence that a rewrite would weaken** (`T.keep-original`). When you edit existing text and the STE rewrite of a sentence loses meaning, precision, or force, keep the original sentence. Keep only the sentence at stake and rewrite its neighbors as usual. The other layers still apply to the kept sentence.
+- **Keep a sentence that a rewrite would weaken** (`T.keep-original`). When you edit existing text and the STE rewrite of a sentence loses meaning, precision, or force, keep the original sentence. Keep only the sentence at stake and rewrite its neighbors as usual. The other rule sets still apply to the kept sentence.
 
 ## Self-check before presenting text (STE)
 
-Apply these in addition to the self-checks of the other layers in scope:
+Apply these in addition to the self-checks of the other rule sets in scope:
 
 1. **Sentence length** (`T.short-sentences`, `T.quotations`, `T.literals`). Count the words in each sentence, with each quotation and literal string as one word, and apply the length band of the rule.
 2. **Length variation** (`T.vary-length`). Find each run of sentences with similar length, and check the sentences next to each long sentence.

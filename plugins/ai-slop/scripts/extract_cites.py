@@ -41,7 +41,7 @@ insert_grounding.py places the comment after `end_line`.
 \citeyear) are recorded with groundable=False, so their claims add to `by_key`
 without becoming insertion targets. `grounded` is True only when the site has a
 grounding comment carrying a quote. A quote-less `TODO verify` stub (left by
-revise mode or by an earlier grounding run) counts as ungrounded, so a
+`/ai-slop:revise` or by an earlier grounding run) counts as ungrounded, so a
 grounding workflow picks the site up and insert_grounding.py replaces the stub
 with the quote. A one-line summary is printed to stderr.
 

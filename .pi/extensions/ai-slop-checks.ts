@@ -1,7 +1,7 @@
 /**
  * Runs the checks of this repository in pi, as .claude/settings.json and .codex/hooks.json do for Claude Code and
- * Codex. Each handler passes plain arguments to check_prose.py of this repository or to
- * scripts/check_markdown_files.py. On exit code 1, the handler blocks the action of pi. On every other code, such as
+ * Codex. Each handler calls check_prose.py of this repository, or scripts/check_markdown_files.py, with
+ * command-line options and the text to check on stdin or the path of the file. On exit code 1, the handler blocks the action of pi. On every other code, such as
  * exit code 2 when the check could not run, the action proceeds.
  *
  * - Before a bash call: `check_prose.py --shell-command` with the command. An issue in a text that the command posts

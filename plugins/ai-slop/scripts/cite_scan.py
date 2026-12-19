@@ -25,7 +25,7 @@ A grounding comment is any `%` comment with the GROUNDING marker as its first
 word. The key placement and the colon position do not matter.
 
 Quote-less grounding comments are TODO stubs: `% GROUNDING: TODO verify <key>`
-(left by revise mode) or `% GROUNDING: <key> -- TODO verify -- <reason>`
+(left by `/ai-slop:revise`) or `% GROUNDING: <key> -- TODO verify -- <reason>`
 (written by insert_grounding.py when a source could not be retrieved). They
 count as grounding comments for is_grounding_comment / has_grounding (the
 citation is marked, not missing), but grounding_quality classifies them 'todo'

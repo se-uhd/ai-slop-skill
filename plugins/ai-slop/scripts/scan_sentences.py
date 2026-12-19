@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """scan_sentences.py <file> [<file> ...]
 
-Recall aid for the STE layer (`rules-ste.md`). The review pass is an LLM
+Recall aid for the STE rule set (`rules-ste.md`). The review pass is an LLM
 reading prose, and it counts words as badly as it counts glyphs. A 27-word
 sentence that reads smoothly does not look long. This scan splits each file
 into sentences, counts their words, and lists the warnings for the STE rules
@@ -33,7 +33,7 @@ Kinds:
                      decision", "perform an analysis", "carry out the
                      validation"). See `T.verbs-not-nouns`.
 
-The word count leaves out what the STE layer protects. A quotation counts as
+The word count leaves out what the STE rule set protects. A quotation counts as
 one word, and so does an inline code span, a URL, and, in a `.tex` file, a
 math span. A LaTeX command that does not carry prose (e.g., a citation, a
 reference, or a label) or prose outside the sentence (a footnote, a to-do note)
@@ -51,7 +51,7 @@ HTML comments, and in a `.tex` file the comments, the preamble before
 \\begin{document}, the sectioning commands, and the verbatim, code, and math
 environments.
 
-Tables are read cell by cell, since the STE layer covers table cells
+Tables are read cell by cell, since the STE rule set covers table cells
 (`T.scope`, `T.keep-articles`). Each cell of a Markdown table body, and of a
 LaTeX tabular or tabularx environment, is a paragraph of its own, so a
 sentence never runs across cells, and the rows are not compared with each

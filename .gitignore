@@ -13,7 +13,7 @@
 .claude/*
 !.claude/settings.json
 
-# Python bytecode from running scripts locally. The vendored tree under
+# Python bytecode from running scripts locally. The vendored code under
 # scripts/_vendor/ is committed, but its __pycache__ is regenerated on use.
 __pycache__/
 *.py[cod]

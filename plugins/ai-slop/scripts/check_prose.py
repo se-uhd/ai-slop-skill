@@ -7,8 +7,9 @@ check_prose.py [<options>] --shell-command < <command>
 
 Checks prose with the deterministic scans of ai-slop and sorts each row of a
 scan into an issue or a warning. The script does not depend on the agent
-clients that call it. Each project calls it with plain arguments from the hooks of
-its clients and from its Git hooks, as docs/hooks.md describes. The script
+clients that call it. Each project calls it from the hooks of its clients and
+from its Git hooks, with command-line options and the text to check on stdin
+or the paths of the files, as docs/hooks.md describes. The script
 prints one line per row on stderr, with the issues first:
 
     <file>:<line>:<col>: issue|warning: <rule> (<key>): <detail>
@@ -51,7 +52,7 @@ The input:
     stdin, with a NUL character between two parts of an edit. The script
     scans the whole file, so that a fence or a comment keeps its context,
     and keeps an issue only at a position inside a part and a warning only
-    on a line that a part touches. An edit hook can therefore check what the
+    on a line that a part touches. A hook after an edit can therefore check what the
     agent wrote without the older text of the file, which a person may have
     written. A part that the file does not contain, and a deletion, which
     inserts nothing, do not give a row.
@@ -72,7 +73,7 @@ The input:
 
 The options:
 
-  - `--ste`: the sentence scan of the STE layer.
+  - `--ste`: the sentence scan of the STE rule set.
   - `--glossary=<file>`: the glossary scan, which reports each use of a word
     that the glossary lists as a word to avoid.
   - `--changed`: only the rows on the lines of a file that differ from HEAD

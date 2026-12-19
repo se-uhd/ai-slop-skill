@@ -1,15 +1,15 @@
 ---
 name: ground
-description: Fill the grounding comments that review only flags as missing. For each `\cite{}` in a LaTeX paper that does not have a quote-backed grounding comment, whether no comment at all or a `TODO verify` stub left by revise mode or an earlier run, fetch the cited source, extract a verbatim quote that supports the claim, and write a `% GROUNDING` comment carrying that quote into the source, or a `TODO verify` stub with a reason when the source cannot be retrieved. Use when the user asks to ground citations, fill grounding comments, or close the grounding to-do from a review. LaTeX source only.
+description: Fill the grounding comments that review only flags as missing. For each `\cite{}` in a LaTeX paper that does not have a quote-backed grounding comment, whether no comment at all or a `TODO verify` stub left by `/ai-slop:revise` or an earlier run, fetch the cited source, extract a verbatim quote that supports the claim, and write a `% GROUNDING` comment carrying that quote into the source, or a `TODO verify` stub with a reason when the source cannot be retrieved. Use when the user asks to ground citations, fill grounding comments, or close the grounding to-do from a review. LaTeX source only.
 license: CC-BY-4.0
 metadata:
   version: "2026-12_rev12"
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 
-# AI Slop Review: ground mode
+# AI Slop: ground
 
-This skill fills the grounding comments that review mode flags as missing. `/ai-slop:review` lists every `\cite{}` missing a `% GROUNDING:` comment as a grounding to-do but never fills it. Ground mode fetches each cited source, extracts a verbatim quote supporting the claim that the paper attributes to it, and writes the grounding comment into the LaTeX. Where the source cannot be retrieved, it writes a `TODO verify -- <reason>` stub instead, never a quote from memory. Quote-less `TODO verify` stubs, left by `/ai-slop:revise` or by an earlier ground run, count as unfilled. Ground picks up the citations that carry these stubs and replaces the stub with the retrieved quote.
+This skill fills the grounding comments that `/ai-slop:review` flags as missing. `/ai-slop:review` lists every `\cite{}` missing a `% GROUNDING:` comment as a grounding to-do but never fills it. This skill fetches each cited source, extracts a verbatim quote supporting the claim that the paper attributes to it, and writes the grounding comment into the LaTeX. Where the source cannot be retrieved, it writes a `TODO verify -- <reason>` stub instead, never a quote from memory. Quote-less `TODO verify` stubs, left by `/ai-slop:revise` or by an earlier ground run, count as unfilled. Ground picks up the citations that carry these stubs and replaces the stub with the retrieved quote.
 
 **Audience and tone.** The default user is an author who has citations to ground before submission. The result is an audit trail in the source: a quote that co-authors and reviewers can check against each citation. Frame the summary as work completed and work still needing the author's attention, not as a verdict.
 
@@ -52,7 +52,7 @@ The skill operates on the LaTeX paper in the current working directory. No argum
 
 3. **Pick the keys to ground.** From `by_key`, take the keys with at least one site where `groundable` is true and `grounded` is false. `grounded` is true only for a quote-backed comment, so sites carrying a quote-less `TODO verify` stub are selected and filled. Keys already grounded everywhere are skipped. Keys that appear only in style-only helpers (`\citeauthor` / `\citeyear`, `groundable: false`) are context, not insertion targets. If a key has no entry in `meta`, note it. The `.bib` lacks that key, so the agent has only the claim text to work from, and the result is likely a `not-found` TODO.
 
-4. **Ground each unique source, one agent per key, chunked.** Author an inline grounding Workflow (see the reusable pattern below). Give each agent the bundle for one key (its `meta` and its list of `claims`) and tell it to:
+4. **Ground each unique source, one agent per key, chunked.** Author an inline grounding Workflow (see the reusable pattern below). Give each agent the data for one key (its `meta` and its list of `claims`) and tell it to:
    - Identify the source from the metadata (DOI first, then title + author + year, using the `url` / `eprint` if present, or a user-supplied local file).
    - Retrieve the source text (fetch the page or PDF, or read the local file for a paywalled or book source).
    - Find a short verbatim quote from the source that supports the claim(s). Return it only if the source was actually retrieved and the quote is copied from it, together with the URL or local path that it read as `source`, so step 6 can check the quote against it.
@@ -76,7 +76,7 @@ The skill operates on the LaTeX paper in the current working directory. No argum
 
 ## Reusable workflow pattern
 
-The grounding fan-out is a chunked-`parallel()` workflow. The bundles of claims, one per source, are passed in as `args.sources` (built from `by_key` / `meta`). Each source gets one schema-validated agent, and the agents run in fixed-size slices to stay under rate limits. Author it inline:
+The grounding fan-out is a chunked-`parallel()` workflow. The claims, grouped by source, are passed in as `args.sources` (built from `by_key` / `meta`). Each source gets one schema-validated agent, and the agents run in fixed-size slices to stay under rate limits. Author it inline:
 
 ```javascript
 export const meta = {
@@ -85,7 +85,7 @@ export const meta = {
   phases: [{ title: 'Ground' }],
 }
 
-// One bundle per key to ground, embedded from grounding-cites.json.
+// The claims and the metadata of each key to ground, from grounding-cites.json.
 const SOURCES = args.sources   // [{ key, meta: {...}, claims: [...] }]
 const QUOTE = {
   type: 'object',

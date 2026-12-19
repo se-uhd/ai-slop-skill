@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """setup_dblp.py [--out DB] [--dump DUMP] [--update] [--limit N]
 
-Download the monthly DBLP snapshot and build the local database that
-verify_references.py reads for every DBLP lookup. The reference check never
+Download the monthly DBLP dump and build the local database that
+verify_references.py reads for every DBLP lookup. Reference verification never
 queries the DBLP web API, which rate-limits a review of a long bibliography,
 so without this database DBLP is not checked at all.
 
@@ -14,7 +14,7 @@ A database that another tool built with the same schema (tables
 FTS5 index `publications_fts`) works as well, without a rebuild.
 
 Steps:
-  1. Download. dblp publishes a snapshot on the first of each month at Schloss
+  1. Download. dblp publishes a dump on the first of each month at Schloss
      Dagstuhl (DROPS, CC0, https://doi.org/10.4230/dblp.xml), with an MD5
      checksum beside it, and releases it a few weeks later. The script takes
      the newest release of the last six months, reads its checksum, streams
@@ -38,7 +38,7 @@ non-ASCII character dropped them, and it is refused.
 Options:
   --out DB      the database to build (default: $AI_SLOP_DBLP, else ~/dblp/dblp.db)
   --dump DUMP   build from this dump instead of downloading one
-  --update      download the newest snapshot even when a dump exists, and
+  --update      download the newest dump even when one exists, and
                 replace an existing database
   --limit N     stop after N publications (a quick test build)
 
@@ -136,12 +136,12 @@ def newest_snapshot(today, published=_published):
 
 
 def download(dump):
-    """Download the newest snapshot to `dump`. Returns '' on success, else
+    """Download the newest dump to `dump`. Returns '' on success, else
     the reason for the failure. `dump` is replaced only by a download whose
     checksum matches and that starts with the gzip header."""
     url = newest_snapshot(dt.date.today())
     if url is None:
-        return (f"no snapshot published in the last {LOOKBACK_MONTHS} months under "
+        return (f"no dump published in the last {LOOKBACK_MONTHS} months under "
                 f"{SNAPSHOT_BASE}")
     # The checksum is read first, so a failed request for it cannot cost the
     # download that follows.
@@ -319,7 +319,7 @@ def main(argv):
     p.add_argument('--out', default=None, help=f'database to build (default: ${ENV_VAR}, else {DEFAULT_DB})')
     p.add_argument('--dump', default=None, help='build from this dump instead of downloading one')
     p.add_argument('--update', action='store_true',
-                   help='download the newest snapshot and replace an existing database')
+                   help='download the newest dump and replace an existing database')
     p.add_argument('--limit', type=int, default=None, help='stop after N publications')
     args = p.parse_args(argv[1:])
 

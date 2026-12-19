@@ -1,8 +1,38 @@
 # Changelog
 
-Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-month revision counter (`YYYY-MM_revN`), described in the README "Versioning" section. Every release is also a git tag. Only the git tags record the releases before `2026-06_rev13`.
+Notable changes to the ai-slop plugin. The plugin uses CalVer and numbers the releases of a month (`YYYY-0M_revN`), as the README section "Versioning" describes. Every release is also a git tag. Only the git tags record the releases before `2026-06_rev13`.
 
 ## [Unreleased]
+
+### Added
+
+- `GLOSSARY.md` defines the terms of the repository in the format of `shared/glossary-format.md`. Each term has a source in the repository and the result of a term check against sources outside the repository. The table of words to avoid lists the words that the prose does not use, such as "bundle", "layer", and "init mode".
+- The smoke test `test_first_party_prose_follows_the_glossary` fails on a word to avoid of `GLOSSARY.md` in the prose of the repository. The test does not check `CHANGELOG.md`, the upstream files, quotations, code spans, italic mentions, and code blocks.
+- The Git hook `commit-msg` gives `GLOSSARY.md` to `check_prose.py`. A word to avoid in a commit message is a warning, so it does not stop the commit.
+- `export_rules.py --replaces=<file>` removes that file after the export when an earlier export wrote it. Claude Code loads every file in its rules directory, so the old file would load the rules a second time. A file that the user wrote stays, and the script gives a warning.
+- The smoke test `test_check_prose_applies_only_the_rules_of_the_core` writes the file of rules that `/ai-slop:init` installs. The test then checks that each row of `check_prose.py` without `--ste` names a rule in that file. The test also runs the hooks after an edit of Claude Code, Codex, and pi in this repository on the same text.
+- The smoke test `test_export_rules_removes_the_file_of_the_earlier_name` covers `--replaces` for an earlier export, a file of the user, the output itself, and a missing file.
+- The README section "Hooks" gives the steps to set up the hooks in a project. The steps include the skill, the hook commands, `python3` and `jq`, the trust of the project, and a new session.
+- `docs/hooks.md` tells a hook command not to pass `--ste`, so that the hooks apply only the rules in the file that `/ai-slop:init` installs. The file also tells how to use the hook commands of this repository in another project.
+
+### Changed
+
+- The prose of the repository uses "plugin" and not "bundle" or "skill bundle", as Claude Code and Codex do.
+- The prose of the repository uses "rule set" and not "rule layer" or "layer". The files `docs/rule-layers.md` and `review/references/optional-layers.md` have the new names `docs/rule-sets.md` and `review/references/optional-rule-sets.md`. The error messages of `export_rules.py` and `build_writing.py` also use "rule set".
+- The skills and the documents name a skill by its command, such as `/ai-slop:revise`, and not as a mode, such as "revise mode". A mode is now only an option of a skill or a script, such as the check mode of `/ai-slop:glossary`. The title of each `SKILL.md` is "AI Slop:" and the name of the skill.
+- The prose of the repository uses the terms of `GLOSSARY.md` for more concepts. "Version string" replaces "version callsite", "reference verification" replaces "reference check", and "DBLP dump" replaces "snapshot". "Vendored code" replaces "vendored tree", "release" replaces "rev", and "standard" replaces "specification" for ASD-STE100. A description replaces "sweep" and "revision counter".
+- The field `Suggested revision` of an issue in a review report has the new name `Suggested change`, as on GitHub. `/ai-slop:revise` and `schema_checks.py` also accept the old label, so the reports of earlier releases stay valid.
+- The glossary format names the table of avoided words "Words to avoid" and not "Vocabulary to avoid", as the GOV.UK style guide does. `scan_glossary.py` finds the table by its first header cell, so the glossaries of earlier releases stay valid.
+- The documents and the messages of the scripts write the version scheme as `YYYY-0M_revN` and not as `YYYY-MM_revN`. Since spec 26.0, calver.org writes a zero-padded month as `0M`, because `MM` is ambiguous.
+- The rule for the pi manifest `package.json` is now in the section "Validating the manifests" of `docs/maintainer-notes.md`. `AGENTS.md` keeps one sentence that prohibits a `version` field.
+- The file of rules that `/ai-slop:init` installs has the name `writing-rules.md` and not `ai-slop.md`. For a default path in Claude Code, Codex, or pi, `/ai-slop:init` removes `ai-slop.md` in the same directory when an earlier run wrote it. In the global instructions of Codex and pi, it changes the path of `ai-slop.md` to the path of the new file.
+- The hooks skill, `docs/hooks.md`, the README, `AGENTS.md`, and the docstring of `check_prose.py` no longer use the term "plain arguments". They tell what `check_prose.py` reads: command-line options, and the text on stdin or the paths of the files.
+- `docs/hooks.md` names the parameter that holds the brief of a subagent in Codex, the `message` of `spawn_agent`. The file also names the versions that mark this parameter as encrypted, so that a maintainer can examine the statement again for a new version.
+- The smoke tests of `verify_references.py`, `dblp_bibtex.py`, `setup_dblp.py`, and `export_rules.py` run the scripts and replace only the network, the clock, or a rule set. They do not call the internal functions of the scripts, so a change of the code that keeps the behavior does not make them fail.
+
+### Fixed
+
+- `verify_references.py` keeps the answers of its lookups for the run, and not the verdicts, and it still requests each DOI and each title one time. Before, an entry with the DOI or title of an earlier entry got the verdict of the earlier entry. The script did not compare its year or venue.
 
 ## [2026-12_rev12] - 2026-12-19
 
@@ -20,7 +50,7 @@ Notable changes to the ai-slop skill bundle. The bundle uses CalVer with a per-m
 
 ### Changed
 
-- The checks of the hooks do not depend on the agent clients. Each project calls `check_prose.py` with plain arguments from its hooks, with one hook command for each hook that reads the event. A change in a client thus needs a change of a hook command in the project, and not a release of ai-slop. `docs/hooks.md` lists the input for each hook.
+- The checks of the hooks do not depend on the agent clients. Each project calls `check_prose.py` from its hooks, with one hook command for each hook that reads the event and passes the input. A change in a client thus needs a change of a hook command in the project, and not a release of ai-slop. `docs/hooks.md` lists the input for each hook.
 - The hook commands of the agent clients use `jq` to read the events.
 - The checks run with any `python3` on the `PATH`. Before, they needed Python 3.11 or later for the `tomllib` module.
 - `check_prose.py` writes its rows on stderr and not on stdout, with the issues of all inputs before the warnings. Its last line names the next step for the input, such as a fix in the file or a new commit.

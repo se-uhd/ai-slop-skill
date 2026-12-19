@@ -1,6 +1,6 @@
 # Report template
 
-The report must keep this schema so that revise mode can parse it. Each issue must have `Rule`, `Location`, `Quote`, and `Suggested revision`. Revise mode locates the `Quote` in the paper and replaces it with `Suggested revision`.
+The report must keep this schema so that `/ai-slop:revise` can parse it. Each issue must have `Rule`, `Location`, `Quote`, and `Suggested change`. `/ai-slop:revise` locates the `Quote` in the paper and replaces it with `Suggested change`.
 
 ````markdown
 # AI Slop Review
@@ -23,10 +23,10 @@ The report must keep this schema so that revise mode can parse it. Each issue mu
 
 #### Issue <N>
 
-- **Rule:** <rule name and key from a rule layer, e.g. Default to a period instead of a semicolon (G.semicolons)>
+- **Rule:** <rule name and key from a rule set, e.g. Default to a period instead of a semicolon (G.semicolons)>
 - **Location:** `<file:line>` or `Section: <name>` if line not available
 - **Quote:** `<verbatim quote of the offending text, with enough surrounding context to be unique>`
-- **Suggested revision:** `<concrete replacement text>`
+- **Suggested change:** `<concrete replacement text>`
 - **Reason:** <problem in context and benefit of the replacement, or the explicit convention being corrected>
 
 <Repeat per issue within the section.>
@@ -101,5 +101,5 @@ The report must keep this schema so that revise mode can parse it. Each issue mu
 <Issues that the skill cannot resolve automatically: terminology choices, threats-to-validity specificity,
 gap statements in related work, hedging that depends on evidence that the skill has not assessed,
 and, in STE mode, sentences that an STE rewrite would weaken, each with the rule and the reason.
-Phrase each as a suggestion, not a command. Revise mode will not act on these.>
+Phrase each as a suggestion, not a command. `/ai-slop:revise` will not act on these.>
 ````

@@ -1,20 +1,20 @@
-# Writing rules: general layer
+# Writing rules: general rule set
 
-This file is the base layer of the writing rules. It applies to any prose, scientific
-or not, in any format. Other layers build on it. `rules-scientific.md` adds
+This file is the base rule set of the writing rules. It applies to any prose, scientific
+or not, in any format. Other rule sets build on it. `rules-scientific.md` adds
 conventions for empirical research articles, and `rules-latex.md` adds mechanics
 for LaTeX source. The optional `rules-economist.md` adds core advice from
 *Writing with Style: The Economist Guide*, and `rules-ste.md` adds rules based on
-Simplified Technical English. A skill loads the layers that its scope calls for
+Simplified Technical English. A skill loads the rule sets that its scope calls for
 (general only; general + scientific; or general + scientific + LaTeX), plus the
-Economist layer with `--economist` and the STE layer with `--ste`.
+Economist rule set with `--economist` and the STE rule set with `--ste`.
 
 These rules target AI slop and the habits that make machine-written prose
 recognizable, plus universal points of clean writing. They adapt the patterns
 of the AI trope catalog at tropes.fyi by Ossama Chaib in the words of this
-bundle. The bold name of each rule states the rule, and
+plugin. The bold name of each rule states the rule, and
 the text after its key adds the tests, the thresholds, and the exceptions. The
-core that `/ai-slop:init` exports consists of these names. This layer also
+core that `/ai-slop:init` exports consists of these names. This rule set also
 carries the table of restricted words with alternatives and a self-check. The
 rationale behind the rules that a reader might push back on is in
 `rules-rationale.md`, which the skills do not load. Mechanical rules carry
@@ -22,7 +22,7 @@ their own short justification or none.
 
 ## Apply the rules in context
 
-- **Use the rules as diagnostics, and judge each passage before changing it** (`G.context-first`). Apply the stylistic rules as diagnostics, not as automatic replacements. Read the surrounding paragraph and identify what the sentence contributes before proposing an edit. A word match, a pattern name, or a count above a threshold is a reason to inspect, not proof of a defect. A stylistic issue needs a concrete explanation of what is unclear, misleading, inflated, redundant, or obstructive, and why the replacement improves it. Preserve the purpose of the sentence, its logical relations, distinctions, emphasis, scope, evidential strength, and the author's voice. An abstraction can be the right level of description, a familiar metaphor can clarify a relation, and a transition can do argumentative work. Do not replace a statement of purpose with a summary of topics, unpack a summary that is already explained in the following sentences, or remove a contrast between competing claims. Prefer the smallest change that fixes the demonstrated problem, and leave the original when the alternative is merely shorter, more literal, or more explicit without a clear benefit. The examples in the rules show the form of a revision, and their facts are invented. Take each fact of a revision from the source, and where the text does not supply it, record the passage under author judgment (`G.be-concrete`). This principle governs every stylistic rule and self-check in this and the other layers. Explicit user choices and concrete conventions such as spelling, terminology, citation syntax, and statistical reporting still apply. Report a convention correction as a convention, not as a claim that the prose is unclear or machine-written.
+- **Use the rules as diagnostics, and judge each passage before changing it** (`G.context-first`). Apply the stylistic rules as diagnostics, not as automatic replacements. Read the surrounding paragraph and identify what the sentence contributes before proposing an edit. A word match, a pattern name, or a count above a threshold is a reason to inspect, not proof of a defect. A stylistic issue needs a concrete explanation of what is unclear, misleading, inflated, redundant, or obstructive, and why the replacement improves it. Preserve the purpose of the sentence, its logical relations, distinctions, emphasis, scope, evidential strength, and the author's voice. An abstraction can be the right level of description, a familiar metaphor can clarify a relation, and a transition can do argumentative work. Do not replace a statement of purpose with a summary of topics, unpack a summary that is already explained in the following sentences, or remove a contrast between competing claims. Prefer the smallest change that fixes the demonstrated problem, and leave the original when the alternative is merely shorter, more literal, or more explicit without a clear benefit. The examples in the rules show the form of a revision, and their facts are invented. Take each fact of a revision from the source, and where the text does not supply it, record the passage under author judgment (`G.be-concrete`). This principle governs every stylistic rule and self-check in this and the other rule sets. Explicit user choices and concrete conventions such as spelling, terminology, citation syntax, and statistical reporting still apply. Report a convention correction as a convention, not as a claim that the prose is unclear or machine-written.
 
 ## Language
 

@@ -1,17 +1,17 @@
 ---
 name: writing
-description: Generate a project-local WRITING.md file from the layered writing rules and add a reference to it in the AGENTS.md of the repository (creating AGENTS.md if it does not exist). Use when the user wants the writing conventions stored in their repo as an editable, project-local file. Triggers on prompts such as "set up writing rules in this repo", "generate WRITING.md", or `/ai-slop:writing`. Writes WRITING.md, updates AGENTS.md, and preserves Claude Code loading through a CLAUDE.md import. Does not modify your content. For rules that the assistant applies to its own output in every project, use `/ai-slop:init`.
+description: Generate a project-local WRITING.md file from the writing rules and add a reference to it in the AGENTS.md of the repository (creating AGENTS.md if it does not exist). Use when the user wants the writing conventions stored in their repo as an editable, project-local file. Triggers on prompts such as "set up writing rules in this repo", "generate WRITING.md", or `/ai-slop:writing`. Writes WRITING.md, updates AGENTS.md, and preserves Claude Code loading through a CLAUDE.md import. Does not modify your content. For rules that the assistant applies to its own output in every project, use `/ai-slop:init`.
 license: CC-BY-4.0
 metadata:
   version: "2026-12_rev12"
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 
-# AI Slop Review: writing mode
+# AI Slop: writing
 
-This skill builds a project-local `WRITING.md` from the layered writing rules, then either creates an `AGENTS.md` that references it or appends a reference to an existing one. Codex and pi read the reference through `AGENTS.md`, and Claude Code reads it through a `CLAUDE.md` import. All three can use the generated rules without this plugin installed and when offline.
+This skill builds a project-local `WRITING.md` from the writing rules, then either creates an `AGENTS.md` that references it or appends a reference to an existing one. Codex and pi read the reference through `AGENTS.md`, and Claude Code reads it through a `CLAUDE.md` import. All three can use the generated rules without this plugin installed and when offline.
 
-**Audience and tone.** The default user is an author setting up a new project repository or retrofitting an existing one. After this mode runs, the user may edit WRITING.md to add project-specific conventions. The file is a starting point, not a synced replica of the bundled rules.
+**Audience and tone.** The default user is an author setting up a new project repository or retrofitting an existing one. After this skill runs, the user may edit WRITING.md to add project-specific conventions. The file is a starting point, not a synced replica of the bundled rules.
 
 ## Client and paths
 
@@ -39,10 +39,10 @@ The skill operates on the current working directory. No arguments are required.
 
 1. **Resolve the target directory.** Default is the working directory. If the user passed a directory argument, use that. Verify that it exists and is writable.
 
-2. **Determine which rule layers to include.** The layers under `../../shared/` are `rules-general.md` (always), `rules-scientific.md` (research article conventions), `rules-latex.md` (LaTeX-source mechanics), `rules-economist.md` (the optional core Economist advice), and `rules-ste.md` (the optional Simplified Technical English layer). Run `python3 "<skill-dir>/../../scripts/detect_scope.py" <target-directory>`. `latex` (the directory has a LaTeX root) includes the general, scientific, and LaTeX layers, which the helper selects with `--latex`. `general` includes `rules-general.md`, plus `rules-scientific.md` when the user passed `--scientific` (a non-LaTeX research article project), which the helper also selects with `--scientific`. `--general` overrides the detection and includes `rules-general.md` alone, for a code repository that happens to contain a paper under a subdirectory. `--economist` adds `rules-economist.md` to whatever the detection or `--general` chose, and `--ste` adds `rules-ste.md` for a project that writes in Simplified Technical English. Both flags can be combined, keeping project and research conventions and the stricter STE limits (`E.precedence`).
+2. **Determine which rule sets to include.** The rule sets under `../../shared/` are `rules-general.md` (always), `rules-scientific.md` (research article conventions), `rules-latex.md` (LaTeX-source mechanics), `rules-economist.md` (the optional core Economist advice), and `rules-ste.md` (the optional Simplified Technical English rule set). Run `python3 "<skill-dir>/../../scripts/detect_scope.py" <target-directory>`. `latex` (the directory has a LaTeX root) includes the general, scientific, and LaTeX rule sets, which the helper selects with `--latex`. `general` includes `rules-general.md`, plus `rules-scientific.md` when the user passed `--scientific` (a non-LaTeX research article project), which the helper also selects with `--scientific`. `--general` overrides the detection and includes `rules-general.md` alone, for a code repository that happens to contain a paper under a subdirectory. `--economist` adds `rules-economist.md` to whatever the detection or `--general` chose, and `--ste` adds `rules-ste.md` for a project that writes in Simplified Technical English. Both flags can be combined, keeping project and research conventions and the stricter STE limits (`E.precedence`).
 
-3. **Write WRITING.md.** Run `python3 "<skill-dir>/../../scripts/build_writing.py" <target>/WRITING.md [--latex | --scientific] [--economist] [--ste]` with the flags from step 2. The helper writes the whole file: a header for the contributors of the project with the skill version, and the selected layers from their first `##` heading onward in the order general, scientific, LaTeX, Economist, STE. Do not compose or edit the file by hand. The next step depends on its exit code:
-   - `0`: the file is written. The helper prints the layers and the size of the file on stderr.
+3. **Write WRITING.md.** Run `python3 "<skill-dir>/../../scripts/build_writing.py" <target>/WRITING.md [--latex | --scientific] [--economist] [--ste]` with the flags from step 2. The helper writes the whole file: a header for the contributors of the project with the skill version, and the selected rule sets from their first `##` heading onward in the order general, scientific, LaTeX, Economist, STE. Do not compose or edit the file by hand. The next step depends on its exit code:
+   - `0`: the file is written. The helper prints the rule sets and the size of the file on stderr.
    - `2`: a usage error, or a file that could not be read. Pass the message on and stop.
    - `3`: `WRITING.md` already exists, and the user may have local edits that matter. Ask before overwriting (e.g., "`WRITING.md` already exists in this directory. Overwrite (y/n)?"). On yes, run the helper again with `--force`. On no, leave WRITING.md alone and continue to the AGENTS.md step.
 
@@ -81,9 +81,9 @@ The skill operates on the current working directory. No arguments are required.
 
 ## Bundled files
 
-- `../../shared/rules-general.md`, `../../shared/rules-scientific.md`, `../../shared/rules-latex.md`, `../../shared/rules-economist.md`, and `../../shared/rules-ste.md` are the rule layers. The scope and the `--scientific`, `--general`, `--economist`, and `--ste` flags select which layers provide the rules section of WRITING.md.
+- `../../shared/rules-general.md`, `../../shared/rules-scientific.md`, `../../shared/rules-latex.md`, `../../shared/rules-economist.md`, and `../../shared/rules-ste.md` are the rule sets. The scope and the `--scientific`, `--general`, `--economist`, and `--ste` flags select which rule sets provide the rules section of WRITING.md.
 - `../../scripts/build_writing.py` assembles and writes `WRITING.md` (step 3).
-- `../../scripts/detect_scope.py` selects the rule layers (step 2), and `../../scripts/lint_markdown.py` lints the instruction files that the skill edits (step 5).
+- `../../scripts/detect_scope.py` selects the rule sets (step 2), and `../../scripts/lint_markdown.py` lints the instruction files that the skill edits (step 5).
 
 ## Constraints
 

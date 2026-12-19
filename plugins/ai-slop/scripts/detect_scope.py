@@ -5,16 +5,16 @@ Detect whether the input is LaTeX source. PATH is a file or directory and
 defaults to the current working directory. Prints `latex` or `general` to
 stdout and exits 0. `general` is the safe default.
 
-The printed value drives which rule layers a skill loads:
+The printed value drives which rule sets a skill loads:
     latex   -> rules-general.md + rules-scientific.md + rules-latex.md
                (a LaTeX paper is always a research article, so the scientific
-                layer is included automatically)
+                rule set is included automatically)
     general -> rules-general.md
                (plus rules-scientific.md only when --scientific is passed, to
                 treat a non-LaTeX document as a research article)
     With --ste, a skill adds rules-ste.md to either set.
     With --economist, a skill adds rules-economist.md to either set. Both
-    optional layers can be selected, with the stricter STE limits retained.
+    optional rule sets can be selected, with the stricter STE limits retained.
 
 Detection:
     A file is `latex` iff its extension is `.tex`. Everything else (.pdf, .md,

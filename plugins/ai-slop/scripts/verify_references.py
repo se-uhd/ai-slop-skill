@@ -7,7 +7,7 @@ CrossRef, and at doi.org when CrossRef does not hold the DOI, which covers the
 DOIs that DataCite registers for arXiv and Zenodo. Its title is then looked up
 in the local DBLP database so that DBLP's curated year and venue count in the
 comparison (DBLP is the canonical record for CS/SE venues under the
-rule layers). An entry without a DOI is looked up by title in the local DBLP
+rule sets). An entry without a DOI is looked up by title in the local DBLP
 database, and online at CrossRef when DBLP has no match. The CrossRef search
 sends the title with the first three author names, which rank the right work
 first, and requests only the fields that the comparison reads. When no hit
@@ -79,6 +79,7 @@ applied. Among several DBLP records with the title, the published version
 comes before a CoRR preprint.
 """
 import argparse
+import copy
 import datetime as dt
 import gzip
 import json
@@ -299,7 +300,7 @@ def best_title_match(title, candidates):
     return None
 
 
-# ---------- fetch layer (network) ----------
+# ---------- lookups (network) ----------
 
 _last_request = {}
 
@@ -621,7 +622,7 @@ def verify_entry(entry, fetch_doi, fetch_dblp, fetch_title):
     return compare_entry(entry, best)
 
 
-def _cache_key(entry):
+def _lookup_key(entry):
     doi = (entry.get('doi') or '').strip().lower()
     if doi:
         return ('doi', doi)
@@ -646,10 +647,25 @@ def main(argv):
         print(missing_dblp_notice(dblp), file=sys.stderr)
     fetch_dblp = dblp.by_title if dblp.con else None
 
-    def fetch_doi(d):
-        return lookup_doi(d, mailto)
+    # The answers of the lookups are cached, and not the verdicts, since two
+    # entries with the same DOI or title can differ in their year or venue.
+    answers = {}
 
-    cache = {}
+    def cached(key, lookup):
+        if key not in answers:
+            try:
+                answers[key] = (lookup(), None)
+            except NetworkError as e:
+                answers[key] = (None, e)
+        record, error = answers[key]
+        if error is not None:
+            raise error
+        return copy.deepcopy(record)
+
+    def fetch_doi(d):
+        return cached(('doi', d.strip().lower()), lambda: lookup_doi(d, mailto))
+
+    looked_up = set()
     checked = flagged = lookups = capped = files_read = 0
     for path in args.bibfiles:
         try:
@@ -665,23 +681,20 @@ def main(argv):
             continue
         for entry in entries:
             checked += 1
-            ckey = _cache_key(entry)
+            lookup_key = _lookup_key(entry)
             needs_lookup = bool((entry.get('doi') or '').strip() or (entry.get('title') or '').strip())
-            if ckey in cache:
-                verdict, detail = cache[ckey]
-            elif needs_lookup and lookups >= MAX_LOOKUPS:
-                capped += 1
-                print(f"{entry['key']}\tunchecked\tlookup cap {MAX_LOOKUPS} reached")
-                continue
-            else:
-                if needs_lookup:
-                    lookups += 1
-                authors = entry.get('authors') or []
+            if needs_lookup and lookup_key not in looked_up:
+                if lookups >= MAX_LOOKUPS:
+                    capped += 1
+                    print(f"{entry['key']}\tunchecked\tlookup cap {MAX_LOOKUPS} reached")
+                    continue
+                looked_up.add(lookup_key)
+                lookups += 1
+            authors = tuple((entry.get('authors') or [])[:MAX_QUERY_AUTHORS])
 
-                def fetch_title(t, authors=authors):
-                    return crossref_by_title(t, mailto, authors)
-                verdict, detail = verify_entry(entry, fetch_doi, fetch_dblp, fetch_title)
-                cache[ckey] = (verdict, detail)
+            def fetch_title(t, authors=authors):
+                return cached(('title', t, authors), lambda: crossref_by_title(t, mailto, authors))
+            verdict, detail = verify_entry(entry, fetch_doi, fetch_dblp, fetch_title)
             if verdict != 'ok':
                 flagged += 1
                 print(f"{entry['key']}\t{verdict}\t{detail}")

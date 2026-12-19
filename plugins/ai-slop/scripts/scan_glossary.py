@@ -2,7 +2,7 @@
 """scan_glossary.py GLOSSARY [FILE ...] [--exclude=GLOB ...] [--root=DIR] [--no-strings]
                         [--counts] [--lint] [--definitions] [--term-check]
 
-Recall aid for the terminology checks. It reads the vocabulary to avoid from a
+Recall aid for the terminology checks. It reads the words to avoid from a
 glossary and lists every use of an avoided word in the text, so
 that the caller judges each use against the scope that the glossary defines.
 `/ai-slop:glossary` and `/ai-slop:glossary-repo` run it when they check a
@@ -25,14 +25,14 @@ the script read from the glossary:
 
     <warnings>\t<files>\t<avoided>\t<use instead>\t<scope>
 
-A word that the glossary lists as vocabulary to avoid only in one sense,
+A word that the glossary avoids only in one sense,
 such as "run" for a session, can have hundreds of ordinary uses in a
 repository. The scope names that sense, and the counts show which words to
 judge use by use and which to sample before listing the uses of a word with
 `grep -P '\t<word>\t'` over the full output.
 
-Terms listed as vocabulary to avoid:
-    A glossary term is never vocabulary to avoid, not even in one sense. When
+Terms listed as words to avoid:
+    A glossary term is never a word to avoid, not even in one sense. When
     readers use a term for a neighboring concept, such as "rating" for the
     score of a rating, a note of the term states the distinction
     (shared/glossary-format.md). The script names on stderr each avoided word
@@ -121,7 +121,7 @@ Input:
     `docs/adr/*`, for records that keep the terms of their date.
 
 Avoided words:
-    Every Markdown table with a first header cell for avoided vocabulary
+    Every Markdown table with a first header cell for words to avoid
     (Avoid, Do not use, Retired, Retired term(s), Draft wording, Original
     wording) contributes its rows. The first cell of a row holds the avoided
     words, and the replacement is the cell under a header that contains
@@ -170,9 +170,9 @@ Matching:
 
 Exit codes:
     0  the scan ran, with or without warnings, including a glossary that
-       does not list vocabulary to avoid (noted on stderr), and with
+       does not list words to avoid (noted on stderr), and with
        `--lint`, `--definitions`, or `--term-check`, no avoided word is a term
-    1  the glossary lists a term as vocabulary to avoid (named on stderr); the
+    1  the glossary lists a term as a word to avoid (named on stderr); the
        scan of the other words ran
     2  usage error, the glossary cannot be read, or none of the FILE
        arguments can be read
@@ -714,9 +714,9 @@ def report_conflicts(glossary_path, entries, conflicts):
     for word, terms in by_word.items():
         sense = f" ({truncate(scopes[word], SCOPE_CAP)})" if scopes[word] else ''
         print(f'scan_glossary: {glossary_path} defines the term{"s" * (len(terms) > 1)} '
-              f'{" and ".join(terms)} and lists "{word}" as vocabulary to avoid{sense}. '
-              'A term cannot also be avoided vocabulary. Remove the word from the '
-              'avoided vocabulary and state the distinction in a note of the term.',
+              f'{" and ".join(terms)} and lists "{word}" as a word to avoid{sense}. '
+              'A term cannot also be a word to avoid. Remove the word from the '
+              'table of words to avoid and state the distinction in a note of the term.',
               file=sys.stderr)
 
 
@@ -771,7 +771,7 @@ def main(argv):
     conflicting = {word for word, _ in conflicts}
     entries = [e for e in entries if e[0] not in conflicting]
     if not entries:
-        print(f"scan_glossary: {glossary_path} does not list vocabulary to avoid "
+        print(f"scan_glossary: {glossary_path} does not list words to avoid "
               "(no table headed Avoid, Do not use, or Retired, and no Avoid: line)",
               file=sys.stderr)
         return 1 if conflicts else 0

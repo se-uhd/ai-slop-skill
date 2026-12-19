@@ -1,17 +1,17 @@
 ---
 name: glossary-repo
-description: Build or maintain GLOSSARY.md for a whole repository and check its terminology. Use when the user asks for a glossary of a code base, a project, or a paper repository, or for a check that its documentation, code comments, user-facing messages, and LaTeX or Markdown files use one term for each concept. Reads every text file of the repository through the shared repository scan, including the comments and prose string literals of source code, and the identifiers that name each concept. Checks each term against sources outside the repository. Flags competing names, conflicting meanings, undefined terms, avoided vocabulary, and newly invented labels for existing concepts. Writes a glossary and a terminology report grouped by file, validates an existing glossary with --check, or converts it to the format and to ISO 704 definitions with --convert. --ste adds the Simplified Technical English layer. Does not change the repository files that it checks.
+description: Build or maintain GLOSSARY.md for a whole repository and check its terminology. Use when the user asks for a glossary of a code base, a project, or a paper repository, or for a check that its documentation, code comments, user-facing messages, and LaTeX or Markdown files use one term for each concept. Reads every text file of the repository through the shared repository scan, including the comments and prose string literals of source code, and the identifiers that name each concept. Checks each term against sources outside the repository. Flags competing names, conflicting meanings, undefined terms, uses of words to avoid, and newly invented labels for existing concepts. Writes a glossary and a terminology report grouped by file, validates an existing glossary with --check, or converts it to the format and to ISO 704 definitions with --convert. --ste adds the Simplified Technical English layer. Does not change the repository files that it checks.
 license: CC-BY-4.0
 metadata:
   version: "2026-12_rev12"
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 
-# AI Slop Review: repository glossary mode
+# AI Slop: glossary-repo
 
 Read the text of a whole repository to establish its concepts, record one term
 for each concept in `GLOSSARY.md`, and check how the repository names them.
-This mode is the repository counterpart of `/ai-slop:glossary`, which works on
+This skill is the repository counterpart of `/ai-slop:glossary`, which works on
 one document. The glossary is maintained project content, and the terminology
 report records suggestions for revising the files. Preserve distinctions that
 matter to the project, and preserve their explanation in connected prose.
@@ -49,7 +49,7 @@ positional path to a directory overrides it. For one document, use
   only the comments of source files and not their string literals.
   `--commits=<spec>` adds commit messages, which the scan leaves out by
   default, with the selectors of `/ai-slop:review-repo`.
-- **STE.** `--ste` loads the Simplified Technical English layer (see Check the
+- **STE.** `--ste` loads the Simplified Technical English rule set (see Check the
   repository).
 
 The skill writes the glossary (not in check mode) and `ai-slop-report.md` in
@@ -87,7 +87,7 @@ the directories into the following kinds:
   directory at a time, and keep a running list of concepts and names.
 - **Records** keep the terms of their date: a changelog, dated notes, logs,
   release notes, decision records that describe a past state, and commit
-  messages. Their former names help fill the table of vocabulary to avoid. Do
+  messages. Their former names help fill the table of words to avoid. Do
   not change the records. Name them in the scope paragraph of the glossary.
 - **Data** is text that the project stores but did not write as its own prose,
   such as collected documents, transcripts, datasets, fixtures, and the full
@@ -191,10 +191,10 @@ check on every term. List the conversion in the report: for each old entry its
 new row, and each sentence that moved into a note, into the documentation, or
 out of the glossary, so that the author can check that no content was lost.
 
-Never list a term of the glossary as vocabulary to avoid. Before finishing, run
+Never list a term of the glossary as a word to avoid. Before finishing, run
 `python3 "<skill-dir>/../../scripts/scan_glossary.py" <glossary> --lint --definitions`.
 It exits with status 1 and names each avoided word that is also a term or a
-variant of one. Remove each such word from the avoided vocabulary and state
+variant of one. Remove each such word from the table of words to avoid and state
 the distinction in a note of the term, as
 `../../shared/glossary-format.md` requires, in an existing glossary too. The
 script also lists the definitions that a pattern marks as deficient, such as a
@@ -206,7 +206,7 @@ exception in its kind applies, and report the others.
 
 Check the repository against the glossary in both modes.
 
-1. **Avoided vocabulary.** Pipe the scan into
+1. **Words to avoid.** Pipe the scan into
    `python3 "<skill-dir>/../../scripts/scan_glossary.py" <glossary> --root=<root> --counts`,
    adding an `--exclude=<glob>` for each record or data path that the glossary
    exempts, in its scope paragraph or, in an older format, wherever it lists
@@ -217,8 +217,8 @@ Check the repository against the glossary in both modes.
    left out of the counts. Report it as a defect of the glossary (below).
    Without a scope paragraph, check every scanned
    file except the records and data. Run the scan again without `--counts` to
-   list the uses. Judge every use of a word that the glossary lists as
-   vocabulary to avoid in every sense. For a word avoided in one sense, read enough uses to find those in
+   list the uses. Judge every use of a word that the glossary avoids
+   in every sense. For a word avoided in one sense, read enough uses to find those in
    the avoided sense, searching the list for the contexts in which that sense
    occurs, and report the uses in that sense. The script lists warnings.
 2. **Competing names.** Trace each concept across the defining and using
@@ -246,13 +246,13 @@ term in every sentence when the reference is already clear.
 When a word appears in the avoided sense in more places than the report can
 list one by one, as a guide more than about 20, report a few representative
 uses as issues, and put the count and the files under author judgment,
-since the authors decide between a sweep and a change of the glossary.
+since the authors decide between revising every use and changing the glossary.
 
 Report a defect of the glossary itself as an issue on the glossary under
-`G.distinct-synonyms`, with a suggested revision of its line:
+`G.distinct-synonyms`, with a suggested change of its line:
 
 - an avoided word that is also a term: the revision removes the word from the
-  avoided vocabulary and states the distinction in a note of the term
+  table of words to avoid and states the distinction in a note of the term
 - an avoided word without a sense that the project uses correctly in other
   senses: the revision adds the avoided sense
 - a row that rules out a label of the interface that is the
@@ -260,7 +260,7 @@ Report a defect of the glossary itself as an issue on the glossary under
 
 Report a deficient definition as an issue on the glossary under
 `G.definition-form`, with the definition rewritten in the form of the format
-as the suggested revision. Run
+as the suggested change. Run
 `python3 "<skill-dir>/../../scripts/scan_glossary.py" <glossary> --definitions`
 for the candidates that a pattern finds, and apply the substitution test to
 the other definitions. The Reason must name the defect and its clause of ISO 704
@@ -275,7 +275,7 @@ program prints, and tests or documentation can quote the message, so its
 Reason must name the places that quote it, including generated files that the
 scan skips, such as an API specification. In STE mode, a string literal is a
 literal string under `T.literals`: report a competing term in it, and leave its
-wording otherwise as written. A suggested revision must not rename an
+wording otherwise as written. A suggested change must not rename an
 identifier that uses an avoided word or a second name, since renaming code is a
 refactoring. List the identifier under author judgment with the files that
 declare it.
@@ -296,11 +296,11 @@ by file", as `/ai-slop:review-repo` does, and the following header lines under
 `prose lines` counts the lines of the scan that the check read, after the
 exclusions. Include the version from the metadata of this skill and the review
 date. Each
-`#### Issue N` must contain `Rule`, `Location`, `Quote`, `Suggested revision`,
-and `Reason`, with a rule key from the general layer (or `T.one-meaning` in
+`#### Issue N` must contain `Rule`, `Location`, `Quote`, `Suggested change`,
+and `Reason`, with a rule key from the general rule set (or `T.one-meaning` in
 STE mode) and an exact quote from one line of the file, not the scan line and
 without the comment leader of a wrapped doc-comment, so that `/ai-slop:revise`
-can locate it. In the Reason of an issue on avoided vocabulary, give the row of
+can locate it. In the Reason of an issue on a word to avoid, give the row of
 the glossary (`GLOSSARY.md:<line>`), and in the Reason of an issue on a second
 name, state that the glossary does not list it. Put a supporting passage from
 another file in `Reason` with its location.
@@ -338,6 +338,6 @@ issues for one file.
 - `../../shared/rules-general.md` and, with `--ste`, `../../shared/rules-ste.md`
   hold the terminology rules.
 - `../../scripts/scan_repo.py` extracts the text of the repository, and
-  `../../scripts/scan_glossary.py` lists the uses of avoided vocabulary. Inputs,
+  `../../scripts/scan_glossary.py` lists the uses of words to avoid. Inputs,
   outputs, exit codes, and limitations are in their module docstrings.
 - `../../scripts/lint_markdown.py` lints the outputs.

@@ -32,14 +32,14 @@ the authoritative lists):
                  LaTeX). A literal one is a paste artifact.
   - ascii-dash:  `--` and `---` used in place of a dash: spaced (` -- `), unspaced
                  between letters (`word--word`), or LaTeX's `---`. The general
-                 layer counts the dash, not the character, so rewriting `—` as
+                 rule set counts the dash, not the character, so rewriting `—` as
                  `--` is not a fix and these count toward the same density
                  signal. Not matched: a command-line flag (`--fix`), a numeric
                  range (`12--18`), a table separator or thematic break, a run of
                  four or more dashes (a comment banner or rule), a fenced
                  block, the contents of an inline code span, and, in a `.tex`
                  file, anything after an unescaped `%`, so the ` -- ` separator
-                 in the `% GROUNDING:` comments that the bundle writes never counts.
+                 in the `% GROUNDING:` comments that the plugin writes never counts.
 
 This scan lists WARNINGS, not verdicts, exactly like find_citation_issues.py.
 It flags every occurrence of the listed glyphs and of the ASCII dash sequences

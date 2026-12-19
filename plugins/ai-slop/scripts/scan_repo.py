@@ -151,8 +151,8 @@ Known limitations (this is a heuristic extractor, not a lexer for every language
       literal that holds a quote or a backtick can hide the text after it on
       its line, or a template literal.
     - LaTeX (`.tex`) is reviewed as prose (its body and `%` comments, with markup
-      the reviewer ignores) against the layers repo mode loads, which never
-      include the LaTeX layer. `/ai-slop:review` with that layer remains the tool
+      the reviewer ignores) against the rule sets that `/ai-slop:review-repo` loads, which never
+      include the LaTeX rule set. `/ai-slop:review` with that rule set remains the tool
       for citations, BibTeX, and section-aware checks.
 """
 import bisect
@@ -1136,7 +1136,7 @@ def parse_args(argv):
     scanning, --no-strings turns off string literals, and each --exclude=<glob>
     adds a pattern of paths to skip. A bad --commits or --exclude value or an
     extra positional argument returns None to signal an error. Other --flags
-    are left to the skill layer and ignored here."""
+    are left to the skill and ignored here."""
     root, commit_spec, strings, excludes = None, DEFAULT_COMMIT_LIMIT, True, []
     for arg in argv[1:]:
         if arg == '--no-commits':

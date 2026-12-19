@@ -35,7 +35,7 @@ terminology report (`ai-slop-report.md`), which a later check writes again.
 ## Structure
 
 A glossary must have a scope paragraph, one section for each group of
-concepts, a table of vocabulary to avoid, and a list of open questions:
+concepts, a table of words to avoid, and a list of open questions:
 
 ```markdown
 # Glossary
@@ -51,7 +51,7 @@ concepts, a table of vocabulary to avoid, and a list of open questions:
 
 <Value table, when a concept has a closed set of values>
 
-## Vocabulary to avoid
+## Words to avoid
 
 | Avoid | Use instead | Scope and reason |
 |---|---|---|
@@ -167,9 +167,12 @@ concept table. A sentence with the name of the concept must introduce the table,
 the values that the code or the data uses literally must be in code spans. The
 concept row must not list the values again.
 
-### Vocabulary to avoid
+### Words to avoid
 
-One table for the whole glossary, sorted alphabetically by its first column:
+One table for the whole glossary, sorted alphabetically by its first column.
+`scan_glossary.py` finds the table by its first header cell, so a glossary
+that has the heading "Vocabulary to avoid" of the releases up to
+2026-12_rev12 also works:
 
 - **Avoid.** The avoided words and phrases, separated by commas, as plain text
   without quotes, emphasis, or qualifiers, so that `scan_glossary.py` and a
@@ -203,7 +206,7 @@ the section when no question is open.
 
 Keep the structure of an existing glossary unless the user asks to convert it.
 An avoided word that is also a term is a defect in any structure, and every
-update must remove the word from the avoided vocabulary and state the
+update must remove the word from the table of words to avoid and state the
 distinction in a note of the term. A deficient definition is also a defect in
 any structure. A check must report it, and an update must rewrite the
 definitions that it adds or changes in the form of the Definition column. The
@@ -308,7 +311,7 @@ skill.
    the term of a row with the term of a source, and before you remove the row
    of a term that is `not established`. For each term of a source that the
    authors accept, change the Term cell, and move the old term into the table
-   of vocabulary to avoid, with the source in the reason.
+   of words to avoid, with the source in the reason.
 
 With many terms, the check may run in subagents, each with a batch of terms,
 the kinds of source from the skill, and the full text of this section.
@@ -361,7 +364,7 @@ definition inferred from use, which the maintainers have not confirmed.
 | flaky test | test that passes and fails on the same code. | `FlakyTest` | `docs/design.md:8`, "a flaky test passes and fails on the same commit". Term check: established, [Luo et al., An Empirical Analysis of Flaky Tests, Abstract](https://mir.cs.illinois.edu/lamyaa/publications/fse14.pdf), "Unfortunately, in practice, some tests—often called flaky tests—have non-deterministic outcomes." |
 | test smell | pattern in the code of a test that suggests a problem in the design of the test. Note: The ISTQB Glossary uses *test smell* for an aspect of any testware, not only of the code of a test. | `TestSmell` | `README.md:30`, "a test smell is a pattern in test code that suggests a design problem". Term check: broader, [ISTQB Glossary, test smell](https://glossary.istqb.org/en_US/term/test-smell), "test smell: An aspect of the testware that suggests potential problems, inefficiencies, or risks related to this testware." |
 
-## Vocabulary to avoid
+## Words to avoid
 
 | Avoid | Use instead | Scope and reason |
 |---|---|---|

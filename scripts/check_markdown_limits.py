@@ -19,7 +19,7 @@ limits:
                            `after_release`
 
 The changelog starts with '# Changelog'. Each version heading is
-'## [Unreleased]', only at the top, or '## [YYYY-MM_revN] - YYYY-MM-DD', with
+'## [Unreleased]', only at the top, or '## [YYYY-0M_revN] - YYYY-MM-DD', with
 the versions newest first and the date in the month of the version. A version
 holds only the headings of changelog_headings, in this order and each once,
 and each heading holds only bullets ('- ') and their continuation lines. A
@@ -43,7 +43,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'plugins' / 'ai-slop' / 'scripts'))
-import scan_sentences  # noqa: E402  (stdlib-only bundle helper)
+import scan_sentences  # noqa: E402  (stdlib-only helper script)
 
 LIMIT_KEYS = {'paths', 'source', 'max_lines', 'max_section_lines', 'max_body_tokens',
               'changelog_headings', 'max_bullet_sentences', 'after_release'}
@@ -73,7 +73,7 @@ def load_config(path):
         if not limit.get('paths') or not limit.get('source'):
             raise ConfigError(f'{path}: limit {number} needs paths and a source')
         if 'max_bullet_sentences' in limit and not RELEASE.fullmatch(limit.get('after_release', '')):
-            raise ConfigError(f'{path}: limit {number} needs after_release = "YYYY-MM_revN"')
+            raise ConfigError(f'{path}: limit {number} needs after_release = "YYYY-0M_revN"')
     if any('max_body_tokens' in limit for limit in limits) and not (
             config.get('chars_per_token') and config.get('chars_per_token_source')):
         raise ConfigError(f'{path}: max_body_tokens needs chars_per_token and its source')
@@ -190,7 +190,7 @@ def check_changelog(name, lines, limit):
             end_version()
             match = VERSION.fullmatch(line)
             if not match or (match.group('name') == 'Unreleased') != (match.group('date') is None):
-                fail(index, "a version heading is '## [Unreleased]' or '## [YYYY-MM_revN] - YYYY-MM-DD'")
+                fail(index, "a version heading is '## [Unreleased]' or '## [YYYY-0M_revN] - YYYY-MM-DD'")
                 match = None
             elif match.group('date') and not match.group('date').startswith(match.group('month')):
                 fail(index, f"the date {match.group('date')} is not in the month of the version")

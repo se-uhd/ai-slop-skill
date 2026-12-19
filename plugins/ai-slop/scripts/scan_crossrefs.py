@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 r"""scan_crossrefs.py <root.tex> [<root.tex> ...]
 
-Recall aid for the cross-reference rules of the scientific and LaTeX layers:
+Recall aid for the cross-reference rules of the scientific and LaTeX rule sets:
 **Refer to every figure and table in the text** (`S.refer-to-every-figure`),
 **Capitalize cross-references** (`S.capitalize-cross-references`), and **Use
 cross-reference macros** (`L.cross-reference-macros`). A review that reads a

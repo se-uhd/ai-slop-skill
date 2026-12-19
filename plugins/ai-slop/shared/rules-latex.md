@@ -1,10 +1,10 @@
-# Writing rules: LaTeX layer
+# Writing rules: LaTeX rule set
 
-This layer adds mechanics for LaTeX source on top of `rules-general.md` and
+This rule set adds mechanics for LaTeX source on top of `rules-general.md` and
 `rules-scientific.md`. Load all three when reviewing or editing a `.tex`
 manuscript. The rules here cover markup that only exists in LaTeX, and several
 of them are the LaTeX expression of a principle stated more generally in a lower
-layer. The rationale behind the rules that a reader might push back on is in
+rule set. The rationale behind the rules that a reader might push back on is in
 `rules-rationale.md`, which the skills do not load.
 
 ## Quotation marks
@@ -34,7 +34,7 @@ layer. The rationale behind the rules that a reader might push back on is in
 
 ## BibTeX
 
-- **Verify every entry** (`L.verify-bibtex`). Verify each `.bib` entry as `S.verify-references` and `S.no-invented-fields` require before it goes into the file, and keep the capitalization of the original title. A review must run the automated reference check, which flags unresolvable DOIs and mismatches of title, year, or venue. Its output is advisory. Confirm before acting, and never call a reference fabricated on the basis of a visual check.
+- **Verify every entry** (`L.verify-bibtex`). Verify each `.bib` entry as `S.verify-references` and `S.no-invented-fields` require before it goes into the file, and keep the capitalization of the original title. A review must run the automated reference verification, which flags unresolvable DOIs and mismatches of title, year, or venue. Its output is advisory. Confirm before acting, and never call a reference fabricated on the basis of a visual check.
 
 ## Self-check before presenting text (LaTeX)
 
@@ -46,5 +46,5 @@ Apply these in addition to the general- and scientific-layer self-checks:
 4. **Author names** (`L.citeauthor`). Replace spelled-out author names in running text with `\citeauthor{}`.
 5. **Grounding comments** (`L.grounding-comments`). List each `\cite{}` without a complete grounding comment as a grounding to-do.
 6. **Metacommentary placement** (`L.editorial-comments`). Move author-voice asides and notes-to-self out of body text.
-7. **BibTeX verification (if applicable)** (`L.verify-bibtex`). Verify each entry, and run the reference check of `/ai-slop:review`.
+7. **BibTeX verification (if applicable)** (`L.verify-bibtex`). Verify each entry, and run the reference verification of `/ai-slop:review`.
 8. **Em-dash spacing** (`L.unspaced-em-dashes`). Replace a spaced ` --- ` with `word---word` outside verbatim quotes.

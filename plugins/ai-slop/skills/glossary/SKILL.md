@@ -7,7 +7,7 @@ metadata:
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 
-# AI Slop Review: glossary mode
+# AI Slop: glossary
 
 Read the document to establish its concepts, propose definitions where needed, and
 use the glossary to check which terms the document uses for those concepts. The glossary is
@@ -35,7 +35,7 @@ is found, read it and build the glossary without asking the user to supply a
 filename. The same discovery applies in `--check` mode. For a glossary of the
 documentation, code comments, and messages of a whole repository, use
 `/ai-slop:glossary-repo` instead. `--ste` loads the Simplified Technical
-English layer (see Validate the document).
+English rule set (see Validate the document).
 
 The default glossary is `GLOSSARY.md` in the working directory. A
 `--glossary=<path>` argument selects another path, resolved from that directory.
@@ -174,10 +174,10 @@ check on every term. List the conversion in the report: for each old entry its
 new row, and each sentence that moved into a note, into the documentation, or
 out of the glossary, so that the author can check that no content was lost.
 
-Never list a term of the glossary as vocabulary to avoid. After writing the
+Never list a term of the glossary as a word to avoid. After writing the
 glossary, run `python3 "<skill-dir>/../../scripts/scan_glossary.py" <glossary> --lint --definitions`.
 It exits with status 1 and names each avoided word that is also a term or a
-variant of one. Remove each such word from the avoided vocabulary and state
+variant of one. Remove each such word from the table of words to avoid and state
 the distinction in a note of the term, as
 `../../shared/glossary-format.md` requires, in an existing glossary too. The
 script also lists the definitions that a pattern marks as deficient, such as a
@@ -197,7 +197,7 @@ absent from it. Trace each important concept across sections and check its
 definition, first use, and later names. Search for known forms as fixed strings
 when helpful, but read their contexts before reporting an issue.
 
-When the glossary lists vocabulary to avoid, run
+When the glossary lists words to avoid, run
 `python3 "<skill-dir>/../../scripts/scan_glossary.py" <glossary> <file> ...`
 over the document and the files that it includes, or over a text extraction of
 a PDF. It lists each use of an avoided word with the replacement that the
@@ -230,14 +230,14 @@ in the report. Put an uncertain equivalence or a conflicting authoritative defin
 under author judgment, and do not give it an automatic replacement.
 
 Report a defect of the glossary itself as an issue on the glossary under
-`G.distinct-synonyms`, with a suggested revision of its line: an avoided word
-that is also a term leaves the avoided vocabulary while a note of the term
+`G.distinct-synonyms`, with a suggested change of its line: an avoided word
+that is also a term leaves the table of words to avoid while a note of the term
 states the distinction, and an avoided word without a sense that the document
 uses correctly in other senses gets the avoided sense.
 
 Report a deficient definition as an issue on the glossary under
 `G.definition-form`, with the definition rewritten in the form of the format
-as the suggested revision. Run
+as the suggested change. Run
 `python3 "<skill-dir>/../../scripts/scan_glossary.py" <glossary> --definitions`
 for the candidates that a pattern finds, and apply the substitution test to
 the other definitions. The Reason must name the defect and its clause of ISO 704
@@ -250,9 +250,9 @@ the review workflow. Write `ai-slop-report.md` in that format. Include the
 `**Paper:**` path, the version from the metadata of this skill, the review date, and a
 `**Glossary:**` path and status (created, updated, or checked). Use `Issues by section` for a single document
 or `Issues by file` for source spread across files. Each `#### Issue N`
-must contain `Rule`, `Location`, `Quote`, `Suggested revision`, and `Reason`, with a
-rule key from the general layer (or `T.one-meaning` in STE mode) and an exact
-source quote that revise mode can locate. Put a supporting passage elsewhere in the document in `Reason` with its
+must contain `Rule`, `Location`, `Quote`, `Suggested change`, and `Reason`, with a
+rule key from the general rule set (or `T.one-meaning` in STE mode) and an exact
+source quote that `/ai-slop:revise` can locate. Put a supporting passage elsewhere in the document in `Reason` with its
 location, and make replacements preserve the surrounding argument.
 
 Use `Cross-cutting metrics` for the scope actually checked and counts of confirmed

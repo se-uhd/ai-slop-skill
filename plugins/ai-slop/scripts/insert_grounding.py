@@ -35,7 +35,7 @@ Behavior:
     skipped.
   - Idempotent: a (line, key) that already has a quote-backed `% GROUNDING:`
     comment naming that key is left alone, so re-running is safe.
-  - A quote-less `TODO verify` stub naming the key, left by revise mode
+  - A quote-less `TODO verify` stub naming the key, left by `/ai-slop:revise`
     (`% GROUNDING: TODO verify <key>`) or by an earlier run of this script,
     does NOT count as grounded. The run replaces the stub line in place with
     the new comment. Replacing a stub with identical content is a no-op. A

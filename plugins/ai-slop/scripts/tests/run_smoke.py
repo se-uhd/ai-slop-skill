@@ -47,7 +47,7 @@ def test_skills_serve_the_slash_commands():
 
 
 def test_skill_commands_from_another_project():
-    """Installed helpers keep finding their bundle without a client env var,
+    """Installed helpers keep finding their plugin without a client env var,
     and document discovery stays in the user's project, even with spaces."""
     with tempfile.TemporaryDirectory() as d:
         bundle = Path(d) / 'installed plugin'
@@ -266,7 +266,7 @@ def test_check_tropes_reports_the_changes_of_the_catalog():
 def test_tropes_baseline_maps_every_entry_to_rules():
     """Each entry of scripts/tropes-baseline.json names the rules that adapt
     it, or has a note on why no rule adapts it, and each key names a rule of
-    the general layer. The baseline holds the name, the status line, and the
+    the general rule set. The baseline holds the name, the status line, and the
     hash of each entry, and no other text of the catalog."""
     import json
     data = json.loads((TROPES_CHECKER.parent / 'tropes-baseline.json').read_text(encoding='utf-8'))
@@ -351,7 +351,7 @@ def test_check_tropes_reports_response_failures():
 
 def test_check_tropes_downloader_keeps_the_request_contract():
     """The script requests the catalog from tropes.fyi with a timeout and
-    with a User-Agent that names the bundle, since the site answers the
+    with a User-Agent that names the plugin, since the site answers the
     default agent of urllib with HTTP 403."""
     rc, out, err, opened, _ = _run_check_response(response=RENDERED_PAGE.encode())
     assert rc == 1 and out.startswith('new: Trope 0\n'), f'download: rc={rc}, stdout={out!r}'
@@ -454,7 +454,7 @@ def test_check_tropes_rejects_malformed_local_copies():
 
 
 def test_skills_do_not_load_the_catalog():
-    """The general layer adapts the catalog, so no skill and no helper of the
+    """The general rule set adapts the catalog, so no skill and no helper of the
     plugin fetches it or takes a --tropes option."""
     plugin = SCRIPTS.parent
     assert not (SCRIPTS / 'fetch_tropes.py').exists(), "fetch_tropes.py is back in the plugin"
@@ -828,7 +828,7 @@ def test_lint_markdown_issue_block_missing_label():
         assert rc == 1, f"issue: rc={rc}"
         assert 'issue-block-missing-label' in out, \
             f"issue: rule missing: {out!r}"
-        assert 'Suggested revision' in out, \
+        assert 'Suggested change' in out, \
             f"issue: missing label name not mentioned: {out!r}"
 
 
@@ -838,13 +838,15 @@ def test_lint_markdown_issue_block_clean_passes():
     content = (b"# AI Slop Review\n\n## Issues by section\n\n"
                b"### Abstract\n\n#### Issue 1\n\n"
                b"- **Rule:** test\n- **Location:** foo.tex:1\n"
-               b"- **Quote:** bar\n- **Suggested revision:** baz\n")
+               b"- **Quote:** bar\n- **Suggested change:** baz\n")
     with tempfile.TemporaryDirectory() as d:
         p = _write_md(d, 'ai-slop-report.md', content)
         rc, out, err = run('lint_markdown.py', str(p))
         assert rc == 0, f"clean issue: rc={rc} out={out!r}"
-        # A report from a release before 2026-12_rev11 has the old headings.
-        old = content.replace(b'Issues by', b'Findings by').replace(b'#### Issue', b'#### Finding')
+        # A report from a release before 2026-12_rev11 has the old headings,
+        # and one before 2026-12_rev13 has the old label of the replacement.
+        old = (content.replace(b'Issues by', b'Findings by').replace(b'#### Issue', b'#### Finding')
+               .replace(b'Suggested change', b'Suggested revision'))
         p = _write_md(d, 'ai-slop-report.md', old)
         rc, out, err = run('lint_markdown.py', str(p))
         assert rc == 0, f"clean finding of an old report: rc={rc} out={out!r}"
@@ -975,7 +977,7 @@ def test_version_strings_in_sync():
 def test_pi_package_manifest():
     """The root package.json is the pi package manifest. It names the skills
     directory under `pi.skills`, does not declare extensions or prompts, and
-    does not carry a version, because pi pins a git install to a release tag and the version callsites
+    does not carry a version, because pi pins a git install to a release tag and the version strings
     stay at thirteen (see AGENTS.md)."""
     import json
 
@@ -1340,7 +1342,7 @@ def test_scan_repo_js_ts_block_and_line():
 
 
 def test_scan_repo_latex_body_and_comments():
-    # repo mode reviews .tex as prose: the document body AND its % comments
+    # `/ai-slop:review-repo` reviews .tex as prose: the document body AND its % comments
     # (comments are content too, just as in source files).
     src = ('\\documentclass{article}\n'
            '\\begin{document}\n'
@@ -1625,7 +1627,7 @@ GLOSSARY_FORMAT = (
     '| Term | Definition | Code | Source |\n'
     '|---|---|---|---|\n'
     '| bundle | The archive that the server installs. | `Bundle` | `README.md:4`, "the archive" |\n\n'
-    '## Vocabulary to avoid\n\n'
+    '## Words to avoid\n\n'
     '| Avoid | Use instead | Scope and reason |\n'
     '|---|---|---|\n'
     '| artifact, package | bundle | For the archive. |\n'
@@ -1737,7 +1739,7 @@ def test_scan_glossary_skips_terms_and_identifier_references():
                 '| Term | Definition | Code | Source |\n|---|---|---|---|\n'
                 '| login name | The name that an admin signs in with. | `login` | Proposed, `a.kt:2` |\n'
                 '| bean purchase (purchase of beans) | An expense for beans. | | Proposed, `a.kt:4` |\n\n'
-                '## Vocabulary to avoid\n\n'
+                '## Words to avoid\n\n'
                 '| Avoid | Use instead | Scope and reason |\n|---|---|---|\n'
                 '| login | sign-in | For the act. |\n'
                 '| purchase | expense | Except for a bean purchase. |\n'
@@ -1771,7 +1773,7 @@ def test_scan_glossary_skips_terms_and_identifier_references():
 
 
 def test_scan_glossary_reports_avoided_terms():
-    """A glossary term is never avoided vocabulary, in the format and in the
+    """A glossary term is never a word to avoid, in the format and in the
     older list format: the scan names the row, leaves the word out, and exits
     with status 1, and both glossary skills run --lint after writing."""
     table = ('# Glossary\n\n'
@@ -1779,7 +1781,7 @@ def test_scan_glossary_reports_avoided_terms():
              '| rating | One score of a bean. | `Rating` | Proposed, `doc.md:1` |\n'
              '| score | The number of a rating. | `value` | Proposed, `doc.md:1` |\n'
              '| SYSTEM | The reserved actor. | | Proposed, `doc.md:2` |\n\n'
-             '## Vocabulary to avoid\n\n'
+             '## Words to avoid\n\n'
              '| Avoid | Use instead | Scope and reason |\n|---|---|---|\n'
              '| rating | score | For the number. |\n'
              '| system | SYSTEM | In lowercase, as the actor. |\n'
@@ -1795,7 +1797,7 @@ def test_scan_glossary_reports_avoided_terms():
             write(Path(d) / 'GLOSSARY.md', glossary)
             rc, out, err = run('scan_glossary.py', str(Path(d) / 'GLOSSARY.md'), str(Path(d) / 'doc.md'))
             words = {row[1] for row in _glossary_rows(out)}
-            assert rc == 1 and '"rating" as vocabulary to avoid' in err, \
+            assert rc == 1 and '"rating" as a word to avoid' in err, \
                 f"{name}: avoided term not reported: rc={rc} err={err!r}"
             assert 'rating' not in words and 'value' in words, f"{name}: wrong warnings: {out!r}"
             rc, out, err = run('scan_glossary.py', str(Path(d) / 'GLOSSARY.md'), '--lint')
@@ -1860,7 +1862,7 @@ def test_scan_glossary_lists_deficient_definitions():
         write(Path(d) / 'GLOSSARY.md', table + '\n| Avoid | Use instead | Scope and reason |\n|---|---|---|\n'
               '| undo | bundle | Never. |\n')
         rc, out, err = run('scan_glossary.py', str(Path(d) / 'GLOSSARY.md'), '--definitions')
-        assert rc == 1 and '"undo" as vocabulary to avoid' in err, f"avoided term: rc={rc} err={err!r}"
+        assert rc == 1 and '"undo" as a word to avoid' in err, f"avoided term: rc={rc} err={err!r}"
     for name in ('glossary', 'glossary-repo'):
         text = (SCRIPTS.parent / 'skills' / name / 'SKILL.md').read_text(encoding='utf-8')
         assert 'scan_glossary.py" <glossary> --definitions' in text and 'G.definition-form' in text, \
@@ -1920,7 +1922,7 @@ def test_scan_glossary_checks_the_term_check():
         write(Path(d) / 'GLOSSARY.md', table + '\n| Avoid | Use instead | Scope and reason |\n|---|---|---|\n'
               '| hotfix | patch | Never. |\n')
         rc, out, err = run('scan_glossary.py', str(Path(d) / 'GLOSSARY.md'), '--term-check')
-        assert rc == 1 and '"hotfix" as vocabulary to avoid' in err, f"avoided term: rc={rc} err={err!r}"
+        assert rc == 1 and '"hotfix" as a word to avoid' in err, f"avoided term: rc={rc} err={err!r}"
     fmt = (SCRIPTS.parent / 'shared' / 'glossary-format.md').read_text(encoding='utf-8')
     assert '\n## Term check\n' in fmt and '`Term check:`' in fmt, "glossary-format.md: no section Term check"
     for name in ('glossary', 'glossary-repo'):
@@ -1934,7 +1936,7 @@ def test_scan_glossary_exit_codes():
         write(Path(d) / 'GLOSSARY.md', '# Glossary\n\nNo table of avoided words.\n')
         write(Path(d) / 'doc.md', 'An artifact.\n')
         rc, out, err = run('scan_glossary.py', str(Path(d) / 'GLOSSARY.md'), str(Path(d) / 'doc.md'))
-        assert rc == 0 and not out and 'does not list vocabulary to avoid' in err, f"no table: rc={rc} err={err!r}"
+        assert rc == 0 and not out and 'does not list words to avoid' in err, f"no table: rc={rc} err={err!r}"
         rc, out, err = run('scan_glossary.py', str(Path(d) / 'missing.md'))
         assert rc == 2, f"missing glossary: rc={rc} err={err!r}"
         write(Path(d) / 'GLOSSARY.md', GLOSSARY_FORMAT)
@@ -1972,58 +1974,163 @@ def test_glossary_format_example_parses():
 sys.path.insert(0, str(SCRIPTS))
 import verify_references as vref  # noqa: E402
 
-_REC = {'title': 'A Study of Code Review', 'year': '2020', 'venue': 'ICSE'}
+
+class FakeScholarlyWeb:
+    """CrossRef and doi.org for verify_references.py: the CrossRef works by
+    DOI, the CSL JSON records of doi.org by DOI, and the works that a CrossRef
+    search returns, as a list or as a function of the query. A DOI that
+    neither holds answers 404, and with `down`, no request reaches a server.
+    `requests` holds each request in its order."""
+
+    def __init__(self, works=(), csl=None, search=(), down=False):
+        self.works = {work['DOI'].lower(): work for work in works}
+        self.csl = {doi.lower(): record for doi, record in (csl or {}).items()}
+        self.search, self.down, self.requests = search, down, []
+
+    def __call__(self, req):
+        import json
+        import urllib.error
+        import urllib.parse
+        self.requests.append(req)
+        if self.down:
+            raise urllib.error.URLError('network unreachable')
+        url = urllib.parse.urlsplit(req.full_url)
+        if url.netloc == 'api.crossref.org' and url.path.startswith('/works/'):
+            work = self.works.get(urllib.parse.unquote(url.path[len('/works/'):]).lower())
+            if work is not None:
+                return FakeResponse(json.dumps({'message': work}).encode())
+        elif url.netloc == 'api.crossref.org':
+            query = urllib.parse.parse_qs(url.query)['query.bibliographic'][0]
+            items = self.search(query) if callable(self.search) else list(self.search)
+            return FakeResponse(json.dumps({'message': {'items': items}}).encode())
+        elif url.netloc == 'doi.org' and req.get_header('Accept') == 'application/vnd.citationstyles.csl+json':
+            record = self.csl.get(urllib.parse.unquote(url.path[1:]).lower())
+            if record is not None:
+                return FakeResponse(json.dumps(record).encode())
+        raise urllib.error.HTTPError(req.full_url, 404, 'Not Found', {}, None)
+
+    def hosts(self):
+        return [req.full_url.split('/')[2] for req in self.requests]
 
 
-def test_verify_references_parses_bib():
-    text = ('@inproceedings{smith2020,\n'
-            '  title = {A Study of Code Review},\n'
-            '  author = {Smith, Jane},\n'
-            '  booktitle = {ICSE},\n'
-            '  year = {2020},\n'
-            '  doi = {10.1145/1234.5678}\n}\n')
-    entries = list(vref.bib_entries(text))
-    assert len(entries) == 1, entries
-    e = entries[0]
-    assert e['key'] == 'smith2020' and e['doi'] == '10.1145/1234.5678', e
-    assert e['title'] == 'A Study of Code Review' and e['year'] == '2020', e
-    assert e['venue'] == 'ICSE', e
+def _work(doi, title, venue, *years):
+    """A CrossRef work. The first year is its issue date, and a second year
+    is its print date."""
+    work = {'DOI': doi, 'title': [title], 'container-title': [venue]}
+    for field, year in zip(('issued', 'published-print'), years):
+        work[field] = {'date-parts': [[year]]}
+    return work
 
 
-def test_verify_references_compare_verdicts():
-    ok = vref.compare_entry({'title': 'a study of code review', 'year': '2020', 'venue': 'ICSE'}, _REC)
-    assert ok[0] == 'ok', ok
-    assert vref.compare_entry({'title': 'totally different work', 'year': '2020'}, _REC)[0] == 'title-mismatch'
-    assert vref.compare_entry({'title': 'a study of code review', 'year': '2019'}, _REC)[0] == 'year-mismatch'
-    assert vref.compare_entry({'title': 'a study of code review', 'year': '2020', 'venue': 'NeurIPS'}, _REC)[0] == 'venue-mismatch'
+def _verify(bib, web, *args, dblp=None, sleeps=None):
+    """Run verify_references.py in this process on the BibTeX text `bib`,
+    with `web` in place of the network and without a wait, and with the DBLP
+    database `dblp` or none. Return the exit code, the verdict and the detail
+    of each flagged entry by its key, and stderr. `sleeps` receives each wait
+    in seconds."""
+    import contextlib
+    import io
+    out, err = io.StringIO(), io.StringIO()
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / 'refs.bib'
+        write(path, bib)
+        saved = vref.urllib.request.urlopen, vref.time.sleep
+        vref.urllib.request.urlopen = lambda req, timeout=None: web(req)
+        vref.time.sleep = sleeps.append if sleeps is not None else (lambda seconds: None)
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = vref.main(['verify_references.py', str(path), '--dblp',
+                                str(dblp or Path(d) / 'no-dblp.db'), *args])
+        finally:
+            vref.urllib.request.urlopen, vref.time.sleep = saved
+    verdicts = {}
+    for line in out.getvalue().splitlines():
+        key, verdict, detail = line.split('\t', 2)
+        verdicts[key] = (verdict, detail)
+    return rc, verdicts, err.getvalue()
 
 
-def test_verify_references_doi_paths():
-    def hit(_):
-        return dict(_REC)
+def test_verify_references_compares_an_entry_with_the_record_of_its_doi():
+    # An entry whose DOI resolves is compared with the record: its title, its
+    # year, and its venue, where ICSE matches the name of the conference. An
+    # entry that matches is not printed. A DOI that neither CrossRef nor
+    # doi.org resolves is reported.
+    bib = ('@inproceedings{same,\n  title = {A Study of Code Review},\n  author = {Smith, Jane},\n'
+           '  booktitle = {ICSE},\n  year = {2020},\n  doi = {10.1/same}\n}\n'
+           '@inproceedings{title, title = {Totally Different Work}, year = 2020, doi = {10.1/title}}\n'
+           '@article{year, title = "A Study of Code Review", year = 2019, doi = {10.1/year}}\n'
+           '@inproceedings{venue, title = {A Study of Code Review}, booktitle = {NeurIPS},\n'
+           '  year = {2020}, doi = {10.1/venue}}\n'
+           '@misc{gone, title = {A Study of Code Review}, doi = {10.1/gone}}\n')
+    web = FakeScholarlyWeb(works=[
+        _work(f'10.1/{key}', 'A Study of Code Review',
+              'Proceedings of the 42nd International Conference on Software Engineering', 2020)
+        for key in ('same', 'title', 'year', 'venue')])
+    rc, verdicts, err = _verify(bib, web)
+    assert rc == 0, (rc, err)
+    assert {key: v[0] for key, v in verdicts.items()} == {
+        'title': 'title-mismatch', 'year': 'year-mismatch', 'venue': 'venue-mismatch',
+        'gone': 'doi-not-found'}, verdicts
+    assert 'checked 5 reference(s), 4 flagged' in err, err
 
-    def miss(_):
-        return None
-    assert vref.verify_entry({'doi': '10.1/x', 'title': 'a study of code review'},
-                             hit, lambda t: [], lambda t: [])[0] == 'ok'
-    assert vref.verify_entry({'doi': '10.1/x', 'title': 'foo'},
-                             miss, lambda t: [], lambda t: [])[0] == 'doi-not-found'
-    assert vref.verify_entry({'doi': '10.1/x', 'title': 'an entirely different paper'},
-                             hit, lambda t: [], lambda t: [])[0] == 'title-mismatch'
+
+def test_verify_references_accepts_any_recorded_year_and_venue_abbreviations():
+    # A year matches either year that CrossRef records. An abbreviation of a
+    # venue matches its long form, the initialism of its words, and an
+    # abbreviated form with periods, in either direction. Each entry gets its
+    # own verdict, also when an earlier entry has the same DOI, and each DOI
+    # is requested once.
+    tosem = 'ACM Transactions on Software Engineering and Methodology'
+    web = FakeScholarlyWeb(works=[
+        _work('10.1/emse', 'A Study of Code Review', 'Empirical Software Engineering', 2021, 2022),
+        _work('10.1/tosem', 'A Study of Code Review', tosem, 2021),
+        _work('10.1/short', 'A Study of Code Review', 'Empir. Softw. Eng.', 2021),
+        _work('10.1/neurips', 'A Study of Code Review', 'NeurIPS', 2024)])
+    bib = ''.join(f'@article{{{key}, title = {{A Study of Code Review}}, journal = {{{venue}}},\n'
+                  f'  year = {{{year}}}, doi = {{{doi}}}}}\n' for key, venue, year, doi in (
+                      ('online', 'EMSE', 2021, '10.1/emse'), ('print', 'EMSE', 2022, '10.1/emse'),
+                      ('earlier', 'EMSE', 2019, '10.1/emse'), ('initialism', 'TOSEM', 2021, '10.1/tosem'),
+                      ('periods', 'Empirical Software Engineering', 2021, '10.1/short'),
+                      ('long', 'Advances in Neural Information Processing Systems', 2024, '10.1/neurips'),
+                      ('other', 'NeurIPS', 2021, '10.1/tosem')))
+    rc, verdicts, err = _verify(bib, web)
+    assert rc == 0 and {key: v[0] for key, v in verdicts.items()} == {
+        'earlier': 'year-mismatch', 'other': 'venue-mismatch'}, (verdicts, err)
+    assert web.hosts() == ['api.crossref.org'] * 4, web.hosts()
 
 
-def test_verify_references_offline():
-    def boom(*_a):
-        raise vref.NetworkError('no network')
-    assert vref.verify_entry({'doi': '10.1/x'}, boom, lambda t: [], lambda t: [])[0] == 'unchecked-offline'
-    assert vref.verify_entry({'title': 'something'}, lambda d: None, boom, boom)[0] == 'unchecked-offline'
+def test_verify_references_looks_up_a_title_without_a_doi():
+    # An entry without a DOI is compared with the CrossRef work of its title.
+    # A title that CrossRef does not hold is `not-found` when the local DBLP
+    # database does not hold it either, and `unchecked` without a database,
+    # since DBLP was not searched. An entry without a DOI and a title is not
+    # looked up.
+    bib = ('@inproceedings{known, title = {A Study of Code Review}, year = {2020}}\n'
+           '@misc{unknown, title = {An Unmatched Unique Title}}\n@misc{empty, note = {x}}\n')
+    web = FakeScholarlyWeb(search=[_work('10.1/x', 'A Study of Code Review', 'ICSE', 2020)])
+    rc, verdicts, err = _verify(bib, web)
+    assert rc == 0 and set(verdicts) == {'unknown', 'empty'}, (verdicts, err)
+    assert verdicts['unknown'][0] == 'unchecked' and 'DBLP was not checked' in verdicts['unknown'][1], verdicts
+    assert verdicts['empty'] == ('unchecked', 'no doi or title'), verdicts
+    with tempfile.TemporaryDirectory() as d:
+        rc, verdicts, err = _verify(bib, web, dblp=build_dblp_fixture(d))
+    assert rc == 0 and verdicts['unknown'][0] == 'not-found' and 'known' not in verdicts, (verdicts, err)
 
 
-def test_verify_references_no_doi_paths():
-    assert vref.verify_entry({'title': 'a study of code review', 'year': '2020'},
-                             lambda d: None, lambda t: [dict(_REC)], lambda t: [])[0] == 'ok'
-    assert vref.verify_entry({'title': 'an unmatched unique title zzz'},
-                             lambda d: None, lambda t: [], lambda t: [])[0] == 'not-found'
+def test_verify_references_reports_a_failed_lookup_as_unchecked_offline():
+    # Without a network, an entry with a DOI and an entry with a title are
+    # `unchecked-offline`, and the run exits 0. So is a CrossRef search that
+    # answers without a list of results.
+    bib = ('@article{doi, title = {A Study}, doi = {10.1/x}}\n'
+           '@article{title, title = {A Study of Code Review}}\n')
+    rc, verdicts, err = _verify(bib, FakeScholarlyWeb(down=True))
+    assert rc == 0 and {key: v[0] for key, v in verdicts.items()} == {
+        'doi': 'unchecked-offline', 'title': 'unchecked-offline'}, (verdicts, err)
+
+    def no_list(req):
+        return FakeResponse(b'{"message": {}}')
+    rc, verdicts, err = _verify('@article{title, title = {A Study}}\n', no_list)
+    assert rc == 0 and verdicts['title'][0] == 'unchecked-offline', (verdicts, err)
 
 
 def test_verify_references_subprocess_unchecked_no_network():
@@ -2065,17 +2172,17 @@ RULE_LAYERS = ('rules-general.md', 'rules-scientific.md', 'rules-latex.md',
 
 
 def test_rule_layers_exist():
-    """The rules ship as five layered files plus a rationale doc. The old
+    """The rules ship as five rule sets plus a rationale doc. The old
     monolithic rules.md must be gone so nothing loads a stale path."""
     shared = SCRIPTS.parent / 'shared'
     for name in RULE_LAYERS + ('rules-rationale.md',):
-        assert (shared / name).is_file(), f"missing rule layer: {name}"
+        assert (shared / name).is_file(), f"missing rule set: {name}"
     assert not (shared / 'rules.md').exists(), \
-        "rules.md still present; it was split into the layer files"
+        "rules.md still present; it was split into the files of the rule sets"
 
 
 def test_rule_layers_lint_clean():
-    """Each rule layer and the rationale doc must pass the Markdown linter."""
+    """Each rule set and the rationale doc must pass the Markdown linter."""
     shared = SCRIPTS.parent / 'shared'
     for name in RULE_LAYERS + ('rules-rationale.md',):
         rc, out, err = run('lint_markdown.py', str(shared / name))
@@ -2084,13 +2191,14 @@ def test_rule_layers_lint_clean():
 
 def test_no_dangling_rules_md_references():
     """No first-party Markdown file except the changelog may reference the
-    removed monolithic rules.md. The layer filenames (rules-general.md, etc.)
-    do not contain the substring 'rules.md', so a plain substring scan flags
-    only stale references."""
+    removed monolithic rules.md. The test matches the name only where no
+    letter, digit, or hyphen comes before it, so that the names of the rule sets
+    (rules-general.md) and of the core (writing-rules.md) do not match."""
     repo_root = SCRIPTS.parent.parent.parent
+    stale = re.compile(r'(?<![\w-])rules\.md')
     offenders = [str(d.relative_to(repo_root)) for d in sorted(repo_root.rglob('*.md'))
                  if not {'_vendor', '.git', 'node_modules'} & set(d.parts) and d.name != 'CHANGELOG.md'
-                 and 'rules.md' in d.read_text(encoding='utf-8', errors='replace')]
+                 and stale.search(d.read_text(encoding='utf-8', errors='replace'))]
     assert not offenders, f"stale 'rules.md' references in: {offenders}"
 
 
@@ -2603,7 +2711,7 @@ def test_insert_grounding_non_string_quote_becomes_todo():
 
 
 def test_insert_grounding_replaces_todo_stubs():
-    # A quote-less TODO stub, whether the revise-mode form (`% GROUNDING: TODO
+    # A quote-less TODO stub, whether the form of `/ai-slop:revise` (`% GROUNDING: TODO
     # verify <key>`) or the reasoned form an earlier run wrote, must not keep the
     # quote from being filled. extract_cites reports the site ungrounded, and
     # insert_grounding replaces the stub line in place with the retrieved quote.
@@ -3079,7 +3187,7 @@ def test_scan_sentences_skips_non_prose():
 
 
 def test_scan_sentences_reads_table_cells():
-    """The STE layer covers table cells, so each body cell is a paragraph of
+    """The STE rule set covers table cells, so each body cell is a paragraph of
     its own. The header row is skipped, a sentence does not run across cells,
     and rows are not compared for uniform runs."""
     long_cell = ('The archive that the server installs is built every night by the release '
@@ -3140,9 +3248,9 @@ SELF_CHECK_HEADING_RE = re.compile(r'^## Self-check', re.I | re.M)
 
 
 def test_rule_keys_unique_and_resolvable():
-    """Every rule bullet in the five layers defines one key with the prefix
-    of its layer, and keys are unique across the layers. Every self-check item contains
-    a key, and every key cited in the layers, the rationale, or a SKILL.md is
+    """Every rule bullet in the five rule sets defines one key with the prefix
+    of its rule set, and keys are unique across the rule sets. Every self-check item contains
+    a key, and every key cited in the rule sets, the rationale, or a SKILL.md is
     defined. Keys are the stable handle that survives renames and insertions."""
     shared = SCRIPTS.parent / 'shared'
     defined = {}
@@ -3167,16 +3275,16 @@ def test_rule_keys_unique_and_resolvable():
                    + sorted((SCRIPTS.parent / 'skills').glob('*/SKILL.md')))
     for path in referencing:
         for key in KEY_REF_RE.findall(path.read_text(encoding='utf-8')):
-            assert key in defined, f"keys: {key} cited in {path.name} is not defined in any layer"
+            assert key in defined, f"keys: {key} cited in {path.name} is not defined in any rule set"
 
 
 # An umbrella rule, the policy for fixes, and the scope and precedence of the
-# STE layer have nothing to scan for.
+# STE rule set have nothing to scan for.
 SELF_CHECK_EXEMPT = {'G.plain-language', 'G.reformulate', 'T.scope', 'T.precedence'}
 
 
 def test_every_rule_key_in_a_self_check_item():
-    """Every rule key appears in the self-check section of its layer, except the
+    """Every rule key appears in the self-check section of its rule set, except the
     keys in SELF_CHECK_EXEMPT."""
     shared = SCRIPTS.parent / 'shared'
     for name in LAYERS:
@@ -3253,7 +3361,7 @@ def test_scan_repo_skips_front_matter_indented_code_and_pins():
 
 
 def test_scan_glyphs_ignores_tex_comments_and_banners():
-    # The ` -- ` separator in the grounding comments that the bundle writes, and a
+    # The ` -- ` separator in the grounding comments that the plugin writes, and a
     # comment banner of many dashes, must not count toward the dash density.
     with tempfile.TemporaryDirectory() as d:
         p = Path(d) / 'g.tex'
@@ -3282,27 +3390,21 @@ def test_scan_glyphs_and_reference_honor_nested_fences():
         assert len(rows) == 1 and ':8:' in rows[0], f"reference fences: {rows!r}"
 
 
-def test_verify_references_accepts_any_recorded_year_and_venue_abbreviations():
-    rec = {'title': 'A Study of Code Review', 'year': '2021', 'years': {'2021', '2022'},
-           'venue': 'Empirical Software Engineering'}
-    assert vref.compare_entry({'title': 'a study of code review', 'year': '2022', 'venue': 'EMSE'}, rec)[0] == 'ok'
-    assert vref.compare_entry({'title': 'a study of code review', 'year': '2019', 'venue': 'EMSE'}, rec)[0] == 'year-mismatch'
-    tosem = {'title': 'A Study of Code Review', 'year': '2021',
-             'venue': 'ACM Transactions on Software Engineering and Methodology'}
-    assert vref.compare_entry({'title': 'a study of code review', 'year': '2021', 'venue': 'TOSEM'}, tosem)[0] == 'ok'
-    dblp = {'title': 'A Study of Code Review', 'year': '2021', 'venue': 'Empir. Softw. Eng.'}
-    assert vref.compare_entry({'title': 'a study of code review', 'year': '2021',
-                               'venue': 'Empirical Software Engineering'}, dblp)[0] == 'ok'
-    assert vref.compare_entry({'title': 'a study of code review', 'year': '2021', 'venue': 'NeurIPS'}, tosem)[0] == 'venue-mismatch'
-
-
 def test_verify_references_merges_dblp_for_doi_entries():
-    crossref = {'title': 'A Study of Code Review', 'year': '2021', 'years': {'2021'},
-                'venue': 'Empirical Software Engineering'}
-    curated = {'title': 'A Study of Code Review', 'year': '2022', 'venue': 'Empir. Softw. Eng.'}
-    entry = {'doi': '10.1/x', 'title': 'a study of code review', 'year': '2022', 'venue': 'EMSE'}
-    assert vref.verify_entry(entry, lambda d: dict(crossref), lambda t: [], lambda t: [])[0] == 'year-mismatch'
-    assert vref.verify_entry(entry, lambda d: dict(crossref), lambda t: [dict(curated)], lambda t: [])[0] == 'ok'
+    # CrossRef records the year 2023 for the DOI of an ICSE 2024 paper. The
+    # local DBLP database records 2024 for its title, so the entry with 2024
+    # matches only when the run reads the database.
+    doi = '10.1145/3597503.3639187'
+    bib = (f'@inproceedings{{nam, title = {{Using an {{LLM}} to Help With Code Understanding}},\n'
+           f'  booktitle = {{ICSE}}, year = {{2024}}, doi = {{{doi}}}}}\n')
+    web = FakeScholarlyWeb(works=[_work(
+        doi, 'Using an LLM to Help With Code Understanding',
+        'Proceedings of the IEEE/ACM 46th International Conference on Software Engineering', 2023)])
+    rc, verdicts, err = _verify(bib, web)
+    assert rc == 0 and verdicts['nam'][0] == 'year-mismatch', (verdicts, err)
+    with tempfile.TemporaryDirectory() as d:
+        rc, verdicts, err = _verify(bib, web, dblp=build_dblp_fixture(d))
+    assert rc == 0 and verdicts == {}, (verdicts, err)
 
 
 DBLP_DUMP = b'''<?xml version="1.0" encoding="ISO-8859-1"?>
@@ -3354,40 +3456,54 @@ def test_setup_dblp_builds_the_database_from_a_dump():
 
 
 def test_setup_dblp_resolves_an_entity_split_across_chunks():
-    import io
-    sys.path.insert(0, str(SCRIPTS))
-    import setup_dblp
-
-    class Trickle(io.BytesIO):
-        def read(self, n=-1):
-            return super().read(3)
-    data = b'<a>J&uuml;rgen &amp; Ann &Aring;berg &unknown;</a>'
-    out = setup_dblp.EntityResolvingReader(Trickle(data)).read()
-    assert out == b'<a>J&#252;rgen &amp; Ann &#197;berg &unknown;</a>', out
+    # A title of 200,000 entities is longer than a read of the dump, so a
+    # read ends inside an entity in one of two dumps that differ by one byte.
+    # setup_dblp.py resolves every entity in both dumps.
+    import gzip
+    import sqlite3
+    title = '&uuml;' * 200_000
+    for pad in ('', 'x'):
+        with tempfile.TemporaryDirectory() as d:
+            dump, db = Path(d) / 'dblp.xml.gz', Path(d) / 'dblp.db'
+            with gzip.open(dump, 'wb') as f:
+                f.write(('<?xml version="1.0" encoding="ISO-8859-1"?>\n<!DOCTYPE dblp SYSTEM "dblp.dtd">\n'
+                         f'<dblp>\n<article key="journals/x/A{pad}"><author>Ann</author><title>{title}</title>'
+                         '<journal>X</journal><year>2020</year></article>\n</dblp>\n').encode('ascii'))
+            rc, out, err = run('setup_dblp.py', '--dump', str(dump), '--out', str(db))
+            assert rc == 0, (rc, err)
+            con = sqlite3.connect(str(db))
+            stored = con.execute('SELECT title FROM publications').fetchone()[0]
+            con.close()
+            assert stored == 'ü' * 200_000, (pad, stored[:40], len(stored))
 
 
 def test_verify_references_reads_the_local_dblp_database():
-    # A title found as a phrase, with LaTeX braces and a hyphen, returns the
-    # published record before the CoRR preprint. A missing or unreadable
-    # database reports why, and the run reports this with the setup command.
+    # Without a network, the local DBLP database finds a title as a phrase,
+    # with LaTeX braces and a hyphen, and a title in other case. The published
+    # version comes before the CoRR preprint, so an entry for the preprint
+    # does not match its year. A title that DBLP does not hold goes to
+    # CrossRef. A missing or unreadable database is reported with the command
+    # that builds it.
+    bib = ('@inproceedings{iclr, title = {{SWE}-bench: Can Language Models Resolve Real-world {G}ithub Issues?},\n'
+           '  booktitle = {ICLR}, year = {2024}}\n'
+           '@article{corr, title = {{SWE}-bench: Can Language Models Resolve Real-world {G}ithub Issues?},\n'
+           '  journal = {CoRR}, year = {2023}}\n'
+           '@inproceedings{icse, title = {Using an {LLM} to help with code understanding}, year = {2024}}\n'
+           '@misc{unknown, title = {A title that no record has at all}}\n')
     with tempfile.TemporaryDirectory() as d:
-        dblp = vref.LocalDblp(build_dblp_fixture(d))
-        assert not dblp.error and '4 publications' in dblp.describe(), (dblp.error, dblp.describe())
-        recs = dblp.by_title('{SWE}-bench: Can Language Models Resolve Real-world {G}ithub Issues?')
-        assert [r['venue'] for r in recs] == ['ICLR', 'CoRR'], recs
-        assert recs[1]['doi'] == '10.48550/arXiv.2310.06770', recs
-        assert [r['key'] for r in recs] == ['conf/iclr/Jimenez24', 'journals/corr/abs-2310-06770'], recs
-        assert dblp.by_title('Using an {LLM} to help with code understanding')[0]['year'] == '2024'
-        assert dblp.by_title('A title that no record has at all') == []
-        assert 'no local DBLP database' in vref.LocalDblp(Path(d) / 'missing.db').error
+        rc, verdicts, err = _verify(bib, FakeScholarlyWeb(down=True), dblp=build_dblp_fixture(d))
+        assert rc == 0 and '4 publications' in err, (rc, err)
+        assert {key: v[0] for key, v in verdicts.items()} == {
+            'corr': 'year-mismatch', 'unknown': 'unchecked-offline'}, verdicts
         junk = Path(d) / 'junk.db'
         write(junk, 'not a database')
-        assert 'is not a DBLP database' in vref.LocalDblp(junk).error
+        rc, verdicts, err = _verify('@misc{nodata, note = {x}}\n', FakeScholarlyWeb(down=True), dblp=junk)
+        assert rc == 0 and 'is not a DBLP database' in err, (rc, err)
         bib = Path(d) / 'refs.bib'
         write(bib, '@misc{nodata,\n  note = {placeholder}\n}\n')
         rc, out, err = run('verify_references.py', str(bib), '--dblp', str(Path(d) / 'missing.db'))
         assert rc == 0, (rc, err)
-        for token in ('setup_dblp.py', '--out', 'AI_SLOP_DBLP', 'DBLP not checked'):
+        for token in ('no local DBLP database', 'setup_dblp.py', '--out', 'AI_SLOP_DBLP', 'DBLP not checked'):
             assert token in err, f"missing {token!r}: {err!r}"
 
 
@@ -3535,27 +3651,46 @@ def test_dblp_bibtex_lean_entries():
         assert 'url          = {https://ceur-ws.org/Vol-1035/iswc2013\\_demo\\_32.pdf}' in nies, nies
         assert 'Sydney, Australia' in nies and not re.search(r'^  (editor|publisher) ', nies, re.M), nies
         assert 'NiesMVCGMW13: the title of the proceedings has no part' in err, err
-    sys.path.insert(0, str(SCRIPTS))
-    import dblp_bibtex
-    assert dblp_bibtex.short_booktitle("Proceedings of the 2026 IEEE/ACM 3rd International Flaky Tests "
-                                       "Workshop, FTW 2026, Rio de Janeiro, Brazil, April 12-18, 2026") \
-        == 'Proceedings of the 2026 IEEE/ACM 3rd International Flaky Tests Workshop, FTW 2026'
-    assert dblp_bibtex.short_booktitle("Proceedings of the 9th Annual ACM Symposium on Parallel Algorithms "
-                                       "and Architectures, SPAA '97, Newport, RI, USA, June 23-25, 1997") \
-        == "Proceedings of the 9th Annual ACM Symposium on Parallel Algorithms and Architectures, SPAA '97"
-    assert dblp_bibtex.short_booktitle('Proceedings of the Workshop on X, January 20, 1994, Portland, '
-                                       'Oregon, USA, in conjunction with POPL 1994') is None
-    assert dblp_bibtex.lean_booktitle("Proceedings of the 15th International Conference on Mining "
-                                      "Software Repositories, MSR 2018, Gothenburg, Sweden, May 28-29, 2018") \
-        == '15th International Conference on Mining Software Repositories, MSR 2018'
-    assert dblp_bibtex.lean_booktitle(
-        'Fortieth AAAI Conference on Artificial Intelligence, Thirty-Eighth Conference on Innovative '
-        'Applications of Artificial Intelligence, Sixteenth Symposium on Educational Advances in '
-        'Artificial Intelligence, AAAI 2026, Singapore, January 20-27, 2026') \
-        == 'Fortieth AAAI Conference on Artificial Intelligence, AAAI 2026'
-    # A comma inside the name of the venue is not the start of a further event.
-    saner = ('IEEE International Conference on Software Analysis, Evolution and Reengineering, SANER 2026')
-    assert dblp_bibtex.lean_booktitle(saner + ', Limassol, Cyprus, March 17-20, 2026') == saner
+    # The title of each proceedings, and the booktitle that --lean writes for
+    # a paper in it. A comma inside the name of a venue does not start a
+    # further event, and a title without a part such as "POPL 1994" before
+    # the dates keeps them.
+    saner = 'IEEE International Conference on Software Analysis, Evolution and Reengineering, SANER 2026'
+    titles = (
+        ('Proceedings of the 2026 IEEE/ACM 3rd International Flaky Tests Workshop, FTW 2026, Rio de Janeiro, '
+         'Brazil, April 12-18, 2026', '2026 IEEE/ACM 3rd International Flaky Tests Workshop, FTW 2026'),
+        ("Proceedings of the 9th Annual ACM Symposium on Parallel Algorithms and Architectures, SPAA '97, "
+         "Newport, RI, USA, June 23-25, 1997",
+         "9th Annual ACM Symposium on Parallel Algorithms and Architectures, SPAA '97"),
+        ('Proceedings of the Workshop on X, January 20, 1994, Portland, Oregon, USA, in conjunction with POPL 1994',
+         'Workshop on X, January 20, 1994, Portland, Oregon, USA, in conjunction with POPL 1994'),
+        ('Proceedings of the 15th International Conference on Mining Software Repositories, MSR 2018, '
+         'Gothenburg, Sweden, May 28-29, 2018',
+         '15th International Conference on Mining Software Repositories, MSR 2018'),
+        ('Fortieth AAAI Conference on Artificial Intelligence, Thirty-Eighth Conference on Innovative '
+         'Applications of Artificial Intelligence, Sixteenth Symposium on Educational Advances in '
+         'Artificial Intelligence, AAAI 2026, Singapore, January 20-27, 2026',
+         'Fortieth AAAI Conference on Artificial Intelligence, AAAI 2026'),
+        (saner + ', Limassol, Cyprus, March 17-20, 2026', saner),
+    )
+    import gzip
+    import html
+    xml = ''.join(f'<inproceedings key="conf/p/P{i}"><author>Ann Lee</author><title>Paper {i}.</title>'
+                  f'<year>2020</year><booktitle>P</booktitle><crossref>conf/p/{i}</crossref></inproceedings>\n'
+                  f'<proceedings key="conf/p/{i}"><title>{html.escape(title, quote=False)}</title><year>2020</year>'
+                  f'</proceedings>\n' for i, (title, _) in enumerate(titles))
+    with tempfile.TemporaryDirectory() as d:
+        dump = Path(d) / 'dblp.xml.gz'
+        with gzip.open(dump, 'wb') as f:
+            f.write(('<?xml version="1.0" encoding="ISO-8859-1"?>\n<!DOCTYPE dblp SYSTEM "dblp.dtd">\n'
+                     f'<dblp>\n{xml}</dblp>\n').encode('ascii'))
+        rc, out, err = run('dblp_bibtex.py', '--dump', str(dump), '--lean',
+                           *(f'conf/p/P{i}' for i in range(len(titles))))
+        assert rc == 0, (rc, err)
+    booktitles = [' '.join(re.sub(r'[{}]', '', value).split())
+                  for value in re.findall(r'^  booktitle += \{(.*?)\},$', out, re.M | re.S)]
+    assert booktitles == [lean for _, lean in titles], booktitles
+    assert 'conf/p/P2: the title of the proceedings has no part' in err, err
 
 
 def test_dblp_bibtex_updates_a_bibliography():
@@ -3612,98 +3747,68 @@ def test_dblp_bibtex_usage_and_missing_dump():
 
 
 def test_dblp_bibtex_braces_names_and_unmapped_characters():
-    # Words of uppercase letters are braced, except a single letter that starts
-    # the value and a word with a period. A quoted nickname is braced, and a
-    # homonym number is dropped. A Greek letter stays UTF-8.
-    sys.path.insert(0, str(SCRIPTS))
-    import dblp_bibtex
-    assert dblp_bibtex.protected('A Study of LLMs: A Survey') == 'A Study of LLMs: {A} Survey'
-    assert dblp_bibtex.protected('Why AI? The U.S. View of IEEE/ACM') == 'Why AI? The U.S. View of {IEEE/ACM}'
-    assert dblp_bibtex.protected('Ötzi and α-Tests') == r'{\"{O}}tzi and α-Tests'
-    assert dblp_bibtex.names(["Florian 'Floyd' Mueller", 'Hao Li 0094', 'Jean-Marc Jézéquel']) == (
-        "Florian {'}Floyd{'} Mueller and\n" + ' ' * 18 + 'Hao Li and\n' + ' ' * 18
-        + r"Jean{-}Marc J{\'{e}}z{\'{e}}quel")
-
-
-def test_verify_references_without_dblp_reports_unchecked():
-    # Without a local DBLP database, a title that CrossRef does not hold was
-    # not searched in DBLP, so it is `unchecked`, not `not-found`.
-    verdict = vref.verify_entry({'title': 'an unmatched unique title zzz'},
-                                lambda d: None, None, lambda t: [])
-    assert verdict[0] == 'unchecked' and 'DBLP was not checked' in verdict[1], verdict
-    assert vref.verify_entry({'doi': '10.1/x', 'title': 'a study of code review'},
-                             lambda d: dict(_REC), None, lambda t: [])[0] == 'ok'
+    # In the title, words of uppercase letters are braced, except a single
+    # letter that starts the value and a word with a period, and a Greek
+    # letter stays UTF-8. In the authors, a quoted nickname is braced, and a
+    # homonym number is dropped.
+    import gzip
+    records = (
+        ('A Study of LLMs: A Survey.', "Florian 'Floyd' Mueller"),
+        ('Why AI? The U.S. View of IEEE/ACM.', 'Hao Li 0094'),
+        ('&Ouml;tzi and &#945;-Tests.', 'Jean-Marc J&eacute;z&eacute;quel'),
+    )
+    xml = ''.join(f'<article key="journals/x/K{i}"><author>{author}</author><title>{title}</title>'
+                  f'<journal>X</journal><year>2020</year></article>\n' for i, (title, author) in enumerate(records))
+    with tempfile.TemporaryDirectory() as d:
+        dump = Path(d) / 'dblp.xml.gz'
+        with gzip.open(dump, 'wb') as f:
+            f.write(('<?xml version="1.0" encoding="ISO-8859-1"?>\n<!DOCTYPE dblp SYSTEM "dblp.dtd">\n'
+                     f'<dblp>\n{xml}</dblp>\n').encode('ascii'))
+        rc, out, err = run('dblp_bibtex.py', '--dump', str(dump), 'journals/x/K0', 'journals/x/K1', 'journals/x/K2')
+        assert rc == 0, (rc, err)
+    for field in ('{A Study of LLMs: {A} Survey}', '{Why AI? The U.S. View of {IEEE/ACM}}',
+                  r'{{\"{O}}tzi and α-Tests}', "{Florian {'}Floyd{'} Mueller}", '{Hao Li}',
+                  r"{Jean{-}Marc J{\'{e}}z{\'{e}}quel}"):
+        assert field in out, (field, out)
 
 
 def test_verify_references_resolves_datacite_dois_at_doi_org():
     # A DOI that CrossRef does not hold is resolved at doi.org with a request
     # for CSL JSON, and its record (no container, publisher arXiv) matches an
     # entry filed under CoRR. A DOI that neither CrossRef nor doi.org resolves
-    # does not have a record. The test replaces only the network.
-    import json
-    import urllib.error
+    # is reported.
     csl = {'title': 'SWE-bench: Can Language Models Resolve Real-World GitHub Issues?',
-           'issued': {'date-parts': [[2023]]}, 'publisher': 'arXiv',
-           'DOI': '10.48550/ARXIV.2310.06770'}
-    asked = []
-
-    def urlopen(req, timeout=None):
-        asked.append(req.full_url.split('/')[2])
-        if (req.full_url.startswith('https://doi.org/10.48550/')
-                and req.get_header('Accept') == 'application/vnd.citationstyles.csl+json'):
-            return FakeResponse(json.dumps(csl).encode())
-        raise urllib.error.HTTPError(req.full_url, 404, 'x', {}, None)
-    saved = vref.urllib.request.urlopen, vref.time.sleep
-    try:
-        vref.urllib.request.urlopen, vref.time.sleep = urlopen, lambda seconds: None
-        rec = vref.lookup_doi('10.48550/arXiv.2310.06770')
-        assert rec['venue'] == 'arXiv' and rec['year'] == '2023', rec
-        assert asked == ['api.crossref.org', 'doi.org'], asked
-        entry = {'title': 'SWE-bench: Can Language Models Resolve Real-World GitHub Issues?',
-                 'year': '2023', 'venue': 'CoRR'}
-        assert vref.compare_entry(entry, rec)[0] == 'ok'
-        assert vref.lookup_doi('10.1145/0000000.9999999') is None
-    finally:
-        vref.urllib.request.urlopen, vref.time.sleep = saved
-    neurips = {'title': 'A Study of Code Review', 'year': '2024', 'venue': 'NeurIPS'}
-    assert vref.compare_entry({'title': 'a study of code review', 'year': '2024',
-                               'venue': 'Advances in Neural Information Processing Systems'},
-                              neurips)[0] == 'ok'
+           'issued': {'date-parts': [[2023]]}, 'publisher': 'arXiv', 'DOI': '10.48550/ARXIV.2310.06770'}
+    web = FakeScholarlyWeb(csl={'10.48550/arXiv.2310.06770': csl})
+    bib = ('@article{swe, title = {{SWE}-bench: Can Language Models Resolve Real-World {GitHub} Issues?},\n'
+           '  journal = {CoRR}, year = {2023}, doi = {10.48550/arXiv.2310.06770}}\n'
+           '@article{gone, title = {A Study}, doi = {10.1145/0000000.9999999}}\n')
+    rc, verdicts, err = _verify(bib, web)
+    assert rc == 0 and {key: v[0] for key, v in verdicts.items()} == {'gone': 'doi-not-found'}, (verdicts, err)
+    assert web.hosts() == ['api.crossref.org', 'doi.org'] * 2, web.hosts()
 
 
 def test_verify_references_retries_a_rate_limit():
     # After HTTP 429, the script waits for the Retry-After seconds and sends
-    # the request to CrossRef again. A 404 does not give a record, and a 429 that
-    # persists is a network failure. The test replaces only the network and
-    # the clock.
+    # the request to CrossRef again. A 429 that persists leaves the entry
+    # `unchecked-offline`.
     import urllib.error
-    calls, sleeps = [], []
-    work = b'{"message": {"title": ["A Study"], "DOI": "10.1/x", "issued": {"date-parts": [[2020]]}}}'
+    work = FakeScholarlyWeb(works=[_work('10.1/x', 'A Study', 'X', 2020)])
 
-    def fake_urlopen(responses):
-        def urlopen(req, timeout=None):
-            calls.append(req.full_url)
-            code = responses.pop(0)
-            if code == 200:
-                return FakeResponse(work)
-            raise urllib.error.HTTPError(req.full_url, code, 'x', {'Retry-After': '7'}, None)
-        return urlopen
-    saved = vref.urllib.request.urlopen, vref.time.sleep
-    try:
-        vref.time.sleep = sleeps.append
-        vref.urllib.request.urlopen = fake_urlopen([429, 200])
-        assert vref.crossref_by_doi('10.1/x')['title'] == 'A Study'
-        assert len(calls) == 2 and 7.0 in sleeps, (calls, sleeps)
-        vref.urllib.request.urlopen = fake_urlopen([404])
-        assert vref.crossref_by_doi('10.1/y') is None
-        vref.urllib.request.urlopen = fake_urlopen([429] * 20)
-        try:
-            vref.crossref_by_doi('10.1/z')
-            raise AssertionError('a persistent 429 must raise NetworkError')
-        except vref.NetworkError:
-            pass
-    finally:
-        vref.urllib.request.urlopen, vref.time.sleep = saved
+    def limited(times):
+        def web(req):
+            if len(work.requests) < times:
+                work.requests.append(req)
+                raise urllib.error.HTTPError(req.full_url, 429, 'Too Many Requests', {'Retry-After': '7'}, None)
+            return work(req)
+        return web
+    bib = '@article{a, title = {A Study}, year = {2020}, doi = {10.1/x}}\n'
+    sleeps = []
+    rc, verdicts, err = _verify(bib, limited(1), sleeps=sleeps)
+    assert rc == 0 and verdicts == {} and len(work.requests) == 2 and 7.0 in sleeps, (verdicts, work.requests, sleeps)
+    work.requests.clear()
+    rc, verdicts, err = _verify(bib, limited(100))
+    assert rc == 0 and verdicts['a'][0] == 'unchecked-offline', (verdicts, err)
 
 
 class FakeResponse:
@@ -3725,107 +3830,105 @@ class FakeResponse:
 
 
 def test_verify_references_crossref_query_and_responses():
-    # The CrossRef search sends the title with up to three author names and a
-    # field list, and the contact address in the query and the User-Agent. A
-    # gzipped answer is decompressed, and a search without a result list is a
-    # failure, not an empty match.
+    # The CrossRef search sends the title with the first three author names
+    # and a field list, and with --mailto, the contact address in the query
+    # and the User-Agent. A value that is not an address is dropped with a
+    # warning. A gzipped answer is decompressed.
     import gzip
     import urllib.parse
-    assert vref.author_names('Doe, {Jane} and John Smith and {OpenAI} and others') == \
-        ['Jane Doe', 'John Smith', 'OpenAI']
-    assert vref.is_contact('a@b') and not vref.is_contact('@b.de') and not vref.is_contact('x')
     seen = []
     body = gzip.compress(b'{"message": {"items": [{"title": ["A Study"], "DOI": "10.1/x"}]}}')
 
-    def urlopen(req, timeout=None):
+    def web(req):
         seen.append(req)
         return FakeResponse(body, {'Content-Encoding': 'gzip'})
-    saved = vref.urllib.request.urlopen, vref.MIN_INTERVAL
-    try:
-        vref.MIN_INTERVAL = 0
-        vref.urllib.request.urlopen = urlopen
-        recs = vref.crossref_by_title('A Study', 'me@example.org', ['A B', 'C D', 'E F', 'G H'])
-        assert recs[0]['doi'] == '10.1/x', recs
-        query = urllib.parse.parse_qs(urllib.parse.urlsplit(seen[0].full_url).query)
-        assert query['query.bibliographic'] == ['A Study A B C D E F'], query
-        assert {'DOI', 'title', 'container-title', 'issued'} <= set(query['select'][0].split(',')), query
-        assert query['mailto'] == ['me@example.org'], query
-        assert 'mailto:me@example.org)' in seen[0].get_header('User-agent'), seen[0].headers
-        vref.urllib.request.urlopen = lambda req, timeout=None: FakeResponse(b'{"message": {}}')
-        try:
-            vref.crossref_by_title('A Study')
-            raise AssertionError('a search without items must raise NetworkError')
-        except vref.NetworkError:
-            pass
-    finally:
-        vref.urllib.request.urlopen, vref.MIN_INTERVAL = saved
+    bib = '@article{a, title = {A Study}, author = {Doe, {Jane} and John Smith and {OpenAI} and Ann Lee and others}}\n'
+    rc, verdicts, err = _verify(bib, web, '--mailto', 'me@example.org')
+    assert rc == 0 and verdicts == {}, (verdicts, err)
+    query = urllib.parse.parse_qs(urllib.parse.urlsplit(seen[0].full_url).query)
+    assert query['query.bibliographic'] == ['A Study Jane Doe John Smith OpenAI'], query
+    assert {'DOI', 'title', 'container-title', 'issued'} <= set(query['select'][0].split(',')), query
+    assert query['mailto'] == ['me@example.org'], query
+    assert 'mailto:me@example.org)' in seen[0].get_header('User-agent'), seen[0].headers
+    seen.clear()
+    rc, verdicts, err = _verify(bib, web, '--mailto', '@example.org')
+    assert rc == 0 and 'is not an email address' in err, (rc, err)
+    assert 'mailto' not in seen[0].full_url and 'mailto' not in seen[0].get_header('User-agent'), seen[0].full_url
 
 
 def test_verify_references_retries_a_title_split_by_a_line_break():
-    # A title with a word split by a line break matches the indexed spelling,
-    # and when the first search does not find a match, the title is searched again with
-    # its hyphens removed. A compound keeps its hyphen reading too.
+    # A title with a word split by a line break matches the indexed spelling.
+    # When the first search does not find a match, the script searches again
+    # with the hyphens of the title removed. A compound keeps its hyphen, so
+    # its first search matches.
+    def search(query):
+        title = 'Modeling Library Popularity' if 'popularity' in query else 'Model-driven testing of robots'
+        return [_work('10.1/x', title, 'X', 2020)]
+    web = FakeScholarlyWeb(search=search)
+    bib = ('@article{split, title = {Modeling library popu-larity}, author = {A B}}\n'
+           '@article{compound, title = {Model-Driven Testing of Robots}, author = {C D}}\n')
+    rc, verdicts, err = _verify(bib, web)
+    assert rc == 0 and verdicts == {}, (verdicts, err)
     import urllib.parse
-    assert vref.title_match('Modeling library popu-larity', 'Modeling Library Popularity')
-    assert vref.title_match('Model-Driven Testing of Robots', 'Model-driven testing of robots')
-    queries = []
-    answers = [b'{"message": {"items": [{"title": ["Something Else Entirely"]}]}}',
-               b'{"message": {"items": [{"title": ["Modeling Library Popularity"]}]}}']
-
-    def urlopen(req, timeout=None):
-        queries.append(urllib.parse.parse_qs(urllib.parse.urlsplit(req.full_url).query)
-                       ['query.bibliographic'][0])
-        return FakeResponse(answers[len(queries) - 1])
-    saved = vref.urllib.request.urlopen, vref.MIN_INTERVAL
-    try:
-        vref.MIN_INTERVAL = 0
-        vref.urllib.request.urlopen = urlopen
-        recs = vref.crossref_by_title('Modeling library popu-larity', None, ['A B'])
-        assert queries == ['Modeling library popu-larity A B', 'Modeling library popularity A B'], queries
-        assert vref.best_title_match('Modeling library popu-larity', recs)['title'] == \
-            'Modeling Library Popularity', recs
-    finally:
-        vref.urllib.request.urlopen, vref.MIN_INTERVAL = saved
+    queries = [urllib.parse.parse_qs(urllib.parse.urlsplit(req.full_url).query)['query.bibliographic'][0]
+               for req in web.requests]
+    assert queries == ['Modeling library popu-larity A B', 'Modeling library popularity A B',
+                       'Model-Driven Testing of Robots C D'], queries
 
 
 def test_setup_dblp_reads_the_checksum_before_downloading():
-    # A missing checksum leaves the gzip header check, a wrong one discards the
-    # download, and neither touches an existing dump.
+    # setup_dblp.py --update finds the newest dump and reads its checksum
+    # before the download. Without a checksum, it checks the gzip header and
+    # builds the database. A wrong checksum discards the download and leaves
+    # the dump and the database as they were. The test replaces only the
+    # network.
+    import contextlib
     import gzip
     import hashlib
+    import io
+    import urllib.error
     sys.path.insert(0, str(SCRIPTS))
     import setup_dblp
-    payload = gzip.compress(b'<dblp></dblp>')
-    url = 'https://example.org/dblp-2026-09-01.xml.gz'
+    payload = gzip.compress(DBLP_DUMP)
 
-    def opener(md5):
-        def _open(u, method='GET'):
-            if u.endswith('.md5'):
+    def network(md5):
+        def urlopen(req, timeout=None):
+            url = req.full_url
+            if req.get_method() == 'HEAD':
+                response = FakeResponse(b'')
+                response.status = 200
+                return response
+            if url.endswith('.md5'):
                 if md5 is None:
-                    raise OSError('no checksum')
-                return FakeResponse(f"{md5}  dblp.xml.gz\n".encode())
+                    raise urllib.error.HTTPError(url, 404, 'Not Found', {}, None)
+                return FakeResponse(f'{md5}  dblp.xml.gz\n'.encode())
             return FakeResponse(payload, {'Content-Length': str(len(payload))})
-        return _open
-    import contextlib
-    import io
-    saved = setup_dblp._open, setup_dblp.newest_snapshot
-    quiet = contextlib.ExitStack()
-    quiet.enter_context(contextlib.redirect_stdout(io.StringIO()))
-    quiet.enter_context(contextlib.redirect_stderr(io.StringIO()))
-    try:
-        setup_dblp.newest_snapshot = lambda today: url
-        with quiet, tempfile.TemporaryDirectory() as d:
-            dump = Path(d) / 'dblp.xml.gz'
-            setup_dblp._open = opener(None)
-            assert setup_dblp.download(dump) == '' and dump.read_bytes() == payload
-            dump.write_bytes(b'old')
-            setup_dblp._open = opener('0' * 32)
-            assert 'checksum' in setup_dblp.download(dump) and dump.read_bytes() == b'old'
-            setup_dblp._open = opener(hashlib.md5(payload).hexdigest())
-            assert setup_dblp.download(dump) == '' and dump.read_bytes() == payload
-            assert not (Path(d) / 'dblp.xml.gz.part').exists()
-    finally:
-        setup_dblp._open, setup_dblp.newest_snapshot = saved
+        return urlopen
+
+    def update(db, md5):
+        out, err = io.StringIO(), io.StringIO()
+        saved = setup_dblp.urllib.request.urlopen
+        setup_dblp.urllib.request.urlopen = network(md5)
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = setup_dblp.main(['setup_dblp.py', '--out', str(db), '--update'])
+        finally:
+            setup_dblp.urllib.request.urlopen = saved
+        return rc, err.getvalue()
+
+    with tempfile.TemporaryDirectory() as d:
+        db, dump = Path(d) / 'dblp.db', Path(d) / 'dblp.xml.gz'
+        rc, err = update(db, None)
+        assert rc == 0 and db.is_file() and dump.read_bytes() == payload, (rc, err)
+        assert 'only the gzip header is checked' in err, err
+        dump.write_bytes(b'old')
+        built = db.read_bytes()
+        rc, err = update(db, '0' * 32)
+        assert rc == 1 and 'does not match the published checksum' in err, (rc, err)
+        assert dump.read_bytes() == b'old' and db.read_bytes() == built, 'a wrong download changed a file'
+        assert not (Path(d) / 'dblp.xml.gz.part').exists()
+        rc, err = update(db, hashlib.md5(payload).hexdigest())
+        assert rc == 0 and dump.read_bytes() == payload and 'gzip header' not in err, (rc, err)
 
 
 def test_find_latex_root_skips_subfiles_chapters():
@@ -3934,12 +4037,12 @@ def test_check_quotes_sources_dir_and_bad_json():
         assert rc == 2 and 'not valid JSON' in err, f"bad json: rc={rc} err={err!r}"
 
 
-# ---------- the bundle follows its own rules ----------
+# ---------- the plugin follows its own rules ----------
 
 def test_first_party_prose_avoids_the_plain_words_seeds():
     """`G.plain-words` names "lives in" as a colorful synonym for "is in",
     "shape" as one for "structure" or "format", and "cut" as one for "publish"
-    or "create". The Markdown, docstrings, and comments of the bundle itself must not
+    or "create". The Markdown, docstrings, and comments of the plugin itself must not
     use them or a variant such as "lives under", "shaped", or "re-cut", except
     inside double quotes or a code span. "Cut" counts only before a release, a
     tag, a branch, or a reference, since the rules use it for removing text.
@@ -3968,10 +4071,58 @@ def test_first_party_prose_avoids_the_plain_words_seeds():
     assert not offenders, "\"lives in\", \"shape\", or \"cut\" (G.plain-words) in first-party prose:\n  " + "\n  ".join(offenders)
 
 
+def test_first_party_prose_follows_the_glossary():
+    """GLOSSARY.md lists the vocabulary that the prose of this repository
+    avoids, and each row of that table applies in every sense, so that the
+    test can apply it without judgment. The Markdown, docstrings, comments,
+    and messages of the repository must not use such a word outside double
+    quotes, code spans, italic mentions, and the code blocks of Markdown,
+    which hold quotations and examples. The test reads the table with
+    scan_glossary.py, which also matches the plural and a phrase across a
+    line break. CHANGELOG.md, which keeps the terms of its date, and the
+    upstream-owned files are skipped."""
+    repo_root = SCRIPTS.parent.parent.parent
+    rc, out, err = run('scan_repo.py', str(repo_root), '--no-commits')
+    assert rc == 0, f"self-scan: rc={rc} err={err!r}"
+    skip = ('CHANGELOG.md', 'lint_markdown.py', 'check_baseline.py', 'refresh_vendor.py',
+            '_vendor/', 'bundled_licenses/')
+    fenced = {}
+    def in_code_block(rel, number):
+        if not rel.endswith('.md'):
+            return False
+        if rel not in fenced:
+            inside, numbers = False, set()
+            for i, text in enumerate((repo_root / rel).read_text(encoding='utf-8').split('\n'), 1):
+                if re.match(r'\s*(```|~~~)', text):
+                    inside = not inside
+                elif inside:
+                    numbers.add(i)
+            fenced[rel] = numbers
+        return int(number) in fenced[rel]
+    lines = []
+    for line in out.split('\n'):
+        rel, _, rest = line.partition(':')
+        if not line or line.startswith('commit ') or any(s in rel for s in skip):
+            continue
+        number, _, text = rest.partition(':')
+        if in_code_block(rel, number):
+            continue
+        text = re.sub(r'`[^`]*`', '``', text)
+        text = re.sub(r'"[^"]*"|“[^”]*”', '""', text)
+        text = re.sub(r'(?<![*\w])\*[^*\s][^*]*\*(?![*\w])', '**', text)
+        lines.append(f'{rel}:{number}:{text}')
+    ran = subprocess.run([sys.executable, str(SCRIPTS / 'scan_glossary.py'), str(repo_root / 'GLOSSARY.md'),
+                          f'--root={repo_root}'], input='\n'.join(lines) + '\n', capture_output=True, text=True)
+    assert ran.returncode == 0, f"scan_glossary: rc={ran.returncode} err={ran.stderr!r}"
+    uses = [row.split('\t') for row in ran.stdout.splitlines() if row]
+    assert not uses, "words that GLOSSARY.md avoids, in first-party prose:\n  " + "\n  ".join(
+        f"{use[0]}: {use[1]!r}, use instead: {use[2]}" for use in uses)
+
+
 def test_first_party_prose_avoids_possessives_on_text_units():
     """`G.possessive-on-things` prefers the of-phrase, a preposition, or a noun
     adjunct over 's on a thing. The heads below are the text and repository
-    units that the bundle writes about most, and the sweep for 2026-10_rev5
+    units that the plugin writes about most, and the revision in 2026-10_rev5
     removed every 's on them outside double quotes and code spans. A person,
     a named tool, a fixed phrase, and a document standing for its authors keep
     's and are not listed. CHANGELOG.md, this file, and the upstream-owned
@@ -3980,7 +4131,7 @@ def test_first_party_prose_avoids_possessives_on_text_units():
     rc, out, err = run('scan_repo.py', str(repo_root), '--no-commits')
     assert rc == 0, f"self-scan: rc={rc} err={err!r}"
     seed = re.compile(r"\b(?:sentence|paragraph|section|document|report|repository|repo"
-                      r"|layer|catalog|file|rule|issue|skill|branch|root|project|bundle"
+                      r"|set|catalog|file|rule|issue|skill|branch|root|project|plugin"
                       r"|entry|citation|script|linter|glossary|line)'s\b")
     skip = ('CHANGELOG.md', 'lint_markdown.py', 'check_baseline.py', 'refresh_vendor.py',
             'run_smoke.py', '_vendor/', 'bundled_licenses/')
@@ -4130,7 +4281,7 @@ CHARS_PER_TOKEN = 3.7
 
 
 def _rules_of(name):
-    """The (name, key) pairs of the rules of a layer, in their order,
+    """The (name, key) pairs of the rules in a rule set, in their order,
     without its self-check."""
     text = (SCRIPTS.parent / 'shared' / name).read_text(encoding='utf-8')
     match = SELF_CHECK_HEADING_RE.search(text)
@@ -4140,10 +4291,10 @@ def _rules_of(name):
 
 def test_export_rules_writes_the_core_by_default():
     """Without --full, the export is the core: the bold name and the key of
-    each rule of the selected layers, in the order of the layers and under the
+    each rule of the selected rule sets, in the order of the rule sets and under the
     headings of their sections, and a section with the absolute paths of the
-    full layers and the skills that apply them. The core holds every rule and
-    no text that the layers do not have, lints clean, and stays within the
+    full rule sets and the skills that apply them. The core holds every rule and
+    no text that the rule sets do not have, lints clean, and stays within the
     token limits."""
     shared = SCRIPTS.parent / 'shared'
     with tempfile.TemporaryDirectory() as d:
@@ -4167,7 +4318,7 @@ def test_export_rules_writes_the_core_by_default():
             body, pointers = text.split('## Full rules and review skills')
             rules = re.findall(r'^ *- \*\*(.+?)\*\* \(`([GSLTE]\.[a-z0-9-]+)`\)$', body, re.M)
             assert rules == [rule for name in layers for rule in _rules_of(name)], \
-                f"core {flags}: rules differ from the layers"
+                f"core {flags}: rules differ from the rule sets"
             for name in ('rules-general.md', 'rules-economist.md', 'rules-ste.md'):
                 assert (f'`{shared / name}`' in pointers) == (name in layers), (flags, name, pointers)
             for skill in ('review', 'review-diff', 'review-repo', 'revise', 'hooks'):
@@ -4180,27 +4331,49 @@ def test_export_rules_writes_the_core_by_default():
             assert rc == 0, f"core lint {flags}: {lint_out!r} {lint_err!r}"
 
 
-def test_export_rules_core_of_keeps_names_and_nesting():
-    """core_of keeps a section heading only when it has a rule, keeps a rule
-    indented under another rule nested, and skips a rule in a fenced block."""
-    import export_rules
-    body = ('## Empty\n\nText.\n\n## Rules\n\n- **Do one thing** (`G.one`). Details.\n'
-            '  - **Do a nested thing** (`G.two`). More.\n\n'
-            '```md\n- **In a fence** (`G.three`).\n```\n')
-    assert export_rules.core_of(body) == (
-        '### Rules\n\n- **Do one thing** (`G.one`)\n  - **Do a nested thing** (`G.two`)'), \
-        export_rules.core_of(body)
+def _export_with_extra_rules(d, *flags):
+    """Run a copy of export_rules.py whose general rule set ends with a section
+    without a rule, a section with a nested rule, and a fenced block that
+    shows a rule and a self-check heading, after its self-check. Return the
+    exit code, the export, and stderr."""
+    plugin = Path(d) / 'plugin'
+    shutil.copytree(SCRIPTS.parent / 'shared', plugin / 'shared')
+    (plugin / 'scripts').mkdir()
+    shutil.copy(SCRIPTS / 'export_rules.py', plugin / 'scripts')
+    shutil.copytree(SCRIPTS.parent / '.claude-plugin', plugin / '.claude-plugin')
+    layer = plugin / 'shared' / 'rules-general.md'
+    layer.write_text(layer.read_text(encoding='utf-8') + (
+        '\n## Section without a rule\n\nText.\n\n## Test rules\n\n'
+        '- **Do one thing** (`G.test-one`). Details.\n'
+        '  - **Do a nested thing** (`G.test-two`). More.\n\n'
+        '```md\n- **In a fence** (`G.test-three`).\n## Self-check in a fence\n```\n'), encoding='utf-8')
+    out = Path(d) / 'export.md'
+    ran = subprocess.run([sys.executable, str(plugin / 'scripts' / 'export_rules.py'), str(out), *flags],
+                         capture_output=True, text=True)
+    return ran.returncode, out.read_text(encoding='utf-8') if out.exists() else '', ran.stderr
+
+
+def test_export_rules_core_keeps_rules_nested_and_skips_fences():
+    """The core keeps a section heading only when the section has a rule,
+    keeps a rule that the rule set nests under another rule nested, and leaves
+    out a rule in a fenced block of the rule set."""
+    with tempfile.TemporaryDirectory() as d:
+        rc, text, err = _export_with_extra_rules(d)
+        assert rc == 0, (rc, err)
+        assert ('### Test rules\n\n- **Do one thing** (`G.test-one`)\n'
+                '  - **Do a nested thing** (`G.test-two`)\n') in text, text[-900:]
+        assert 'Section without a rule' not in text and 'G.test-three' not in text, text[-900:]
 
 
 def test_export_rules_writes_general_layer():
-    """With --full, the export holds the general layer under its own heading,
-    and it lints clean. The layer loses its self-check, and the opening
+    """With --full, the export holds the general rule set under its own heading,
+    and it lints clean. The rule set loses its self-check, and the opening
     paragraph has a request for the check instead. The file does not carry a
-    layer for a single genre or file format, and --ste adds the STE layer, also
+    rule set for a single genre or file format, and --ste adds the STE rule set, also
     without its self-check. Each rule of the core is in the full export with
     the same name and key."""
     with tempfile.TemporaryDirectory() as d:
-        out = Path(d) / 'rules' / 'ai-slop.md'
+        out = Path(d) / 'rules' / 'writing-rules.md'
         rc, _, err = run('export_rules.py', str(out), '--full')
         assert rc == 0 and err.startswith('created ') and 'full' in err, (rc, err)
         text = out.read_text(encoding='utf-8')
@@ -4208,10 +4381,10 @@ def test_export_rules_writes_general_layer():
         assert 'replies in chat' in text and 'commit messages' in text, text[:600]
         assert 'generated by `/ai-slop:init`' in text, text[:900]
         assert re.findall(r'^## (.+)$', text, re.M) == ['General rules'], text[:300]
-        assert '### Language' in text, "general layer headings not demoted"
+        assert '### Language' in text, "general rule set headings not demoted"
         assert 'Self-check' not in text, "self-check section exported"
         assert 'Check each text against these rules' in text, text[:900]
-        assert '# Writing rules: general layer' not in text, "layer title leaked"
+        assert '# Writing rules: general rule set' not in text, "title of the rule set leaked"
         for name, key in _rules_of('rules-general.md'):
             assert f'**{name}** (`{key}`)' in text, f"{key}: name differs from the core"
         rc, lint_out, lint_err = run('lint_markdown.py', str(out))
@@ -4230,9 +4403,9 @@ def test_export_rules_writes_general_layer():
 
 
 def test_export_rules_economist_and_combined_layers():
-    """Optional full exports retain every rule body and omit self-checks. Layer
-    selection is independent of flag order and keeps source attribution."""
-    import export_rules
+    """A full export holds every line of the rules of each selected rule set and
+    no line of its self-check. The order of the flags does not change the
+    export, and the attribution of the Economist rule set stays."""
     shared = SCRIPTS.parent / 'shared'
     with tempfile.TemporaryDirectory() as d:
         combined = []
@@ -4252,35 +4425,38 @@ def test_export_rules_economist_and_combined_layers():
             assert re.findall(r'^## (.+)$', text, re.M) == headings, (flags, headings)
             for name in selected:
                 source = (shared / name).read_text(encoding='utf-8')
-                body = export_rules.drop_self_checks(export_rules.from_first_h2(source))
-                expected = export_rules.demote_headings(body).strip()
-                assert expected in text, f"{name}: incomplete exported rules"
+                check = SELF_CHECK_HEADING_RE.search(source)
+                rules, self_check = source[source.index('\n## ') + 1:check.start()], source[check.end():]
+                for line in rules.splitlines():
+                    if line.strip() and not line.startswith('#'):
+                        assert line in text, f"{name}: line missing: {line[:60]!r}"
+                items = [line for line in self_check.splitlines() if re.match(r'\d+\. ', line)]
+                assert items and not any(line in text for line in items), f"{name}: self-check exported"
             assert 'Lane Greene' in text and '2023' in text, "source attribution lost"
-            assert 'Self-check' not in text, "self-check exported"
             rc, lint_out, lint_err = run('lint_markdown.py', str(out))
             assert rc == 0, f"Economist export lint: {lint_out!r} {lint_err!r}"
         assert combined[0] == combined[1], "flag order changed the export"
 
 
 def test_export_rules_drops_only_the_self_check_section():
-    """drop_self_checks removes a `## Self-check` section up to the next H2
-    and keeps the sections around it and a fenced block that shows one."""
-    import export_rules
-    layer = ('## Rules\n\n- A rule.\n\n## Self-check before presenting text\n\n'
-             '1. Check the rule.\n\n## Later\n\n```md\n## Self-check in a fence\n```\n')
-    out = export_rules.drop_self_checks(layer)
-    assert '## Rules' in out and '- A rule.' in out, out
-    assert 'Check the rule' not in out, out
-    assert '## Later' in out and '## Self-check in a fence' in out, out
+    """The full export leaves out the self-check section of a rule set and keeps
+    the sections after it, and a fenced block that shows a self-check heading
+    stays as the rule set has it."""
+    with tempfile.TemporaryDirectory() as d:
+        rc, text, err = _export_with_extra_rules(d, '--full')
+        assert rc == 0, (rc, err)
+        assert 'Self-check before presenting text' not in text, 'the self-check was exported'
+        assert '### Section without a rule' in text and '### Test rules' in text, text[-900:]
+        assert '```md\n- **In a fence** (`G.test-three`).\n## Self-check in a fence\n```' in text, text[-900:]
 
 
 def test_export_rules_replaces_only_an_earlier_export():
     """A second export replaces the first without --force, a core export
     replaces a full one, and so does an export from `/ai-slop:export`, the name
-    of the mode up to 2026-09_rev33. A file that is not an export is left alone
+    of the skill up to 2026-09_rev33. A file that is not an export is left alone
     (exit 3) until --force is passed."""
     with tempfile.TemporaryDirectory() as d:
-        out = Path(d) / 'ai-slop.md'
+        out = Path(d) / 'writing-rules.md'
         rc, _, err = run('export_rules.py', str(out), '--full')
         assert rc == 0, (rc, err)
         rc, _, err = run('export_rules.py', str(out))
@@ -4303,11 +4479,34 @@ def test_export_rules_replaces_only_an_earlier_export():
         assert rc == 0 and err.startswith('replaced '), (rc, err)
 
 
-def test_export_rules_usage_errors():
-    """A missing output path, a format layer, and the --tropes option of the
-    releases up to 2026-12_rev9 exit 2 and write nothing."""
+def test_export_rules_removes_the_file_of_the_earlier_name():
+    """--replaces removes the file under the earlier name after the export,
+    when an earlier run wrote it, so that Claude Code does not load the rules
+    twice. A file of the user under that name stays, with a warning, and so
+    does the export itself when --replaces names it."""
     with tempfile.TemporaryDirectory() as d:
-        out = Path(d) / 'ai-slop.md'
+        old, new = Path(d) / 'ai-slop.md', Path(d) / 'writing-rules.md'
+        assert run('export_rules.py', str(old))[0] == 0
+        rc, _, err = run('export_rules.py', str(new), f'--replaces={old}')
+        assert rc == 0 and new.is_file() and not old.exists(), (rc, err)
+        assert f'removed the earlier export {old}' in err, err
+        write(old, '# My own rules\n')
+        rc, _, err = run('export_rules.py', str(new), f'--replaces={old}')
+        assert rc == 0 and old.read_text(encoding='utf-8') == '# My own rules\n', (rc, err)
+        assert f'kept {old}' in err, err
+        rc, _, err = run('export_rules.py', str(new), f'--replaces={new}')
+        assert rc == 0 and new.is_file(), (rc, err)
+        rc, _, err = run('export_rules.py', str(new), f'--replaces={Path(d) / "missing.md"}')
+        assert rc == 0 and 'removed' not in err and 'kept' not in err, err
+        assert run('export_rules.py', str(new), '--replaces=')[0] == 2
+
+
+def test_export_rules_usage_errors():
+    """A missing output path, the rule sets for research articles and LaTeX,
+    and the --tropes option of the releases up to 2026-12_rev9 exit 2 and
+    write nothing."""
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d) / 'writing-rules.md'
         rc, _, err = run('export_rules.py')
         assert rc == 2 and 'usage' in err, (rc, err)
         for flag in ('--latex', '--scientific', '--tropes=x.md'):
@@ -4319,13 +4518,12 @@ def test_export_rules_usage_errors():
 # ---------- build_writing.py ----------
 
 def test_build_writing_assembles_layers():
-    """WRITING.md holds the header and every selected layer verbatim from its
+    """WRITING.md holds the header and every selected rule set verbatim from its
     first `## ` heading (self-check included). A heading that repeats one of
-    an earlier layer gets the layer name, so a LaTeX project lints clean. An
+    an earlier rule set gets the rule set name, so a LaTeX project lints clean. An
     existing file stays until --force is passed, and --scientific and --latex
-    select their layers."""
+    select their rule sets."""
     import json
-    import export_rules
     shared = SCRIPTS.parent / 'shared'
     with tempfile.TemporaryDirectory() as d:
         out = Path(d) / 'WRITING.md'
@@ -4358,15 +4556,15 @@ def test_build_writing_assembles_layers():
         rc, _, err = run('build_writing.py', str(out), '--force')
         assert rc == 0 and err.startswith('replaced '), (rc, err)
         general = out.read_text(encoding='utf-8')
-        assert 'Choose the verb tense by section' not in general, "scientific layer without a flag"
+        assert 'Choose the verb tense by section' not in general, "scientific rule set without a flag"
 
         sci = Path(d) / 'sci.md'
         rc, _, err = run('build_writing.py', str(sci), '--scientific', '--ste')
         assert rc == 0, (rc, err)
         sci_text = sci.read_text(encoding='utf-8')
         assert 'Choose the verb tense by section' in sci_text
-        assert 'Write LaTeX quotation marks' not in sci_text, "LaTeX layer without a flag"
-        assert 'Self-check before presenting text (STE)' in sci_text, "STE layer missing"
+        assert 'Write LaTeX quotation marks' not in sci_text, "LaTeX rule set without a flag"
+        assert 'Self-check before presenting text (STE)' in sci_text, "STE rule set missing"
 
         for argv in ((), (str(Path(d) / 'x.md'), '--tropes=x.md')):
             rc, _, err = run('build_writing.py', *argv)
@@ -4437,7 +4635,7 @@ def test_check_commit_message_rejects_violations():
         'unknown scope': ('feat(parser): add a mode\n\n- a\n', "scope 'parser'"),
         'empty scope': ('feat(): add a mode\n\n- a\n', "scope ''"),
         'release without a version': ('chore(release): publish the glossary\n\n- a\n',
-                                      'chore(release): YYYY-MM_revN'),
+                                      'chore(release): YYYY-0M_revN'),
         'release of another type': ('feat(release): 2026-12\n\n- a\n', 'chore(release)'),
         'subject of 73 characters': (f'docs: {x67}\n\n- a\n', '73 characters'),
         'period at the end': ('docs: fix a typo.\n\n- a\n', 'period'),
@@ -4498,14 +4696,14 @@ def test_check_commit_message_usage_errors():
         assert result.returncode == 2, f"{args}: rc={result.returncode} err={result.stderr!r}"
 
 
-AGENT_HOOK_FILES = ('scripts/check_commit_message.py', 'scripts/check_markdown_files.py', '.githooks/commit-msg',
+AGENT_HOOK_FILES = ('scripts/check_commit_message.py', 'scripts/check_markdown_files.py', '.githooks/commit-msg', 'GLOSSARY.md',
                     '.claude/settings.json', '.codex/hooks.json', '.pi/extensions/ai-slop-checks.ts')
 
 
 def _repository_with_agent_hooks(d, markdown=False):
     """A repository with copies of the commit message checker, the Markdown
-    checks, the Git hook, and the hooks of Claude Code, Codex, and pi of this
-    repository, links to the bundle helpers, and the tag 2026-11_rev9 on its
+    checks, the Git hook with the glossary that it reads, and the hooks of
+    Claude Code, Codex, and pi of this repository, links to the helper scripts of the plugin, and the tag 2026-11_rev9 on its
     first commit. With markdown, it also holds the limits checker, with the
     limits of LIMITS_CONFIG."""
     files = AGENT_HOOK_FILES + (('scripts/check_markdown_limits.py',) if markdown else ())
@@ -5042,7 +5240,7 @@ def test_check_prose_reads_latex_source_comments_and_the_optional_scans():
 
 def test_check_prose_rules_name_the_rules_of_the_layers():
     """Each row that check_prose.py prints names its rule by the bold name
-    and the key of a rule in the layers, as a review does, for the rows of
+    and the key of a rule in the rule sets, as a review does, for the rows of
     the glyph, reference, sentence, and glossary scans."""
     shared = SCRIPTS.parent / 'shared'
     names = {}
@@ -5063,6 +5261,65 @@ def test_check_prose_rules_name_the_rules_of_the_layers():
             'T.short-sentences'} <= {key for _, key in found}, found
     for rule, key in found:
         assert names.get(key) == rule.replace('\\*', '*'), (key, rule, names.get(key))
+
+
+CORE_TEXT = (PROSE_TEXT + '\nBoth fail. The fix has no effect. The file was written by the tool.\n\n'
+             f'The {" ".join(["word"] * 40)} end.\n')
+
+
+def test_check_prose_applies_only_the_rules_of_the_core():
+    """Without --ste, each row of check_prose.py names a rule of the core
+    that /ai-slop:init writes, also through the hooks after an edit in Claude Code,
+    Codex, and pi in this repository. With --ste, the same text gives rows of
+    the STE rule set, which the core does not list, so the text can fail the
+    test. The part with the hooks skips without jq or Node.js except in CI."""
+    import json
+    with tempfile.TemporaryDirectory() as d:
+        core = Path(d) / 'writing-rules.md'
+        rc, _, err = run('export_rules.py', str(core))
+        assert rc == 0, err
+        core_keys = set(re.findall(r'\(`([GSLTE]\.[a-z0-9-]+)`\)', core.read_text(encoding='utf-8')))
+        doc = Path(d) / 'notes.md'
+        write(doc, CORE_TEXT)
+
+        def keys(*args):
+            return {row[2] for row in _rows(run('check_prose.py', *args, str(doc))[2])}
+
+        default = keys()
+        assert len(default) >= 6 and default <= core_keys, sorted(default - core_keys)
+        outside = keys('--ste') - core_keys
+        assert outside and all(key.startswith('T.') for key in outside), sorted(outside)
+
+        if shutil.which('jq') is None or shutil.which('node') is None:
+            assert not os.environ.get('CI'), 'CI needs jq and Node.js for the test of the edit hooks'
+            print('  (skipped the hooks: no jq or Node.js)')
+            return
+        project = Path(d) / 'project'
+        project.mkdir()
+        _repository_with_agent_hooks(project, markdown=True)
+        target = project / 'notes.md'
+        write(target, CORE_TEXT)
+        lines = ''.join(f'+{line}\n' for line in CORE_TEXT.splitlines())
+        events = {
+            'claude': {'hook_event_name': 'PostToolUse', 'tool_name': 'Write',
+                       'tool_input': {'file_path': str(target), 'content': CORE_TEXT}},
+            'codex': {'hook_event_name': 'PostToolUse', 'tool_name': 'apply_patch',
+                      'tool_input': {'command': f'*** Begin Patch\n*** Add File: notes.md\n{lines}*** End Patch\n'}},
+        }
+        for client, event in events.items():
+            found = {row[2] for _, err in _run_hook_lines(project, client, event) for row in _rows(err)}
+            assert len(found) >= 6 and found <= core_keys, (client, sorted(found - core_keys))
+        write(Path(d) / 'driver.mjs', PI_DRIVER)
+        steps = [{'on': 'tool_result', 'event': {'toolName': 'write', 'toolCallId': 'c1', 'isError': False,
+                                                 'input': {'path': 'notes.md', 'content': CORE_TEXT},
+                                                 'content': [{'type': 'text', 'text': 'ok'}]}}]
+        ran = subprocess.run([shutil.which('node'), '--no-warnings', str(Path(d) / 'driver.mjs'),
+                              str(project / '.pi' / 'extensions' / 'ai-slop-checks.ts'), json.dumps(steps),
+                              str(project)], capture_output=True, text=True, env=HOOK_ENV)
+        assert ran.returncode == 0, ran.stderr
+        texts = '\n'.join(part['text'] for part in json.loads(ran.stdout)[0]['content'])
+        found = {row[2] for row in _rows(texts)}
+        assert len(found) >= 6 and found <= core_keys, ('pi', sorted(found - core_keys))
 
 
 def _posts(line, cwd):
@@ -5124,7 +5381,7 @@ def _setup(project, *args):
 def test_setup_hooks_copies_and_removes_the_checks():
     """setup_hooks.py copies the checks with the version into .ai-slop/hooks/
     and does not write a configuration of a client. The copy runs every input
-    and option without the bundle, and a copy that fails exits with 2, so
+    and option without the plugin, and a copy that fails exits with 2, so
     that a hook command lets the action proceed. A warning names a copy that
     Git ignores, and --off removes the copy, and .ai-slop/ only when nothing
     else is left in it."""
@@ -5511,11 +5768,9 @@ TESTS = [
     test_rule_layers_exist,
     test_rule_layers_lint_clean,
     test_no_dangling_rules_md_references,
-    test_verify_references_parses_bib,
-    test_verify_references_compare_verdicts,
-    test_verify_references_doi_paths,
-    test_verify_references_offline,
-    test_verify_references_no_doi_paths,
+    test_verify_references_compares_an_entry_with_the_record_of_its_doi,
+    test_verify_references_looks_up_a_title_without_a_doi,
+    test_verify_references_reports_a_failed_lookup_as_unchecked_offline,
     test_verify_references_subprocess_unchecked_no_network,
     test_verify_references_all_unreadable_exits_2,
     test_verify_references_partial_read_exits_0,
@@ -5565,7 +5820,6 @@ TESTS = [
     test_dblp_bibtex_finds_a_record_by_title,
     test_dblp_bibtex_usage_and_missing_dump,
     test_dblp_bibtex_braces_names_and_unmapped_characters,
-    test_verify_references_without_dblp_reports_unchecked,
     test_verify_references_resolves_datacite_dois_at_doi_org,
     test_verify_references_retries_a_rate_limit,
     test_verify_references_crossref_query_and_responses,
@@ -5579,17 +5833,19 @@ TESTS = [
     test_check_quotes_sources_dir_and_bad_json,
     test_first_party_prose_avoids_the_plain_words_seeds,
     test_first_party_prose_avoids_possessives_on_text_units,
+    test_first_party_prose_follows_the_glossary,
     test_scan_repeats_lists_pasted_and_partial_copies,
     test_scan_repeats_usage_and_unreadable_paths,
     test_scan_crossrefs_resolves_labels_across_files,
     test_scan_crossrefs_lists_reference_wording,
     test_scan_crossrefs_usage_and_unreadable_root,
     test_export_rules_writes_the_core_by_default,
-    test_export_rules_core_of_keeps_names_and_nesting,
+    test_export_rules_core_keeps_rules_nested_and_skips_fences,
     test_export_rules_writes_general_layer,
     test_export_rules_economist_and_combined_layers,
     test_export_rules_drops_only_the_self_check_section,
     test_export_rules_replaces_only_an_earlier_export,
+    test_export_rules_removes_the_file_of_the_earlier_name,
     test_export_rules_usage_errors,
     test_build_writing_assembles_layers,
     test_check_commit_message_accepts_the_format,
@@ -5607,6 +5863,7 @@ TESTS = [
     test_check_prose_checks_only_the_inserted_text,
     test_check_prose_reads_latex_source_comments_and_the_optional_scans,
     test_check_prose_rules_name_the_rules_of_the_layers,
+    test_check_prose_applies_only_the_rules_of_the_core,
     test_shell_line_reads_the_texts_that_a_command_posts,
     test_setup_hooks_copies_and_removes_the_checks,
     test_markdown_limits_hold_in_the_repository,

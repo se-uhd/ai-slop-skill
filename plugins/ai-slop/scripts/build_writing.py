@@ -2,31 +2,31 @@
 """build_writing.py OUTPUT [--scientific] [--latex] [--economist] [--ste] [--force]
 
 Write the WRITING.md of a project to OUTPUT: a header for the contributors of
-the project and the rule layers that the project calls for. The writing skill selects the layers and handles AGENTS.md and
+the project and the rule sets that the project calls for. The writing skill selects the rule sets and handles AGENTS.md and
 CLAUDE.md. This helper only writes OUTPUT, so the rules reach the file without
 being retyped.
 
-The general layer is always included. `--scientific` adds the scientific
-layer, `--latex` adds the scientific and LaTeX layers (a LaTeX paper is a
-research article), `--economist` adds the Economist layer, and `--ste` adds the
-STE layer. Each layer contributes everything from its first `## ` heading
+The general rule set is always included. `--scientific` adds the scientific
+rule set, `--latex` adds the scientific and LaTeX rule sets (a LaTeX paper is a
+research article), `--economist` adds the Economist rule set, and `--ste` adds the
+STE rule set. Each rule set contributes everything from its first `## ` heading
 onward, self-check included, in the order general, scientific, LaTeX,
-Economist, STE. The H1 title and intro paragraph of a layer, which describe
+Economist, STE. The H1 title and intro paragraph of a rule set, which describe
 the file and the skills that load it, are left out. A heading that repeats one
-of an earlier layer, such as the `## Voice` of the scientific layer, gets the
-name of its layer in parentheses, as the self-check headings do.
+of an earlier rule set, such as the `## Voice` of the scientific rule set, gets the
+name of its rule set in parentheses, as the self-check headings do.
 
 An existing OUTPUT is never replaced without `--force`, because the user may
 have edited it. With `/ai-slop:writing`, the agent asks the user first and
 passes `--force` on yes.
 
 A one-line summary goes to stderr: whether OUTPUT was created or replaced, the
-layers, and the size of the file.
+rule sets, and the size of the file.
 
 Exit codes
 ----------
   0  OUTPUT written.
-  2  usage error, a rule layer could not be read, or OUTPUT could not be
+  2  usage error, a rule set could not be read, or OUTPUT could not be
      written.
   3  OUTPUT exists and --force was not passed.
 """
@@ -37,10 +37,10 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import export_rules  # noqa: E402
 
-# (flag that selects the layer, file, label), in the order the layers stack.
-# The general layer has no flag, and `--latex` also selects the scientific
-# layer. The label, as in the self-check headings of the layers, tells apart a
-# heading that repeats one of an earlier layer, such as `## Voice`.
+# (flag that selects the rule set, file, label), in the order in which the rule sets apply.
+# The general rule set has no flag, and `--latex` also selects the scientific
+# rule set. The label, as in the self-check headings of the rule sets, tells apart a
+# heading that repeats one of an earlier rule set, such as `## Voice`.
 LAYERS = (
     (None, 'rules-general.md', 'general'),
     ('scientific', 'rules-scientific.md', 'scientific'),
@@ -93,7 +93,7 @@ def label_repeated_headings(text, label, seen):
 
 
 def build(bodies, version):
-    """Assemble WRITING.md from the layer bodies."""
+    """Assemble WRITING.md from the bodies of the rule sets."""
     parts = [
         '# Writing rules for this project',
         'These rules apply to all prose in this repository. They were generated '
@@ -133,7 +133,7 @@ def main(argv):
         try:
             text = (export_rules.SHARED / name).read_text(encoding='utf-8')
         except OSError as exc:
-            print(f"error: cannot read rule layer {name}: {exc}", file=sys.stderr)
+            print(f"error: cannot read rule set {name}: {exc}", file=sys.stderr)
             return 2
         body = export_rules.from_first_h2(text)
         bodies.append(label_repeated_headings(body, label, seen))

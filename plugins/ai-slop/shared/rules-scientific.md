@@ -1,7 +1,7 @@
-# Writing rules: scientific layer
+# Writing rules: scientific rule set
 
-This layer adds conventions for empirical research articles on top of
-`rules-general.md`. Load it together with the general layer when reviewing or
+This rule set adds conventions for empirical research articles on top of
+`rules-general.md`. Load it together with the general rule set when reviewing or
 writing a paper. Add `rules-latex.md` on top when the source is LaTeX. The
 rules here draw on APA style (7th ed.) and IEEE/ACM conventions for SE
 publications. The rationale behind the rules that a reader might push back on
@@ -9,7 +9,7 @@ is in `rules-rationale.md`, which the skills do not load.
 
 ## Research-coded phrases to avoid
 
-**Replace research-coded phrases** (`S.research-coded-phrases`). The general layer covers general AI vocabulary. The phrases below recur specifically in academic abstracts, introductions, and discussions. Do not use them.
+**Replace research-coded phrases** (`S.research-coded-phrases`). The general rule set covers general AI vocabulary. The phrases below recur specifically in academic abstracts, introductions, and discussions. Do not use them.
 
 - "aims to explore", as in "This study aims to explore how teams review generated code" -> "We study how teams review generated code"
 - "sheds light on", as in "sheds light on review delays" -> "explains review delays"

@@ -1,27 +1,27 @@
 # Rationale for the writing rules
 
-This file records the *why* behind the rules in the rule layers
+This file records the *why* behind the rules in the rule sets
 (`rules-general.md`, `rules-scientific.md`, `rules-latex.md`, and the optional
 `rules-economist.md` and `rules-ste.md`). It is documentation only. The
 `ai-slop:review`, `ai-slop:review-diff`, `ai-slop:review-repo`,
-`ai-slop:writing`, and `ai-slop:init` skills load the layers that their scope
-calls for. `ai-slop:revise` and `ai-slop:ground` reference only the layers
+`ai-slop:writing`, and `ai-slop:init` skills load the rule sets that their scope
+calls for. `ai-slop:revise` and `ai-slop:ground` reference only the rule sets
 (revise applies a finished report, and ground reads the grounding convention of
-the LaTeX layer). `ai-slop:glossary` reads the general terminology rules and
+the LaTeX rule set). `ai-slop:glossary` reads the general terminology rules and
 the project glossary. None of them read this file. Keeping the
-justification here lets the layers carry only the operative directive, example,
+justification here lets the rule sets carry only the operative directive, example,
 and exception for each rule, while the explanatory background that does not
 change how a rule is applied is kept in one place that a maintainer can consult.
 
 Not every rule has an entry. The mechanical rules carry their own short
-justification in the layer or need none. When a rule with an entry here
-changes, update both: the directive in the relevant layer and the
+justification in the rule set or need none. When a rule with an entry here
+changes, update both: the directive in the relevant rule set and the
 justification here. The sections below are grouped by topic. Each topic belongs to
-the general layer (any prose), the scientific layer (research articles), the
-LaTeX layer (markup mechanics), the Economist layer (core Economist style
-advice, on request), or the STE layer (Simplified Technical English, on
+the general rule set (any prose), the scientific rule set (research articles), the
+LaTeX rule set (markup mechanics), the Economist rule set (core Economist style
+advice, on request), or the STE rule set (Simplified Technical English, on
 request), and several cross-cutting topics have a
-principle in a lower layer and its mechanics in the LaTeX layer.
+principle in the general or the scientific rule set and its mechanics in the LaTeX rule set.
 
 ## Context before replacement
 
@@ -57,14 +57,14 @@ used an LLM. Concrete conventions, such as American spelling or required
 citation syntax, remain requirements, but a review should report a correction
 for a convention as a convention, not as a defect in meaning or reading flow.
 
-The thresholds of the general layer, such as two or three em-dashes per
+The thresholds of the general rule set, such as two or three em-dashes per
 page-equivalent of about 350 words or one-third passive sentences in a
-paragraph, are conventions of the bundle and not values from a study. A
+paragraph, are conventions of the plugin and not values from a study. A
 reviewer uses them in the same way as the counts above, to find the passages
 to judge. The hooks do not apply these thresholds. Each limit that the hooks
 or the Markdown checks of this repository apply without judgment has a
 stated reason: the entry for `T.short-sentences` explains the 35-word limit
-of the STE layer, and `scripts/markdown_limits.toml` gives the `source` of
+of the STE rule set, and `scripts/markdown_limits.toml` gives the `source` of
 each Markdown limit.
 
 ## Sources
@@ -88,19 +88,19 @@ The rules draw on these bodies of evidence:
 - IEEE and ACM author conventions for software-engineering venues, which take
   precedence over APA wherever the two diverge (most visibly on leading zeros
   before decimals).
-- ASD-STE100 Simplified Technical English, for the optional STE layer. The
-  layer adapts its rules on sentences, voice, paragraphs, word meanings, and
+- ASD-STE100 Simplified Technical English, for the optional STE rule set. The
+  rule set adapts its rules on sentences, voice, paragraphs, word meanings, and
   articles, and leaves out its dictionary of approved words.
 - ISO 704, *Terminology work: Principles and methods* (editions 2009 and
   2022), for the form of definitions (`G.definition-form`) and the entries of
   `GLOSSARY.md` (`shared/glossary-format.md`).
 
-The general layer adapts the patterns of the AI trope catalog at tropes.fyi
+The general rule set adapts the patterns of the AI trope catalog at tropes.fyi
 by Ossama Chaib (e.g., negative parallelism, magic adverbs, the "serves as"
-dodge), in the words of this bundle and with its exceptions. Up to 2026-12_rev9,
+dodge), in the words of this plugin and with its exceptions. Up to 2026-12_rev9,
 the skills fetched the catalog at runtime and a rule settled the conflicts between
-the catalog and the layers. An adapted rule has one wording, one key, and the
-exceptions of the bundle, so a report cites it like any other rule. The skills do
+the catalog and the rule sets. An adapted rule has one wording, one key, and the
+exceptions of the plugin, so a report cites it like any other rule. The skills do
 not need the network for it, and text from a web page no longer enters the prompt
 of a review. `scripts/check_tropes.py` keeps the adaptation current. Before
 each release, it compares the live catalog with a baseline of the hash of each
@@ -124,7 +124,7 @@ in AI-generated text than in human prose, and the excess makes a paragraph read
 as machine-written even when no single word is wrong. The table gives plainer
 substitutes so that each remaining use is a deliberate choice.
 
-"Significant" (`S.significant`) gets its own rule in the scientific layer because in empirical work it carries a precise
+"Significant" (`S.significant`) gets its own rule in the scientific rule set because in empirical work it carries a precise
 statistical meaning. Used as a generic intensifier it creates ambiguity about
 whether a statistical test was actually run, so it is reserved for reporting
 statistical results.
@@ -262,7 +262,7 @@ of readers, and generators tuned for fluency and concision strip redundancy.
   KL regularization made a model prefer "the old house's roof" to "the roof
   of the old house", an alternation that the training items never contained.
   The habit shows as a displaced of-form rather than as a high density. Before the
-  sweep for 2026-10_rev5, the prose of this bundle used "report's" 14 times
+  revision in 2026-10_rev5, the prose of this plugin used "report's" 14 times
   and "of the report" once. Usage guides allow 's on things, so the rule tests
   each instance for the relation that it compresses (a part, an attribute, or
   content) and keeps the form for a person, a named tool, a fixed phrase, and a
@@ -382,13 +382,13 @@ entscheidet durch Beschluss"), so a reader could object that the form is an
 established convention for norms. In a statute, every sentence is a norm, and
 its readers know it. Style guides, contribution guides, and instruction
 files for agents mix requirements with descriptions of tools and with
-reasons, as the rule layers of this bundle do, and there the mood of the verb
+reasons, as the rule sets of this plugin do, and there the mood of the verb
 is often the only mark of the difference. The present tense stays in a
 description of the behavior of a system, in a definition, and in a convention
 that the writer reports. A constitutive rule, which defines what counts as what
 ("a release is a commit with a tag"), is a definition and also stays in the
 present tense. An imperative marks a requirement as well as *must* does, and
-the rule layers use it for the writer or the reviewer who acts.
+the rule sets use it for the writer or the reviewer who acts.
 
 **Use the plural for a generalization from observation** (`G.generic-plural`)
 targets the reverse case, an observation in the form of a rule. Lawler
@@ -413,16 +413,16 @@ adverb such as *always* makes an indefinite singular generic acceptable with
 an incidental property (Cohen 2001), so a condition on one instance keeps the
 singular. A definition and the behavior that a system implements are rules,
 and the singular states them accurately, as in the documentation of the
-scripts of this bundle ("A warning needs judgment"). A plural requirement can be
+scripts of this plugin ("A warning needs judgment"). A plural requirement can be
 read as one obligation of the whole group ("Reviewers must submit a report"),
 and the singular puts the obligation on each member.
 
 The maintainers do not know of a study that compares how often AI text and
-human text use the singular generic. In the prose of this bundle, most
+human text use the singular generic. In the prose of this plugin, most
 sentences with an indefinite singular subject were definitions, requirements,
 and descriptions of what the scripts do, which the rule keeps. In observations
 about language models, readers, human writers and editors, style guides, and
-abstracts, the sweep for this rule changed the subject to the plural in 13
+abstracts, the revision for this rule changed the subject to the plural in 13
 sentences with an indefinite singular and in 3 with a generic definite. One
 plausible cause is the register of instructions, specifications, and
 documentation, in which the rule reading is correct and the singular is the
@@ -683,17 +683,17 @@ follow IEEE/ACM rather than APA, and BibTeX verification, which exists because
 AI-generated entries frequently carry wrong years, venues, page numbers, or
 hallucinated DOIs.
 
-## Economist layer
+## Economist rule set
 
 The optional `rules-economist.md` distills the introduction and first five
 chapters of Lane Greene's *Writing with Style: The Economist Guide* (2023).
 It focuses on editorial decisions rather than the alphabetical rulings and
 house mechanics in the later chapters. The book is neither bundled nor needed
-at runtime. The rules and examples are written for this bundle.
+at runtime. The rules and examples are written for this plugin.
 
 - **Preserve project and research conventions** (`E.precedence`). The book
   distinguishes useful writing principles from choices made for consistency
-  within a publication. Selecting this layer does not silently replace
+  within a publication. Selecting this rule set does not silently replace
   American spelling, the Oxford comma, or scientific reporting with Economist
   conventions. It also retains the general rule on *that* and project glossary
   terms, despite the book allowing some omissions and transparent synonyms.
@@ -707,7 +707,7 @@ at runtime. The rules and examples are written for this bundle.
 - **Choose familiar words without blurring meaning** (`E.precise-words`).
   Plain language helps only when the substitute means the same thing. A
   measured association is not automatically an action, and a technical
-  category is not interchangeable with one vivid example. The layer therefore
+  category is not interchangeable with one vivid example. The rule set therefore
   requires accurate equivalents instead of importing a list of preferred
   substitutions from the book.
 - **Make actors and actions clear** (`E.actors-and-actions`). The book favors
@@ -723,8 +723,8 @@ at runtime. The rules and examples are written for this bundle.
   Clark, Martin, and Mahowald (2026) find longer syntactic dependencies,
   standardized for sentence length, in the chat output of most frontier
   models than in human conversation, a smaller shift in coding, and none in
-  essays, which is why the general layer does not carry a rule on the gap
-  and this layer does.
+  essays, which is why the general rule set does not carry a rule on the gap
+  and this rule set does.
 - **Edit the argument before polishing sentences** (`E.structure-and-pace`).
   Editing begins with whether the document makes its intended case. A concise
   paragraph can still be in the wrong place or skip a step. Academic articles
@@ -740,7 +740,7 @@ at runtime. The rules and examples are written for this bundle.
   certainty nor false balance. Giving an objection fair weight and describing
   harm plainly can strengthen an argument without insults or euphemisms.
 - **Use imagery to clarify a specific relation** (`E.imagery`). The book
-  encourages original imagery and sometimes extended comparisons. The bundle
+  encourages original imagery and sometimes extended comparisons. The plugin
   keeps the narrower `G.no-figurative-language` limits, with STE narrowing them
   further when selected. The purpose is clear explanation, not compulsory
   wit, new metaphors, or imitation of a publication's voice.
@@ -753,28 +753,28 @@ at runtime. The rules and examples are written for this bundle.
 - **Match numerical detail to its purpose** (`E.number-precision`). The advice of the book
   is to limit numerical density and to round for general readers. A
   fixed quota or automatic conversion to fractions would discard information
-  needed in empirical papers, so the layer uses purpose and required precision
+  needed in empirical papers, so the rule set uses purpose and required precision
   instead. It retains scientific reporting and distinguishes statistical
   significance, practical importance, and causation.
 - **Keep the best version of the author's argument** (`E.keep-original`).
   In the editing chapter, editing means improving the document that the author
   intended, rather than substituting the editor's preferred document. This
   agrees with `G.context-first`. In a review, unresolved facts and interpretations
-  belong under author judgment, where revise mode cannot apply a speculative
+  belong under author judgment, where `/ai-slop:revise` cannot apply a speculative
   change. In other tasks, preserve the uncertain passage and raise necessary
   queries outside the document. The report format does not apply to ordinary replies.
 
-## STE layer
+## STE rule set
 
-The STE layer (`rules-ste.md`) loads only on request. Its rules come from
-ASD-STE100, a specification that makes technical documentation easier to
+The STE rule set (`rules-ste.md`) loads only on request. Its rules come from
+ASD-STE100, a standard that makes technical documentation easier to
 understand for readers whose first language is not English. The entries below
-cover where the layer departs from full STE and how it fits with the general
-layer.
+cover where the rule set departs from full STE and how it fits with the general
+rule set.
 
 - **Keep most sentences short** (`T.short-sentences`). ASD-STE100 limits a sentence
   in procedural text to 20 words and a sentence in descriptive text to 25. The
-  layer takes 25 as a target for all text and allows up to 35. A word count is
+  rule set takes 25 as a target for all text and allows up to 35. A word count is
   approximate. A statistics parenthetical adds words that a reader skims, and a
   citation adds none, so a cutoff at 25 would pass or flag a sentence on a
   difference of one or two counted words. The count also stands in for the
@@ -782,21 +782,21 @@ layer.
   point. A 28-word sentence can pass that test, and a 20-word sentence can fail
   it. Between 26 and 35 words, a reviewer must apply the test, and above 35
   the sentence must be split. The upper bound is the top of the range for a long sentence in
-  **Let sentence length follow the argument** (`G.sentence-length`), so the two layers agree on
+  **Let sentence length follow the argument** (`G.sentence-length`), so the two rule sets agree on
   length. A quotation or a literal string counts as one word
   (`T.quotations`, `T.literals`). The writer cannot shorten either one, so
   counting their words would flag sentences that cannot be fixed.
 - **Vary sentence length** (`T.vary-length`). A strict STE rewrite yields runs of short
   sentences of similar length. Uniform length is the low burstiness that the
-  general layer lists as a mark of machine-written text (`G.sentence-length`),
+  general rule set lists as a mark of machine-written text (`G.sentence-length`),
   so a strict rewrite makes prose plainer and more obviously generated at the
   same time. The changed rule requires contrast within the length band. Its
   example pairs a five-word sentence with a 24-word one, which stays within the
   STE target.
 - **Use active voice** (`T.active-voice`). A passive sentence can leave out its
   actor, and in technical text the actor is often what the reader needs to
-  know. The layer keeps one exception, the unknown actor, because the writer of
-  an active sentence would then have to invent an actor. The other exceptions in the general layer,
+  know. The rule set keeps one exception, the unknown actor, because the writer of
+  an active sentence would then have to invent an actor. The other exceptions in the general rule set,
   an irrelevant actor and a passive that reads better, are the judgments under
   which a writer leaves out an actor that the reader needs.
 - **Replace nominalizations with verbs** (`T.verbs-not-nouns`). "Make a decision" spends three
@@ -806,7 +806,7 @@ layer.
   passes over the pattern.
 - **Keep articles** (`T.keep-articles`). STE does not let a writer drop articles to
   shorten a sentence. The rule covers commit messages and code comments too,
-  although the general layer exempts that informal text from **Keep *that* in
+  although the general rule set exempts that informal text from **Keep *that* in
   formal prose** (`G.keep-that`). A dropped *that* costs the reader a re-read. A
   dropped article can remove the information whether a noun is new, generic, or
   already known, and the reader cannot recover it from word order.
@@ -816,13 +816,13 @@ layer.
   still rules out the stacked metaphors, asides, and vivid sentences common in
   AI prose. The cap narrows **Do not personify, and use figures of speech only with a clear purpose**
   (`G.no-figurative-language`) instead of overriding it, so STE mode never
-  allows an idiom that the general layer removes. The units (a reply, a headed
+  allows an idiom that the general rule set removes. The units (a reply, a headed
   section, a text without headings) are the spans that a reader takes in as
   one piece.
 - **Keep a sentence that a rewrite would weaken** (`T.keep-original`). An STE rewrite can drop a
   qualification that depends on two clauses at once, or flatten the emphasis
   that an argument needs. Forcing the rewrite would make the text less
-  accurate, while STE exists to make technical text less ambiguous. The layer
+  accurate, while STE exists to make technical text less ambiguous. The rule set
   does not leave a marker on a kept sentence. A marker in the source goes stale once
   someone edits the sentence, and each sentence that a review will not rewrite
   already appears in the review as an item for author judgment.

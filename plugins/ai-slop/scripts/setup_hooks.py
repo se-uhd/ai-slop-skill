@@ -7,7 +7,7 @@ the hooks of the project can call them without installing ai-slop.
 of the Git repository of the working directory, else the working directory.
 
 The copy contains check_prose.py and the modules that it imports
-(MODULES), with the version of the bundle in `VERSION`. A run replaces the
+(MODULES), with the version of the plugin in `VERSION`. A run replaces the
 copy, so running the script again updates the checks. The script does not
 write a configuration of an agent client or of Git: the project calls
 `.ai-slop/hooks/check_prose.py` from its own hooks, as docs/hooks.md

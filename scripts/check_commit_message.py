@@ -14,7 +14,7 @@ in AGENTS.md requires:
 The subject follows Conventional Commits 1.0.0 with a type from TYPES, has at
 most 72 characters, and does not end with a period. The scope is optional and
 is a skill name or one of SCOPES. A release commit has the subject
-`chore(release): YYYY-MM_revN`. A blank line and 1 to 5 bullets follow, each
+`chore(release): YYYY-0M_revN`. A blank line and 1 to 5 bullets follow, each
 line of a bullet has at most 72 characters, and the trailers form the last
 paragraph.
 
@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / 'plugins' / 'ai-slop' / 'skills'
 
 TYPES = ('feat', 'fix', 'docs', 'refactor', 'test', 'build', 'ci', 'chore', 'perf', 'revert')
-# The scopes besides the skill names: the five rule layers, the helpers under
+# The scopes besides the skill names: the five rule sets, the helpers under
 # plugins/ai-slop/scripts/, the vendored Markdown linter, the plugin,
 # marketplace, and pi manifests, and a release.
 SCOPES = ('general', 'scientific', 'latex', 'economist', 'ste',
@@ -105,7 +105,7 @@ def check_subject(subject, scopes):
         if scope is not None and scope not in scopes:
             errors.append(f"the scope '{scope}' is not one of {', '.join(scopes)}")
         if scope == 'release' and (kind != 'chore' or not RELEASE.fullmatch(description)):
-            errors.append("a release commit has the subject 'chore(release): YYYY-MM_revN'")
+            errors.append("a release commit has the subject 'chore(release): YYYY-0M_revN'")
     if len(subject) > MAX_SUBJECT:
         errors.append(f'the subject has {len(subject)} characters, more than {MAX_SUBJECT}')
     if subject.endswith('.'):

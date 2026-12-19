@@ -1,17 +1,17 @@
 ---
 name: hooks
-description: Copy the deterministic checks of ai-slop into one project, so that its hooks can check the prose that agents write, or remove the copy. The checks do not depend on an agent client. Each project calls `.ai-slop/hooks/check_prose.py` with plain arguments from the hooks of its clients and from its Git hooks, and exit code 1 marks an issue. Use when the user asks to set up, update, or remove the writing hooks, or runs `/ai-slop:hooks`. Writes `.ai-slop/hooks/` into the project, and the hook commands of a client only on request. `--off` removes the copy.
+description: Copy the deterministic checks of ai-slop into one project, so that its hooks can check the prose that agents write, or remove the copy. The checks do not depend on an agent client. Each project calls `.ai-slop/hooks/check_prose.py` from the hooks of its clients and from its Git hooks, with command-line options and the text or the files to check, and exit code 1 marks an issue. Use when the user asks to set up, update, or remove the writing hooks, or runs `/ai-slop:hooks`. Writes `.ai-slop/hooks/` into the project, and the hook commands of a client only on request. `--off` removes the copy.
 license: CC-BY-4.0
 metadata:
   version: "2026-12_rev12"
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 
-# AI Slop Review: hooks mode
+# AI Slop: hooks
 
-This skill copies the checks of ai-slop into one project, or removes them. `check_prose.py` applies the deterministic scans that the review skills run first: the glyph scan, the reference scan, and the repeat scan, plus the sentence scan of the STE layer with `--ste` and the glossary scan with `--glossary`. An issue is a row that does not need judgment, such as an em-dash or an arrow in prose, and it sets exit code 1. A warning needs judgment, so it does not change the exit code. The rules that need judgment stay with `/ai-slop:review` and its variants.
+This skill copies the checks of ai-slop into one project, or removes them. `check_prose.py` applies the deterministic scans that the review skills run first: the glyph scan, the reference scan, and the repeat scan, plus the sentence scan of the STE rule set with `--ste` and the glossary scan with `--glossary`. An issue is a row that does not need judgment, such as an em-dash or an arrow in prose, and it sets exit code 1. A warning needs judgment, so it does not change the exit code. The rules that need judgment stay with `/ai-slop:review` and its variants.
 
-**Scope.** The checks do not depend on the agent clients that call them. The project calls them from its own hooks, with one hook command per hook that reads the event of the client and passes plain arguments, so a change of a client needs a change of that hook command and not a release of ai-slop. The skill writes into the project only, never into a global configuration.
+**Scope.** The checks do not depend on the agent clients that call them. The project calls them from its own hooks, with one hook command per hook that reads the event of the client and passes the text or the path that the check needs, so a change of a client needs a change of that hook command and not a release of ai-slop. The skill writes into the project only, never into a global configuration.
 
 ## Client and paths
 
@@ -35,7 +35,7 @@ Do not invoke when the user wants to audit existing text (use `/ai-slop:review`,
 
 ## Workflow
 
-1. **Run the helper.** Run `python3 "<skill-dir>/../../scripts/setup_hooks.py" [<project>] [--off]`. Without `--off`, it copies `check_prose.py` and the scans that it imports into `.ai-slop/hooks/`, with the version of the bundle in `VERSION`, and replaces an earlier copy. With `--off`, it removes `.ai-slop/hooks/`. On exit code 2, such as for a usage error, a missing project directory, or a file that it cannot write, pass the message on and stop.
+1. **Run the helper.** Run `python3 "<skill-dir>/../../scripts/setup_hooks.py" [<project>] [--off]`. Without `--off`, it copies `check_prose.py` and the scans that it imports into `.ai-slop/hooks/`, with the version of the plugin in `VERSION`, and replaces an earlier copy. With `--off`, it removes `.ai-slop/hooks/`. On exit code 2, such as for a usage error, a missing project directory, or a file that it cannot write, pass the message on and stop.
 
 2. **Explain the calls.** Tell the user which input of `check_prose.py` each hook passes. The section "Call the checks from an agent client" of <https://github.com/se-uhd/ai-slop-skill/blob/main/docs/hooks.md> lists them, and the section "Call the checks from Git" gives the Git hook for commit messages:
    - before a shell command: `--shell-command`, with the command on stdin
@@ -61,5 +61,5 @@ Do not invoke when the user wants to audit existing text (use `/ai-slop:review`,
 ## Constraints
 
 - **Project only.** Never write into the global configuration of a client.
-- **No client code in the copy.** The copy takes plain arguments. Only the hook commands in the configuration of the project read the event of a client.
+- **No client code in the copy.** The copy reads files or stdin and takes command-line options. Only the hook commands in the configuration of the project read the event of a client.
 - **No commits.** Leave the new files in the working tree. The user inspects them with `git diff` and commits when satisfied.

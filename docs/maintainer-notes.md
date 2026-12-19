@@ -16,7 +16,7 @@ Releases must follow the release protocol in `AGENTS.md`. Run the smoke suite wi
 
 ## Checking the trope catalog
 
-The general layer adapts the patterns of the AI trope catalog at tropes.fyi, and the skills do not load the catalog. Before each release, check whether the catalog changed:
+The general rule set adapts the patterns of the AI trope catalog at tropes.fyi, and the skills do not load the catalog. Before each release, check whether the catalog changed:
 
 ```bash
 python3 scripts/check_tropes.py
@@ -46,5 +46,7 @@ claude plugin validate .claude-plugin/marketplace.json
 ```
 
 To check the pi manifest, run `pi -e .` from the repository root. Pi lists the ten skills at startup and reports any skill warnings.
+
+The root `package.json` is the pi package manifest, and it has no `version` field on purpose. Pi pins a git install to a release tag, so the tag carries the version, and the version strings stay at thirteen. The manifest lists `./plugins/ai-slop/skills` under `pi.skills`, so pi finds a new skill directory without a change of the manifest. `test_pi_package_manifest` in the smoke suite enforces both.
 
 If a user reports `Failed to install: This plugin uses a source type your Claude Code version does not support`, do not assume that the problem is the `source` field. Claude Code emits that same message for any unrecognized key in either manifest. Run `claude plugin validate` first. The validator reports the real error.

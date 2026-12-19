@@ -6,7 +6,9 @@ The checks against `ai-slop-report.md` and `WRITING.md`:
                                 block, or a `#### Finding N` block of an
                                 older report, is missing one of the four labels
                                 (`**Rule:**`, `**Location:**`, `**Quote:**`,
-                                `**Suggested revision:**`).
+                                `**Suggested change:**`). A report from a
+                                release before 2026-12_rev13 has
+                                `**Suggested revision:**` in place of the last.
   writing-md-structure          `WRITING.md`: an H1 after the title. A
                                 WRITING.md is recognized by its H1, which
                                 `/ai-slop:writing` writes as "Writing rules for
@@ -23,11 +25,12 @@ SKILL_NAME = "ai-slop"
 
 REPORT_H1_BODY = "AI Slop Review"
 WRITING_H1_BODIES = ("Writing rules for this project", "Writing rules for this paper")
+# Each tuple holds the label of an issue block and its names in older reports.
 ISSUE_LABELS = (
-    "**Rule:**",
-    "**Location:**",
-    "**Quote:**",
-    "**Suggested revision:**",
+    ("**Rule:**",),
+    ("**Location:**",),
+    ("**Quote:**",),
+    ("**Suggested change:**", "**Suggested revision:**"),
 )
 
 # A report from a release before 2026-12_rev11 has `#### Finding N` blocks.
@@ -98,11 +101,11 @@ def schema_findings(text, path):
     if is_report:
         for header_line, content in issue_blocks:
             joined = '\n'.join(content)
-            for label in ISSUE_LABELS:
-                if label not in joined:
+            for labels in ISSUE_LABELS:
+                if not any(label in joined for label in labels):
                     issues.append((
                         header_line, 'issue-block-missing-label',
-                        f'Issue block is missing {label}',
+                        f'Issue block is missing {labels[0]}',
                     ))
 
     if is_writing:

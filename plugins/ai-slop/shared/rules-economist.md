@@ -1,15 +1,15 @@
-# Writing rules: Economist layer
+# Writing rules: Economist rule set
 
-This optional layer loads with `--economist`. It distills the core writing
+This optional rule set loads with `--economist`. It distills the core writing
 advice of Lane Greene's *Writing with Style: The Economist Guide* (2023),
 especially the introduction and chapters 1 through 5. The rules and examples
-below are written for this bundle. The book is not bundled or required at
+below are written for this plugin. The book is not bundled or required at
 runtime. Reasons for the choices are in `rules-rationale.md`.
 
 ## Scope and conventions
 
-- **Apply the core advice to prose in scope** (`E.scope`). Apply this layer, adapted from Lane Greene's *Writing with Style: The Economist Guide* (2023), to documents, comments, commit messages, review reports, and assistant replies written or edited in Economist mode. Leave quotations, code, identifiers, commands, URLs, and other literal strings unchanged. In a review, apply the rules to the requested document, changed lines, or repository, as the selected workflow requires.
-- **Preserve project and research conventions** (`E.precedence`). This layer adds editorial guidance to the general, scientific, and LaTeX layers. Their explicit conventions still apply, including American spelling, singular *data*, the Oxford comma, retained *that* in formal prose, terminology, citations, and statistical reporting. Project instructions and explicit user choices take precedence. `--economist` does not select British English or reproduce every Economist house convention. With `--ste`, also apply the stricter STE limits on sentence length, passive voice, and stylistic devices. Never change a claim, remove a qualification, or invent a fact for readability alone.
+- **Apply the core advice to prose in scope** (`E.scope`). Apply this rule set, adapted from Lane Greene's *Writing with Style: The Economist Guide* (2023), to documents, comments, commit messages, review reports, and assistant replies written or edited in Economist mode. Leave quotations, code, identifiers, commands, URLs, and other literal strings unchanged. In a review, apply the rules to the requested document, changed lines, or repository, as the selected workflow requires.
+- **Preserve project and research conventions** (`E.precedence`). This rule set adds editorial guidance to the general, scientific, and LaTeX rule sets. Their explicit conventions still apply, including American spelling, singular *data*, the Oxford comma, retained *that* in formal prose, terminology, citations, and statistical reporting. Project instructions and explicit user choices take precedence. `--economist` does not select British English or reproduce every Economist house convention. With `--ste`, also apply the stricter STE limits on sentence length, passive voice, and stylistic devices. Never change a claim, remove a qualification, or invent a fact for readability alone.
 
 ## Readers and words
 
@@ -19,7 +19,7 @@ runtime. Reasons for the choices are in `rules-rationale.md`.
 ## Sentences and argument
 
 - **Make actors and actions clear** (`E.actors-and-actions`). When who did what matters, name the actor supported by the text and put the action in the verb. For example, "The maintainers carried out the rejection of the patch" can become "The maintainers rejected the patch." An active sentence with an evasive subject can still conceal responsibility. Keep a passive that preserves the topic or connects known information to new information, or when the actor is unknown or irrelevant (`G.active-voice`). Ask for author judgment when naming the actor would require a guess.
-- **Make sentences easy to follow on first reading** (`E.sentence-flow`). Keep the main subject and verb close enough that the reader can follow their connection. Reduce nested clauses and interruptions when they delay the point. Introduce information in an order that connects it to what the reader already knows. Use short sentences for direct points and longer ones for relationships that belong together. Keep useful conjunctions and qualifications, and vary rhythm when that improves the passage. This layer does not set a word limit or require length variation. Do not edit a clear sentence for its length alone.
+- **Make sentences easy to follow on first reading** (`E.sentence-flow`). Keep the main subject and verb close enough that the reader can follow their connection. Reduce nested clauses and interruptions when they delay the point. Introduce information in an order that connects it to what the reader already knows. Use short sentences for direct points and longer ones for relationships that belong together. Keep useful conjunctions and qualifications, and vary rhythm when that improves the passage. This rule set does not set a word limit or require length variation. Do not edit a clear sentence for its length alone.
 - **Edit the argument before polishing sentences** (`E.structure-and-pace`). Check what each paragraph contributes and whether the sequence supports the intended explanation or conclusion. Repair missing connections before changing individual words. Develop one point per paragraph, with the evidence and qualification it needs. Give difficult reasoning enough explanation or an example, and shorten routine background that delays the point. Use headings, tables, or figures when they make the material easier to follow. Preserve the structure required by the genre, including research questions, methods, results, and limitations in a paper. Do not invent anecdotes or impose a news-story opening on an academic article.
 - **Remove words that do not add meaning** (`E.concision`). Delete repetition, empty lead-ins, redundant modifiers, and unnecessary nominalizations when the shorter version preserves meaning and flow. Prefer a positive statement to a tangle of negatives when the two are equivalent. "The logs do not exclude a timeout" cannot become "The logs show a timeout." Keep words that distinguish scope, uncertainty, time, or logical relations, including articles and clause markers. Stop shortening when further deletion would make the reader reconstruct missing information (`G.context-first`).
 
@@ -31,7 +31,7 @@ runtime. Reasons for the choices are in `rules-rationale.md`.
 ## Numbers
 
 - **Give numbers a basis for comparison** (`E.number-context`). Supply the unit, denominator, baseline, and time period needed to understand a number. Explain scale with a relevant comparison, and compare equivalent measures over compatible periods. Specify the kind of average when it affects interpretation. Distinguish a relative percentage change from a percentage-point change. A rise from 12% to 18% is six percentage points, or a 50% relative increase. Give the absolute baseline for a relative risk when available. If essential context is missing, follow `E.keep-original` rather than guessing.
-- **Match numerical detail to its purpose** (`E.number-precision`). Select the figures that support the point and explain what they show. Put a dense set of results in a table when that helps readers compare them. Round or use an approximate fraction only when the approximation is marked and the lost precision is unimportant to the task. Preserve exact measurements, uncertainty, sample sizes, statistical results, and reproduction details where they are needed (scientific layer: `S.exact-p-values`, `S.effect-sizes`). A significance test alone establishes neither causation nor practical importance. This layer does not impose a quota for numbers per paragraph or an automatic rounding rule.
+- **Match numerical detail to its purpose** (`E.number-precision`). Select the figures that support the point and explain what they show. Put a dense set of results in a table when that helps readers compare them. Round or use an approximate fraction only when the approximation is marked and the lost precision is unimportant to the task. Preserve exact measurements, uncertainty, sample sizes, statistical results, and reproduction details where they are needed (scientific rule set: `S.exact-p-values`, `S.effect-sizes`). A significance test alone establishes neither causation nor practical importance. This rule set does not impose a quota for numbers per paragraph or an automatic rounding rule.
 
 ## Editorial judgment
 
@@ -39,7 +39,7 @@ runtime. Reasons for the choices are in `rules-rationale.md`.
 
 ## Self-check before presenting text (Economist)
 
-1. **Scope and conventions** (`E.scope`, `E.precedence`). Apply the layer only within the requested scope. Preserve literal material and the selected project, research, and STE conventions.
+1. **Scope and conventions** (`E.scope`, `E.precedence`). Apply the rule set only within the requested scope. Preserve literal material and the selected project, research, and STE conventions.
 2. **Reader knowledge** (`E.reader-knowledge`). Explain unfamiliar roles and necessary terms for the intended audience. Remove needless acronyms without changing established terminology.
 3. **Word choice** (`E.precise-words`). Prefer a familiar equivalent where it preserves meaning. Keep necessary technical and conceptual distinctions.
 4. **Actors and actions** (`E.actors-and-actions`). Use only actors established by the source, and preserve a passive that suits the passage.
