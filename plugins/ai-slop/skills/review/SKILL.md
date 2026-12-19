@@ -3,7 +3,7 @@ name: review
 description: Review a document (LaTeX, PDF, or plain prose) for AI slop and rule violations. Use when the user asks to check, audit, or review a draft (a `.tex`, `.pdf`, or text file) or other prose for AI tropes and, for research papers, for statistical reporting, citations, BibTeX correctness, and hallucinated references. The general rules apply by default. `--scientific` adds the scientific rule set, LaTeX source loads all three, and `--ste` adds the Simplified Technical English (STE) rule set to any input. `--economist` adds core Economist style advice. Writes a structured Markdown report with concrete suggested changes that `/ai-slop:revise` can apply.
 license: CC-BY-4.0
 metadata:
-  version: "2026-12_rev13"
+  version: "2026-12_rev14"
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 

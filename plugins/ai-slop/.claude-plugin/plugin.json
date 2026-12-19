@@ -1,6 +1,6 @@
 {
   "name": "ai-slop",
-  "version": "2026-12_rev13",
+  "version": "2026-12_rev14",
   "description": "Catches AI slop in any prose and adds a scientific rule set for empirical software engineering papers (voice and tense, statistical reporting per APA/IEEE/ACM, citations) and a LaTeX rule set (BibTeX checks, verification of references against CrossRef and DBLP, citation macros, grounding comments). Both rule sets load automatically for .tex source, and --scientific opts a non-LaTeX manuscript into the scientific rule set. The optional --ste and --economist rule sets apply Simplified Technical English rules and core Economist style advice to any prose. The general rule set adapts the patterns of the AI trope catalog by Ossama Chaib at tropes.fyi. /ai-slop:review-repo reviews the text of a whole code repository, including comments, user-facing strings, and UI text. /ai-slop:glossary and /ai-slop:glossary-repo build or maintain a GLOSSARY.md for a document or a repository and check its terminology against it. /ai-slop:hooks copies the deterministic checks into one project, so that the hooks of its agent clients and its Git hooks can check the prose that agents write.",
   "homepage": "https://github.com/se-uhd/ai-slop-skill",
   "repository": "https://github.com/se-uhd/ai-slop-skill",

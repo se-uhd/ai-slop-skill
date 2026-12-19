@@ -3,7 +3,7 @@ name: hooks
 description: Copy the deterministic checks of ai-slop into one project, so that its hooks can check the prose that agents write, or remove the copy. The checks do not depend on an agent client. Each project calls `.ai-slop/hooks/check_prose.py` from the hooks of its clients and from its Git hooks, with command-line options and the text or the files to check, and exit code 1 marks an issue. Use when the user asks to set up, update, or remove the writing hooks, or runs `/ai-slop:hooks`. Writes `.ai-slop/hooks/` into the project, and the hook commands of a client only on request. `--off` removes the copy.
 license: CC-BY-4.0
 metadata:
-  version: "2026-12_rev13"
+  version: "2026-12_rev14"
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 

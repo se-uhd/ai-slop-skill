@@ -4,6 +4,8 @@ Notable changes to the ai-slop plugin. The plugin uses CalVer and numbers the re
 
 ## [Unreleased]
 
+## [2026-12_rev14] - 2026-12-19
+
 ### Changed
 
 - `test_first_party_prose_follows_the_glossary` also reads the YAML front matter of the Markdown files and the descriptions in the JSON files. `scan_repo.py` skips these lines, so the test did not find the words to avoid in the descriptions of the skills and the manifests. The test also splits the words that a hyphen joins, such as "general-layer", because the table of words to avoid matches only whole words.
