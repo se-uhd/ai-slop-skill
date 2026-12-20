@@ -3,7 +3,7 @@ name: write-repo-glossary
 description: Write or update GLOSSARY.md for a whole repository, and check the terminology of the repository against it. Use when the user asks for a glossary of a code base, a project, or a paper repository. Reads every text file of the repository through the text extraction of the plugin, including the comments and prose string literals of source code, and the identifiers that name each concept. Checks each term against sources outside the repository. Flags competing names, conflicting meanings, undefined terms, uses of deprecated terms, and newly invented labels for existing concepts. Writes a glossary and a terminology report grouped by file. --ste adds the Simplified Technical English rule set. Does not change the repository files that it checks. To check a repository against its glossary without changing the glossary, use check-repo-glossary. To convert an existing glossary to the format of the plugin, use convert-repo-glossary. For one document, use write-glossary.
 license: CC-BY-4.0
 metadata:
-  version: "2026-12_rev15"
+  version: "2026-12_rev16"
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 

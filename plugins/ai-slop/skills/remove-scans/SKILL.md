@@ -3,7 +3,7 @@ name: remove-scans
 description: Remove the copy of the scans of ai-slop that copy-scans wrote into `.ai-slop/hooks/` of one project. Use when the user asks to remove or turn off the writing hooks of ai-slop in a project, or runs `/ai-slop:remove-scans`. Removes only the copy. The hook commands that call it stay, and they then let every action proceed.
 license: CC-BY-4.0
 metadata:
-  version: "2026-12_rev15"
+  version: "2026-12_rev16"
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 

@@ -4,6 +4,8 @@ Notable changes to the ai-slop plugin. The plugin uses CalVer and numbers the re
 
 ## [Unreleased]
 
+## [2026-12_rev16] - 2026-12-20
+
 ### Changed
 
 - The file that `/ai-slop:install-global-writing-rules` writes has a new instruction for commit messages. The agent must run the check of a commit message in a command of its own and judge each warning before it runs `git commit`. A warning does not stop a chained commit, so the agent can otherwise read the warning after the commit.

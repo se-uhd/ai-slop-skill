@@ -3,7 +3,7 @@ name: copy-scans
 description: Copy the deterministic scans of ai-slop and their runners into `.ai-slop/hooks/` of one project, so that the hooks of the project can scan the prose that agents write. The runners do not depend on an agent client. Each runner takes command-line options and the text or the files to scan, and exit code 1 marks an issue. Use when the user asks to set up or update the writing hooks of ai-slop in a project, or runs `/ai-slop:copy-scans`. Writes only `.ai-slop/hooks/`. To write the hook commands that call the runners, use write-hook-commands. To remove the copy, use remove-scans.
 license: CC-BY-4.0
 metadata:
-  version: "2026-12_rev15"
+  version: "2026-12_rev16"
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 
