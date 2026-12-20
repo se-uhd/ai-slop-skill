@@ -207,7 +207,9 @@ def header(today, version, kind):
         'text that the task leaves alone. Code, identifiers, and quoted '
         'material stay as written. Where the writing conventions of a project '
         'differ, the conventions of the project apply. Check each text against '
-        'these rules before you present it.',
+        'these rules before you present it. For a commit message, run the check '
+        'in a command of its own, and judge each warning before you run '
+        '`git commit`, since a warning does not stop a chained commit.',
         f'{EXPORT_MARK} on {today} from the '
         '[ai-slop-skill](https://github.com/se-uhd/ai-slop-skill) '
         f'(skill version {version}). It holds {kind} of the writing rules '
