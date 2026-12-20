@@ -7,6 +7,7 @@ Notable changes to the ai-slop plugin. The plugin uses CalVer and numbers the re
 ### Changed
 
 - The file that `/ai-slop:install-global-writing-rules` writes has a new instruction for commit messages. The agent must run the check of a commit message in a command of its own and judge each warning before it runs `git commit`. A warning does not stop a chained commit, so the agent can otherwise read the warning after the commit.
+- `_vendor/` comes from pymarkdown-skill 0.5.1, with PyYAML 6.0.5 and wcwidth 0.9.6. PyMarkdown stays at 0.9.40, because 0.9.43 still reports md029 on some correctly numbered ordered lists.
 
 ## [2026-12_rev15] - 2026-12-20
 
