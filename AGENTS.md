@@ -131,10 +131,11 @@ a pushed tag that others can pull:
 - **Commit messages must also follow the general rule set.** They are prose, and
   `/ai-slop:review-repo` scans them with every other file. Correcting a pushed
   message means rewriting history, which rule 3 above allows only as a
-  deliberate repair, so the check must happen before `git commit`. The
-  recurring failures are a semicolon joining two independent clauses, a literal
-  em-dash glyph (U+2014), a British spelling, and a comma splice. A semicolon
-  in a parenthetical list, in quoted output, or in a code span may stay.
+  deliberate repair. Run `scripts/check_commit_format.py` and the scan
+  `plugins/ai-slop/scripts/scan_commit_message.py --glossary=GLOSSARY.md` on
+  the message file in a command of its own, judge each warning, and commit
+  and tag in a later command. A warning does not stop a chained `git commit`.
+  `docs/maintainer-notes.md` lists the recurring failures.
 - **The general rule set adapts the trope catalog of tropes.fyi.** The skills
   do not load the catalog, and the plugin must not contain a copy of it. When
   `scripts/check_trope_catalog.py` reports a new or changed entry, decide

@@ -26,7 +26,7 @@ The script compares the live catalog with `scripts/trope-catalog-baseline.json`,
 
 ## Commit messages
 
-Commit messages must follow Conventional Commits with a body of short bullets, as `AGENTS.md` requires. `scripts/check_commit_format.py` checks the format of one message. Enable its Git hook in your clone with `git config core.hooksPath .githooks`. The hook also runs `scan_commit_message.py`, so it checks the commits of every client and of a person. The workflow `check-commit-messages.yml` runs `scripts/check_commit_range.py` on the commits of each pull request and of each push to `main`.
+Commit messages must follow Conventional Commits with a body of short bullets, as `AGENTS.md` requires. `scripts/check_commit_format.py` checks the format of one message. Enable its Git hook in your clone with `git config core.hooksPath .githooks`. The hook also runs `scan_commit_message.py`, so it checks the commits of every client and of a person. Its warnings do not stop the commit, so run the scan on the message before `git commit`, as `AGENTS.md` says. The recurring failures are a semicolon joining two independent clauses, a literal em-dash glyph (U+2014), a British spelling, and a comma splice. A semicolon in a parenthetical list, in quoted output, or in a code span may stay. The workflow `check-commit-messages.yml` runs `scripts/check_commit_range.py` on the commits of each pull request and of each push to `main`.
 
 ## Markdown checks
 
