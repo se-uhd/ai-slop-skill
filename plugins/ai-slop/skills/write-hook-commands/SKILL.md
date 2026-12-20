@@ -3,7 +3,7 @@ name: write-hook-commands
 description: Write the hook commands of Claude Code, Codex, or pi, and the Git hook for commit messages, that call the runners of the scans that copy-scans copied into `.ai-slop/hooks/` of one project. Use when the user asks for the hooks of ai-slop in the configuration of an agent client or in Git, or runs `/ai-slop:write-hook-commands`. Writes only the hook configuration of the project for the clients that the user names, and keeps every other entry. Run copy-scans first.
 license: CC-BY-4.0
 metadata:
-  version: "2026-12_rev14"
+  version: "2026-12_rev15"
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 

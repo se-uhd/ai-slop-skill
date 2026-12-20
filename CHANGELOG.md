@@ -4,6 +4,8 @@ Notable changes to the ai-slop plugin. The plugin uses CalVer and numbers the re
 
 ## [Unreleased]
 
+## [2026-12_rev15] - 2026-12-20
+
 ### Added
 
 - `/ai-slop:check-glossary` checks a `GLOSSARY.md` and the terms of a document without a change to either file. `/ai-slop:convert-glossary` converts a glossary to the format of `shared/glossary-format.md`. Before this release, `/ai-slop:glossary --check` and `/ai-slop:glossary --convert` did these tasks.

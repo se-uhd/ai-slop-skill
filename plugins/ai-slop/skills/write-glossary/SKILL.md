@@ -3,7 +3,7 @@ name: write-glossary
 description: Write or update GLOSSARY.md for a document, and check the terminology of the document against it. Use when the user asks for a glossary of a paper or document, proposed definitions, or a check that the literature of a field uses each term. Checks each term against the literature and the standards of the field of the document. Flags competing names, conflicting meanings, undefined terms, and newly invented labels for existing concepts. Supports LaTeX, PDF, Markdown, and plain text, and finds the main document when no filename is supplied. Writes a glossary and a terminology report. --ste adds the Simplified Technical English rule set. Does not rewrite the document. To check a document against its glossary without changing the glossary, use check-glossary. To convert an existing glossary to the format of the plugin, use convert-glossary. For the text of a whole repository, use write-repo-glossary.
 license: CC-BY-4.0
 metadata:
-  version: "2026-12_rev14"
+  version: "2026-12_rev15"
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 

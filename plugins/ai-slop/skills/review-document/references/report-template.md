@@ -6,7 +6,7 @@ The report must keep this schema so that `/ai-slop:apply-review-report` can pars
 # AI Slop Review
 
 **Paper:** <path>
-**Skill version:** 2026-12_rev14
+**Skill version:** 2026-12_rev15
 **Reviewed:** <ISO 8601 date>
 
 > This report applies the writing rules at

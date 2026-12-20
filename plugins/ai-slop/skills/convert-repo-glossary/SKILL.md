@@ -3,7 +3,7 @@ name: convert-repo-glossary
 description: Convert an existing glossary of a repository into the GLOSSARY.md format of the plugin and its definitions into the form of ISO 704, run the term check on every term, and check the repository against the converted glossary. Use when the user asks to convert, migrate, or reformat the glossary of a code base, a project, or a paper repository, or to rewrite its definitions. Lists each old entry with its new row, so that the authors can check that no content was lost. Reads every text file of the repository through the text extraction of the plugin. --ste adds the Simplified Technical English rule set. Does not change the other files of the repository. To create a glossary, use write-repo-glossary. For the glossary of one document, use convert-glossary.
 license: CC-BY-4.0
 metadata:
-  version: "2026-12_rev14"
+  version: "2026-12_rev15"
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 
