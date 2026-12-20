@@ -1,13 +1,14 @@
 #!/bin/sh
-# Checks the message of a new commit: scripts/check_commit_message.py checks
-# its form, and check_prose.py of the working tree checks its prose with the
-# deterministic scans of ai-slop and the vocabulary that GLOSSARY.md avoids.
-# Exit code 1 of check_prose.py stops the commit, and on exit code 2, when the
-# check could not run, the commit proceeds. A word that the glossary avoids is
-# a warning, which Git prints with the output of the commit. The hook skips a
-# merge, as the check of a revision range does. Git runs the hook in the root
-# of the working tree. Enable it with `git config core.hooksPath .githooks`.
+# Checks the message of a new commit: scripts/check_commit_format.py checks
+# its form, and scan_commit_message.py of the working tree scans its prose
+# with the deterministic scans of ai-slop and the deprecated terms of
+# GLOSSARY.md. Exit code 1 of scan_commit_message.py stops the commit, and on
+# exit code 2, when the runner could not scan the message, the commit
+# proceeds. A deprecated term is a warning, which Git prints with the output
+# of the commit. The hook skips a merge, as check_commit_range.py does. Git
+# runs the hook in the root of the working tree. Enable it with
+# `git config core.hooksPath .githooks`.
 git rev-parse -q --verify MERGE_HEAD >/dev/null && exit 0
-python3 scripts/check_commit_message.py "$1" || exit 1
-python3 plugins/ai-slop/scripts/check_prose.py --glossary=GLOSSARY.md --message "$1"
+python3 scripts/check_commit_format.py "$1" || exit 1
+python3 plugins/ai-slop/scripts/scan_commit_message.py --glossary=GLOSSARY.md "$1"
 [ $? -ne 1 ]

@@ -1,4 +1,4 @@
-"""Stdlib-backed pyjson5 shim used by the vendored PyMarkdown tree.
+"""Stdlib-backed pyjson5 shim used by the vendored code of PyMarkdown.
 
 PyMarkdown's `application_properties` dependency imports pyjson5 at module
 load time. The upstream pyjson5 ships as a C extension, so vendoring it would

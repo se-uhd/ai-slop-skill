@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+r"""read_latex_sources.py: the LaTeX sources of a paper, for the cross-reference scans.
+
+`read_roots(argv)` follows \input and \include from each root of the command
+line and returns the files of the run as `Source` objects, with the `%`
+comments removed and the text that holds no labels, references, or prose
+blanked: \iffalse ... \fi blocks, the verbatim, Verbatim, lstlisting, minted,
+and comment environments, and inline \verb and \lstinline. A label or a
+reference inside them does not count. `Source.text` also blanks the keys and
+URLs in the arguments of labels, references, citations, and \url, so a key
+such as `TABLE 1: Demographics` is not read as a hard-coded number. The root
+is named by the path as given, and an included file by its resolved path.
+
+A reference is any command whose name ends in `ref` (\ref, \autoref, \cref,
+\Cref, \vref, \pageref, \nameref, \subref, \eqref, \zcref, and custom macros
+such as \figref), with comma-separated keys in its brace argument, plus
+\crefrange and \Crefrange with both keys and \hyperref[<label>]{...}. \href
+takes a URL and is not a reference.
+
+Known limitations:
+  - A file that no root reaches through \input or \include (e.g.,
+    \includestandalone or a subfiles chapter that is passed as no root) is not
+    read.
+  - A reference macro whose name does not end in `ref` is not recognized.
+  - Labels and references resolve across every file of the run. Two papers
+    passed in one run can satisfy each other's references.
+"""
+import bisect
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from parse_citations import CITE_PATTERN, INPUT_PATTERN, gather_files, resolve_ref, split_code_and_comment  # noqa: E402
+
+SKIP_ENVS = ('verbatim', 'Verbatim', 'lstlisting', 'minted', 'comment')
+SKIP_BEGIN_RE = re.compile(r'\\begin\s*\{(' + '|'.join(SKIP_ENVS) + r')(\*?)\}')
+INLINE_VERB_RE = re.compile(r'\\(?:verb|lstinline)\*?(?:\[[^\]]*\])?([^A-Za-z\s{])(.*?)\1')
+INLINE_LST_BRACE_RE = re.compile(r'\\lstinline(?:\[[^\]]*\])?\{[^}]*\}')
+# An \if... token followed by a brace takes arguments and has no \fi
+# (\ifthenelse, \iftoggle), so it does not open a conditional.
+IF_TOKEN_RE = re.compile(r'\\(?:(if[A-Za-z]*)(?![A-Za-z])(?!\s*\{)|fi(?![A-Za-z]))')
+
+LABEL_RE = re.compile(r'\\z?label\s*(?:\[[^\]]*\]\s*)?\{([^}]*)\}')
+REF_RE = re.compile(r'\\([A-Za-z]*ref)(?![A-Za-z])\*?\s*(?:\[[^\]]*\]\s*)?\{([^}]*)\}')
+RANGE_RE = re.compile(r'\\([A-Za-z]*refrange)\*?\s*(?:\[[^\]]*\]\s*)?\{([^}]*)\}\s*\{([^}]*)\}')
+HYPERREF_RE = re.compile(r'\\hyperref\s*\[([^\]]*)\]')
+NOT_REFS = {'href', 'hyperref'}
+URL_RE = re.compile(r'\\url\s*\{([^}]*)\}')
+# The regex groups that hold a key or URL rather than text.
+ARGUMENT_GROUPS = ((LABEL_RE, (1,)), (REF_RE, (2,)), (RANGE_RE, (2, 3)),
+                   (HYPERREF_RE, (1,)), (URL_RE, (1,)), (CITE_PATTERN, (2,)))
+
+# Commands that print the name of the target themselves.
+NAME_PRINTING = {'autoref', 'cref', 'zcref'}
+
+NAMES = (r'(?:sub)*sections?|chapters?|appendix|appendices|figures?|figs?\.|tables?|tabs?\.'
+         r'|equations?|eqs?\.|listings?|algorithms?')
+GAP = r'(?:\s*~\s*|\s+)'
+NAME_BEFORE_REF_RE = re.compile(
+    r'(?<![A-Za-z\\])(?P<name>' + NAMES + r')' + GAP + r'\\(?P<cmd>[A-Za-z]*ref)(?![A-Za-z])',
+    re.IGNORECASE)
+
+
+def blank_span(chars, start, end):
+    """Replace chars[start:end] with spaces, keeping newlines so line
+    numbers stay put."""
+    for i in range(start, end):
+        if chars[i] != '\n':
+            chars[i] = ' '
+
+
+def iffalse_spans(code):
+    """Return the (start, end) spans of \\iffalse ... \\fi blocks, honoring
+    nested \\if... \\fi pairs. A block without a matching \\fi is left alone."""
+    spans = []
+    tokens = list(IF_TOKEN_RE.finditer(code))
+    i = 0
+    while i < len(tokens):
+        if tokens[i].group(1) != 'iffalse':
+            i += 1
+            continue
+        depth = 0
+        for j in range(i, len(tokens)):
+            depth += 1 if tokens[j].group(1) else -1
+            if depth == 0:
+                spans.append((tokens[i].start(), tokens[j].end()))
+                i = j
+                break
+        i += 1
+    return spans
+
+
+def env_end(code, m):
+    """Return the match of the \\end that closes the environment opened by
+    the \\begin match `m`, or None when the environment does not close."""
+    name = re.escape(m.group(1) + m.group(2))
+    return re.compile(r'\\end\s*\{' + name + r'\}').search(code, m.end())
+
+
+def mask(code):
+    """Blank the text that does not hold labels, references, or prose: \\iffalse
+    blocks, the SKIP_ENVS environments, and inline \\verb / \\lstinline."""
+    chars = list(code)
+    for start, end in iffalse_spans(code):
+        blank_span(chars, start, end)
+    pos = 0
+    while True:
+        m = SKIP_BEGIN_RE.search(code, pos)
+        if not m:
+            break
+        end_m = env_end(code, m)
+        end = end_m.end() if end_m else len(code)
+        blank_span(chars, m.start(), end)
+        pos = end
+    for rx in (INLINE_VERB_RE, INLINE_LST_BRACE_RE):
+        for m in rx.finditer(code):
+            blank_span(chars, m.start(), m.end())
+    return ''.join(chars)
+
+
+def mask_arguments(code):
+    """Blank the keys and URLs in the arguments of labels, references,
+    citations, and \\url, so a key such as `TABLE 1: Demographics` is not
+    read as text. The command names stay for the patterns that need them."""
+    chars = list(code)
+    for rx, groups in ARGUMENT_GROUPS:
+        for m in rx.finditer(code):
+            for g in groups:
+                blank_span(chars, m.start(g), m.end(g))
+    return ''.join(chars)
+
+
+def brace_text(text, open_idx):
+    """Return the text inside the brace group that opens at text[open_idx],
+    or the rest of the text when the group does not close."""
+    depth = 0
+    for j in range(open_idx, len(text)):
+        if j > open_idx and text[j - 1] == '\\':
+            continue  # an escaped brace
+        if text[j] == '{':
+            depth += 1
+        elif text[j] == '}':
+            depth -= 1
+            if depth == 0:
+                return text[open_idx + 1:j]
+    return text[open_idx + 1:]
+
+
+class Source:
+    """One scanned file: the comment-stripped and masked text, with helpers to
+    turn an offset into a line and a column."""
+
+    def __init__(self, shown, path, base, text):
+        self.shown = shown
+        self.path = path
+        self.base = base
+        self.lines = [split_code_and_comment(l)[0] for l in text.splitlines()]
+        self.code = mask('\n'.join(self.lines))
+        self.text = mask_arguments(self.code)
+        self.starts = [0]
+        for line in self.lines[:-1]:
+            self.starts.append(self.starts[-1] + len(line) + 1)
+
+    def where(self, offset):
+        idx = bisect.bisect_right(self.starts, offset) - 1
+        return idx + 1, offset - self.starts[idx] + 1
+
+    def labels(self, start=0, end=None):
+        """Label keys between `start` and `end`."""
+        end = len(self.code) if end is None else end
+        return [m.group(1).strip() for m in LABEL_RE.finditer(self.code, start, end)]
+
+    def children(self, start=0, end=None):
+        """Resolved paths of the files that \\input / \\include pull in
+        between `start` and `end`."""
+        end = len(self.code) if end is None else end
+        out = []
+        for m in INPUT_PATTERN.finditer(self.code, start, end):
+            child = resolve_ref(m.group(1).strip(), self.path.parent, self.base, '.tex')
+            if child:
+                out.append(child.resolve())
+        return out
+
+
+def referenced_keys(src):
+    keys = set()
+    for m in REF_RE.finditer(src.code):
+        if m.group(1) not in NOT_REFS:
+            keys.update(k.strip() for k in m.group(2).split(','))
+    for m in RANGE_RE.finditer(src.code):
+        keys.update(k.strip() for k in (m.group(2), m.group(3)))
+    for m in HYPERREF_RE.finditer(src.code):
+        keys.add(m.group(1).strip())
+    keys.discard('')
+    return keys
+
+
+def labels_with_inputs(path, by_path, seen):
+    """Labels of the file at `path` plus those of every file it pulls in."""
+    if path in seen or path not in by_path:
+        return []
+    seen.add(path)
+    src = by_path[path]
+    out = src.labels()
+    for child in src.children():
+        out += labels_with_inputs(child, by_path, seen)
+    return out
+
+
+
+
+def read_roots(argv):
+    """Return the sources of the roots in `argv[1:]` and of the files that
+    they pull in, or None after the message of a usage error: no arguments, or
+    none of the roots could be read."""
+    if len(argv) < 2:
+        print(f"usage: {Path(argv[0]).name} <root.tex> [<root.tex> ...]", file=sys.stderr)
+        return None
+    paths = argv[1:]
+    seen = set()
+    sources = []
+    for path in paths:
+        given = Path(path)
+        base = given.resolve().parent
+        for rp, text in gather_files(given, seen):
+            shown = path if rp == given.resolve() else str(rp)
+            sources.append(Source(shown, rp, base, text))
+    if not sources:
+        print(f"error: none of the {len(paths)} root(s) given could be read; nothing was scanned",
+              file=sys.stderr)
+        return None
+    return sources

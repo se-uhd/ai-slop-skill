@@ -8,17 +8,17 @@ Stylistic checks require a problem in context and a replacement that preserves t
 
 ## Versioning
 
-The plugin uses CalVer and numbers the releases of a month: `YYYY-0M` for the first release of a calendar month (the implicit `rev0`), then `YYYY-0M_rev1`, `YYYY-0M_rev2`, ... for subsequent releases that month. The version string appears in thirteen places, and the smoke suite checks that they agree: `plugins/ai-slop/.claude-plugin/plugin.json` (canonical), `.claude-plugin/marketplace.json`, the `metadata.version` field of each of the ten `SKILL.md` files, and the `**Skill version:**` line in the report template `review/references/report-template.md`. `export_rules.py` and `build_writing.py` read the version from `plugin.json` when they write a file. Git tags follow the same scheme. The pi package manifest (`package.json`) has no version field, because pi pins a git install to a tag.
+The plugin uses CalVer and numbers the releases of a month: `YYYY-0M` for the first release of a calendar month (the implicit `rev0`), then `YYYY-0M_rev1`, `YYYY-0M_rev2`, ... for subsequent releases that month. The version string appears in nineteen places, and the smoke suite checks that they agree: `plugins/ai-slop/.claude-plugin/plugin.json` (canonical), `.claude-plugin/marketplace.json`, the `metadata.version` field of each of the sixteen `SKILL.md` files, and the `**Skill version:**` line in the report template `review-document/references/report-template.md`. `write_global_writing_rules.py` and `write_project_writing_rules.py` read the version from `plugin.json` when they write a file. Git tags follow the same scheme. The pi package manifest (`package.json`) has no version field, because pi pins a git install to a tag.
 
 ## Dependencies
 
-The skills call small Python 3 helpers under `plugins/ai-slop/scripts/` for deterministic checks, such as LaTeX root detection, reference verification, and Markdown linting. Requirements:
+The skills call small Python 3 helpers under `plugins/ai-slop/scripts/` for their deterministic steps, such as LaTeX root detection, reference verification, and Markdown linting. Requirements:
 
-- `python3` (latest stable, and CI pins to 3.14). The first-party helpers are stdlib-only. The Markdown linter is [PyMarkdown](https://github.com/jackdewinter/pymarkdown), vendored pure-Python with its dependencies under `plugins/ai-slop/scripts/_vendor/`. `lint_markdown.py` and the maintainer-side `check_baseline.py` run against that vendored code. These two scripts, `refresh_vendor.py`, the vendored code, and `bundled_licenses/` are synced from the upstream [pymarkdown-skill](https://github.com/se-uhd/pymarkdown-skill) repo and must not be edited here. Users do not need to `pip install` anything.
+- `python3` (latest stable, and CI pins to 3.14). The first-party helpers are stdlib-only. The Markdown linter is [PyMarkdown](https://github.com/jackdewinter/pymarkdown), vendored pure-Python with its dependencies under `plugins/ai-slop/scripts/_vendor/`. `lint_markdown.py`, `fix_markdown.py`, and the maintainer-side `check_baseline.py` run against that vendored code. These three scripts, `refresh_vendored_code.py`, the vendored code, and `bundled_licenses/` are synced from the upstream [pymarkdown-skill](https://github.com/se-uhd/pymarkdown-skill) repo and must not be edited here. Users do not need to `pip install` anything.
 
-The helpers have no other runtime dependencies. Apart from the DBLP setup below, two of them reach the network: reference verification (`verify_references.py`, CrossRef and doi.org) and the grounding quote check (`check_quotes.py`, for a quote with a URL as its source). Offline, reference verification reports each lookup as `unchecked-offline`, and the review still completes.
+The helpers have no other runtime dependencies. Apart from the DBLP setup below, two of them reach the network: reference verification (`verify_references.py`, CrossRef and doi.org) and the grounding quote check (`check_quotes.py` and `mark_quotes_unverified.py`, for a quote with a URL as its source). Offline, reference verification reports each lookup as `unchecked-offline`, and the review still completes.
 
-Reference verification reads DBLP from a local database, since the DBLP web API rate-limits a long bibliography. Build the database once with `python3 plugins/ai-slop/scripts/setup_dblp.py`. It downloads the newest monthly DBLP dump (about 1.1 GB, checksum verified) and builds a SQLite database with a full-text title index (about 4 GB, five to ten minutes). The database is at `$AI_SLOP_DBLP`, else at `~/dblp/dblp.db`, and `setup_dblp.py --update` replaces it with the newest dump. A database with the same schema that another tool built works as well, so point `AI_SLOP_DBLP` at it instead of building a second one. Because dblp.org shows a bot check to scripts, `python3 plugins/ai-slop/scripts/dblp_bibtex.py <key>` writes the BibTeX entry that dblp.org exports for a DBLP record from the dump beside the database. The script leaves out the `timestamp` field, because the dump does not record it, and `--title` finds a record by its title. `--lean` writes shorter entries without the editors, the publisher, a URL beside the DOI, and the location, the dates, a leading "Proceedings of the", and the further events of a joint conference in the title of the proceedings. `--update references.bib` writes the entries with a DBLP key in a bibliography again and keeps each entry with the field `manualupdate`, which marks a change by hand, such as a corrected title. Without a database, the check names the setup command, still verifies the DOIs, and reports an entry without a DOI that CrossRef does not hold as `unchecked`. Set `CROSSREF_MAILTO` to your email address, or pass `--mailto`, so that CrossRef serves the check from its polite pool, which allows more requests than the public one.
+Reference verification reads DBLP from a local database, since the DBLP web API rate-limits a long bibliography. Build the database once with `python3 plugins/ai-slop/scripts/build_dblp_database.py`. It downloads the newest monthly DBLP dump (about 1.1 GB, checksum verified) and builds a SQLite database with a full-text title index (about 4 GB, five to ten minutes). The database is at `$AI_SLOP_DBLP`, else at `~/dblp/dblp.db`, and `update_dblp_database.py` replaces it with the newest dump. A database with the same schema that another tool built works as well, so point `AI_SLOP_DBLP` at it instead of building a second one. Because dblp.org shows a bot check to scripts, `python3 plugins/ai-slop/scripts/export_dblp_records.py <key>` writes the BibTeX entry that dblp.org exports for a DBLP record from the dump beside the database. The script leaves out the `timestamp` field, because the dump does not record it, and `--title` finds a record by its title. `--lean` writes shorter entries without the editors, the publisher, a URL beside the DOI, and the location, the dates, a leading "Proceedings of the", and the further events of a joint conference in the title of the proceedings. `update_bib_entries.py references.bib` writes the entries with a DBLP key in a bibliography again and keeps each entry with the field `manualupdate`, which marks a change by hand, such as a corrected title. Without a database, the check names the command that builds it, still verifies the DOIs, and reports an entry without a DOI that CrossRef does not hold as `unchecked`. Set `CROSSREF_MAILTO` to your email address, or pass `--mailto`, so that CrossRef serves the check from its polite pool, which allows more requests than the public one.
 
 ## Install as a Claude Code plugin
 
@@ -27,22 +27,28 @@ Reference verification reads DBLP from a local database, since the DBLP web API 
 /plugin install ai-slop
 ```
 
-Ten slash commands become available:
+Sixteen slash commands become available:
 
 | Command | What it does |
 |---|---|
-| `/ai-slop:review` | Reviews one document against the rules and writes `ai-slop-report.md`. |
+| `/ai-slop:review-document` | Reviews one document against the rules and writes `ai-slop-report.md`. |
 | `/ai-slop:review-diff` | Reviews only the lines that changed against a git base (default `HEAD`). |
 | `/ai-slop:review-repo` | Reviews the files, code comments, user-facing strings, and commit messages of a whole repository. |
-| `/ai-slop:revise` | Applies the suggested changes of a report to the source. |
-| `/ai-slop:ground` | Fills the missing `% GROUNDING` comments of a LaTeX paper with quotes from the cited sources. |
-| `/ai-slop:glossary` | Creates or maintains `GLOSSARY.md` for one document, checks each term against the literature of its field, and checks the document for competing terms. |
-| `/ai-slop:glossary-repo` | Creates or maintains `GLOSSARY.md` for a whole repository, checks each term against sources outside the repository, and checks its files for competing terms. |
-| `/ai-slop:writing` | Copies the rules into a project-local `WRITING.md` and references it from `AGENTS.md`. |
-| `/ai-slop:init` | Sets up the core of the general rules, with pointers to the full rule sets, for the current client across projects. |
-| `/ai-slop:hooks` | Copies the checks that the hooks of one project call to check the prose that agents write, or removes the copy. |
+| `/ai-slop:apply-review-report` | Applies the suggested changes of a report to the source. |
+| `/ai-slop:ground-citations` | Fills the missing `% GROUNDING` comments of a LaTeX paper with quotes from the cited sources. |
+| `/ai-slop:write-glossary` | Writes or updates `GLOSSARY.md` for one document, checks each term against the literature of its field, and checks the document for competing terms. |
+| `/ai-slop:check-glossary` | Checks one document and its glossary against each other without changing either. |
+| `/ai-slop:convert-glossary` | Converts the glossary of one document to the format of the plugin and its definitions to the form of ISO 704, and then checks the document. |
+| `/ai-slop:write-repo-glossary` | Writes or updates `GLOSSARY.md` for a whole repository, checks each term against sources outside the repository, and checks its files for competing terms. |
+| `/ai-slop:check-repo-glossary` | Checks a whole repository and its glossary against each other without changing either. |
+| `/ai-slop:convert-repo-glossary` | Converts the glossary of a repository to the format of the plugin and its definitions to the form of ISO 704, and then checks the repository. |
+| `/ai-slop:install-project-writing-rules` | Copies the rules into a project-local `WRITING.md` and references it from `AGENTS.md`. |
+| `/ai-slop:install-global-writing-rules` | Sets up the core of the general rules, with pointers to the full rule sets, for the current client across projects. |
+| `/ai-slop:copy-scans` | Copies the scans and their runners into one project, where its hooks call them to scan the prose that agents write. |
+| `/ai-slop:write-hook-commands` | Writes the hook commands of an agent client and the Git hook that call the runners. |
+| `/ai-slop:remove-scans` | Removes the copy of the scans from a project. |
 
-`review`, `review-diff`, and `writing` choose the rule sets by the table under [Rule sets](docs/rule-sets.md). `review-repo` loads the general rule set, adds the scientific rule set with `--scientific`, and never loads the LaTeX rule set, since it reviews the prose and code comments of a repository rather than a single paper. `--ste` and `--economist` add their optional rule sets in `review`, `review-diff`, `review-repo`, `writing`, and `init`, and `--ste` also in `glossary` and `glossary-repo`.
+`review-document`, `review-diff`, and `install-project-writing-rules` choose the rule sets by the table under [Rule sets](docs/rule-sets.md). `review-repo` loads the general rule set, adds the scientific rule set with `--scientific`, and never loads the LaTeX rule set, since it reviews the prose and code comments of a repository rather than a single paper. `--ste` and `--economist` add their optional rule sets in `review-document`, `review-diff`, `review-repo`, `install-project-writing-rules`, and `install-global-writing-rules`, and `--ste` also in the six glossary skills.
 
 Run the commands from your project directory. An explicit path as an argument overrides the input that a command detects there. The sections under [Skill workflows](docs/skill-workflows.md) cover each command. The skills also trigger on matching requests (e.g., "audit this draft for AI slop", "check my edits before I commit", "apply the review report", "ground the citations", "set up writing rules in this repo").
 
@@ -64,13 +70,13 @@ codex plugin marketplace add se-uhd/ai-slop-skill
 codex plugin add ai-slop@ai-slop
 ```
 
-For a local checkout, pass its absolute path instead of `se-uhd/ai-slop-skill` to the marketplace command. In Codex, use `/skills` or type `$` to select one of the ten `ai-slop:` skills, then provide the path and flags. For example, select `ai-slop:review` and add `draft.md --ste`. The `/ai-slop:` examples throughout this README and the files under `docs/` are Claude Code slash commands. In Codex they refer to the corresponding skill. Natural-language requests can activate the skills in both clients.
+For a local checkout, pass its absolute path instead of `se-uhd/ai-slop-skill` to the marketplace command. In Codex, use `/skills` or type `$` to select one of the sixteen `ai-slop:` skills, then provide the path and flags. For example, select `ai-slop:review-document` and add `draft.md --ste`. The `/ai-slop:` examples throughout this README and the files under `docs/` are Claude Code slash commands. In Codex they refer to the corresponding skill. Natural-language requests can activate the skills in both clients.
 
 See the official [plugin installation guidance](https://developers.openai.com/plugins/build/plugins) and [Codex skill invocation guidance](https://learn.chatgpt.com/docs/build-skills). Python 3 and the network requirements listed above apply to both clients.
 
 ## Install in pi
 
-The repository root is a [pi package](https://pi.dev) whose `package.json` points pi at the ten skills. Install it from a release tag, replacing `<tag>` with a tag from the [tag list](https://github.com/se-uhd/ai-slop-skill/tags):
+The repository root is a [pi package](https://pi.dev) whose `package.json` points pi at the sixteen skills. Install it from a release tag, replacing `<tag>` with a tag from the [tag list](https://github.com/se-uhd/ai-slop-skill/tags):
 
 ```bash
 pi install git:github.com/se-uhd/ai-slop-skill@<tag>
@@ -78,48 +84,48 @@ pi install git:github.com/se-uhd/ai-slop-skill@<tag>
 
 Without `@<tag>`, pi follows the default branch instead of a release. `pi -e git:github.com/se-uhd/ai-slop-skill` loads the package for one session without adding it to your settings. For a local checkout, pass its absolute path to `pi install`.
 
-Pi names the skills after their directories, so invoke them with `/skill:<name>` followed by the path and flags, for example `/skill:review draft.md --ste`. The `/ai-slop:<name>` examples throughout this README and the files under `docs/` correspond to `/skill:<name>` in pi. Natural-language requests can activate the skills as well.
+Pi names the skills after their directories, so invoke them with `/skill:<name>` followed by the path and flags, for example `/skill:review-document draft.md --ste`. The `/ai-slop:<name>` examples throughout this README and the files under `docs/` correspond to `/skill:<name>` in pi. Natural-language requests can activate the skills as well.
 
 A tag pins the install, and `pi update` does not move it. To pick up a new release, run `pi install` again with the new tag. Pi identifies a git package by its URL without the ref, so the new tag replaces the old one. `pi update git:github.com/se-uhd/ai-slop-skill` updates an install without a tag.
 
-If another installed package provides a skill with the same name, such as `review`, pi keeps the skill that it discovers first and shows a warning at startup. Run `pi config` to disable one of the two. Python 3 and the network requirements listed above apply to pi as well. `/skill:ground` fetches the cited sources, so pi needs a way to read web pages, such as a web-fetch extension or shell access to a tool such as `curl`.
+If another installed package provides a skill with the same name, such as `review-document`, pi keeps the skill that it discovers first and shows a warning at startup. Run `pi config` to disable one of the two. Python 3 and the network requirements listed above apply to pi as well. `/skill:ground-citations` fetches the cited sources, so pi needs a way to read web pages, such as a web-fetch extension or shell access to a tool such as `curl`.
 
 ## Use in other Agent Skills clients
 
-The skills follow the [Agent Skills specification](https://agentskills.io/specification). The `plugins/ai-slop/` plugin contains ten workflows under `skills/`, with shared content in `shared/` and helper scripts in `scripts/`. Keep the whole plugin together, because copying a single skill directory omits its shared dependencies. Each workflow resolves bundled paths from the location of its own `SKILL.md` supplied by the client, and runs helpers by absolute path while keeping the user's project as the working directory, so no Claude-specific environment variable is needed.
+The skills follow the [Agent Skills specification](https://agentskills.io/specification). The `plugins/ai-slop/` plugin contains sixteen workflows under `skills/`, with shared content in `shared/` and helper scripts in `scripts/`. Keep the whole plugin together, because copying a single skill directory omits its shared dependencies. Each workflow resolves bundled paths from the location of its own `SKILL.md` supplied by the client, and runs helpers by absolute path while keeping the user's project as the working directory, so no Claude-specific environment variable is needed.
 
-For Claude Code, Codex, and pi, use the installation instructions above. For another client, register the ten skill directories while preserving their relative paths to `shared/` and `scripts/`. The [Agent Skills client list](https://agentskills.io/clients) links to each client's installation instructions.
+For Claude Code, Codex, and pi, use the installation instructions above. For another client, register the sixteen skill directories while preserving their relative paths to `shared/` and `scripts/`. The [Agent Skills client list](https://agentskills.io/clients) links to each client's installation instructions.
 
 ## Hooks
 
-The hooks check the prose that an agent writes in one project while it works. `check_prose.py` applies the deterministic scans of the plugin to its input: the text that an edit inserts, a commit message, the texts that a shell command posts with `gh` or `glab`, a brief or a report of a subagent, or a reply. An issue, such as an em-dash or an arrow in prose, sets exit code 1 and comes with its rule and its line. A warning needs judgment, so it does not change the exit code.
+The hooks scan the prose that an agent writes in one project while it works. A runner applies the deterministic scans of the plugin to one kind of input: the text that an edit inserts, a commit message, the texts that a shell command posts with `gh` or `glab`, a brief or a report of a subagent, or a reply. An issue, such as an em-dash or an arrow in prose, sets exit code 1 and comes with its rule and its line. A warning needs judgment, so it does not change the exit code.
 
-The checks do not depend on an agent client: a hook command of the project reads the event of the client and passes the text or the path to `check_prose.py`. By default, the checks apply only the rules of the core that `/ai-slop:init` installs. To set up the hooks in a project:
+The runners do not depend on an agent client: a hook command of the project reads the event of the client and passes the text or the path to a runner, such as `scan_text.py`. By default, the runners apply only the rules of the core that `/ai-slop:install-global-writing-rules` installs. To set up the hooks in a project:
 
-1. Run `/ai-slop:hooks` (`$ai-slop:hooks` in Codex, `/skill:hooks` in pi). The skill copies `check_prose.py` and the scans that it imports into `.ai-slop/hooks/`.
-2. Add the hook commands to the configuration of each client, such as `.claude/settings.json` for Claude Code, and to the Git hook `commit-msg`. The skill writes them when you ask.
+1. Run `/ai-slop:copy-scans` (`$ai-slop:copy-scans` in Codex, `/skill:copy-scans` in pi). The skill copies the runners and the scans that they import into `.ai-slop/hooks/`.
+2. Run `/ai-slop:write-hook-commands` and name the clients. The skill adds the hook commands to the configuration of each client, such as `.claude/settings.json` for Claude Code, and to the Git hook `commit-msg`.
 3. Make sure that `python3` is on the `PATH`, and for Claude Code and Codex also `jq`, which their hook commands use to read the events.
 4. In Codex, trust the project and review its hooks with `/hooks`. Pi loads an extension only when it starts at the root of a trusted project.
-5. Start a new session. Commit `.ai-slop/hooks/` and the configurations, so that collaborators get the same checks.
+5. Start a new session. Commit `.ai-slop/hooks/` and the configurations, so that collaborators get the same scans.
 
-[Hooks](docs/hooks.md) lists the inputs, the exit codes, and the hook commands of this repository for Claude Code, Codex, and pi.
+`/ai-slop:remove-scans` removes the copy. [Hooks](docs/hooks.md) lists the runners, their inputs and exit codes, and the hook commands of this repository for Claude Code, Codex, and pi.
 
 ## Use as a system prompt
 
-For chat UIs or LLM APIs without Agent Skills support, paste the contents of the rule sets (`rules-general.md`, plus `rules-scientific.md`, `rules-latex.md`, `rules-economist.md`, and `rules-ste.md` as your text calls for) into the system prompt. `/ai-slop:init --full <path>` writes the general rule set into one file at `<path>`, ready to paste or to add to a claude.ai Project as knowledge. Without `--full`, init writes the core of the rules for an agent that can run the review skills: the name and key of each rule, below 3,000 tokens ([details](docs/skill-workflows.md#ai-slopinit)).
+For chat UIs or LLM APIs without Agent Skills support, paste the contents of the rule sets (`rules-general.md`, plus `rules-scientific.md`, `rules-latex.md`, `rules-economist.md`, and `rules-ste.md` as your text calls for) into the system prompt. `/ai-slop:install-global-writing-rules --full <path>` writes the general rule set into one file at `<path>`, ready to paste or to add to a claude.ai Project as knowledge. Without `--full`, the skill writes the core of the rules for an agent that can run the review skills: the name and key of each rule, below 3,000 tokens ([details](docs/skill-workflows.md#ai-slopinstall-global-writing-rules)).
 
 ## Documentation
 
 - [Rule sets](docs/rule-sets.md) covers the five rule sets and the flags that select them.
 - [Skill workflows](docs/skill-workflows.md) covers the steps, options, and output of each skill.
-- [Hooks](docs/hooks.md) covers the checks that the hooks of a project call, their inputs and exit codes, and the hook commands for each client.
+- [Hooks](docs/hooks.md) covers the runners that the hooks of a project call, their inputs and exit codes, and the hook commands for each client.
 - [Maintainer notes](docs/maintainer-notes.md) covers how to refresh the vendored linter, release, write commit messages, check the Markdown files, and validate the manifests.
-- [`AGENTS.md`](AGENTS.md) is the development guide for this repository, with the release protocol and the checks.
+- [`AGENTS.md`](AGENTS.md) is the development guide for this repository, with the release protocol and the conventions.
 - [`CHANGELOG.md`](CHANGELOG.md) lists the changes of each release.
 
 ## Repository layout
 
-The plugin is under `plugins/ai-slop/`: `skills/` holds the ten `SKILL.md` workflows (review, review-diff, review-repo, revise, ground, glossary, glossary-repo, writing, init, hooks), which Claude Code offers as the `/ai-slop:` slash commands, and `shared/` the five rule sets, the rationale doc, and the glossary format. `scripts/` holds the vendored Markdown linter under `_vendor/` and the stdlib Python helpers for scope and LaTeX root detection, repository prose extraction (`scan_repo.py`), the glossary scan (`scan_glossary.py`), the glyph, reference, repeat, and sentence scans (`scan_glyphs.py`, `scan_reference.py`, `scan_repeats.py`, `scan_sentences.py`), the export of the rules as one file (`export_rules.py`), the assembly of `WRITING.md` (`build_writing.py`), the citation and BibTeX checks, reference verification, citation extraction, the grounding quote check, grounding-comment insertion, and the checks of the hooks (`check_prose.py` with `shell_line.py`, copied by `setup_hooks.py`). The marketplace manifest is at `.claude-plugin/marketplace.json` and the plugin manifest at `plugins/ai-slop/.claude-plugin/plugin.json`. The root `package.json` is the pi package manifest, which lists `plugins/ai-slop/skills` under its `pi.skills` key.
+The plugin is under `plugins/ai-slop/`: `skills/` holds the sixteen `SKILL.md` workflows, which Claude Code offers as the `/ai-slop:` slash commands, and `shared/` the five rule sets, the rationale doc, and the glossary format. `scripts/` holds the vendored Markdown linter under `_vendor/` and the stdlib Python helpers: one scan per rule (`find_*.py`), the runners that the hooks call (`scan_*.py`, with their shared code in `run_scans.py`) and the scripts that copy and remove them (`copy_scans.py`, `remove_scans.py`), the extraction of the text of a repository (`extract_repo_text.py`), the glossary scripts (`parse_glossary.py`, `find_terms_listed_as_deprecated.py`), the writers of the rules (`write_global_writing_rules.py`, `write_project_writing_rules.py`), and the scripts for citations, BibTeX, reference verification, DBLP, and grounding comments. The marketplace manifest is at `.claude-plugin/marketplace.json` and the plugin manifest at `plugins/ai-slop/.claude-plugin/plugin.json`. The root `package.json` is the pi package manifest, which lists `plugins/ai-slop/skills` under its `pi.skills` key.
 
 ## Acknowledgements
 
@@ -131,4 +137,4 @@ First-party content is licensed under [CC BY 4.0](https://creativecommons.org/li
 
 Third-party software bundled under `plugins/ai-slop/scripts/_vendor/` is distributed verbatim under its own licenses (MIT, BSD-3-Clause, PSF-2.0). See [`plugins/ai-slop/scripts/_vendor/NOTICE`](plugins/ai-slop/scripts/_vendor/NOTICE) for per-package attribution and full license texts.
 
-The AI trope catalog is third-party content by [Ossama Chaib](https://ossama.is) at [tropes.fyi](https://tropes.fyi), and it does not declare an explicit license. No copy of it is distributed here, and the baseline of `scripts/check_tropes.py` holds only the name, the status line, and a hash of each entry. All rights to the catalog remain with the original author.
+The AI trope catalog is third-party content by [Ossama Chaib](https://ossama.is) at [tropes.fyi](https://tropes.fyi), and it does not declare an explicit license. No copy of it is distributed here, and the baseline of `scripts/check_trope_catalog.py` holds only the name, the status line, and a hash of each entry. All rights to the catalog remain with the original author.

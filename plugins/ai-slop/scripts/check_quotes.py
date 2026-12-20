@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check_quotes.py <quotes.json> [--apply] [--sources-dir DIR]
+"""check_quotes.py <quotes.json> [--sources-dir DIR]
 
 Check that each grounding quote a workflow agent returned occurs in the source
 that the agent reports having read. This script is the mechanical half of the
@@ -7,7 +7,7 @@ anti-fabrication rule. The agent prompt forbids a quote from memory, and this
 script enforces the rule wherever the source is text that the script can read
 itself.
 
-The quotes JSON is the file `/ai-slop:ground` assembles for insert_grounding.py.
+The quotes JSON is the file `/ai-slop:ground-citations` assembles for insert_grounding.py.
 Each key maps to either a quote or a todo, and a quote comes with its source:
 
     {
@@ -32,18 +32,14 @@ Verdicts:
                    the 5 MB cap. The caller must check these by hand.
     unreachable    the source could not be fetched or opened
 
-A local `source` is resolved as given, then under --sources-dir when that is
-passed. An http(s) source is fetched (User-Agent set, 20 s timeout, 5 MB cap)
+A local `source` is resolved as given, then under --sources-dir when that
+is passed. An http(s) source is fetched (User-Agent set, 20 s timeout, 5 MB cap)
 and its HTML is reduced to text before the search.
 
-With --apply, every `not-in-source` key is rewritten in place in the quotes
-JSON as {"todo": "unverified", "source": "<the same source>"}, so
-insert_grounding.py writes a TODO stub for it instead of the quote. Other keys
-are left as they are. A one-line summary is printed to stderr. Exits 0 after a
-run, whatever the verdicts, and 2 when the quotes JSON cannot be read or is not
-an object.
-
-The script never adds or edits a quote. It only removes a quote it could not find.
+A one-line summary is printed to stderr. Exits 0 after a run, whatever the
+verdicts, and 2 when the quotes JSON cannot be read or is not an object. The
+script does not change the quotes JSON. mark_quotes_unverified.py replaces
+each quote that is not in its source with a TODO.
 """
 import argparse
 import html
@@ -154,48 +150,59 @@ def check_quote(result, sources_dir=None):
     return 'not-in-source', source
 
 
-def main(argv):
-    p = argparse.ArgumentParser(description="Check grounding quotes against the sources they name.")
-    p.add_argument('quotes', help="JSON mapping each key to {quote, source} or {todo}")
-    p.add_argument('--apply', action='store_true',
-                   help="rewrite each not-in-source key as {todo: unverified} in place")
-    p.add_argument('--sources-dir', default=None,
-                   help="directory under which a relative local source is also looked up")
-    args = p.parse_args(argv[1:])
-
+def read_quotes(path):
+    """Return the quotes JSON at `path` as a dict, or None after the reason on
+    stderr."""
     try:
-        quotes = json.loads(Path(args.quotes).read_text(encoding='utf-8'))
+        quotes = json.loads(Path(path).read_text(encoding='utf-8'))
     except OSError as e:
-        print(f"error: cannot read {args.quotes!r}: {e.strerror or e}", file=sys.stderr)
-        return 2
+        print(f"error: cannot read {path!r}: {e.strerror or e}", file=sys.stderr)
+        return None
     except ValueError as e:
-        print(f"error: {args.quotes!r} is not valid JSON: {e}", file=sys.stderr)
-        return 2
+        print(f"error: {path!r} is not valid JSON: {e}", file=sys.stderr)
+        return None
     if not isinstance(quotes, dict):
-        print(f"error: {args.quotes!r} is not a JSON object", file=sys.stderr)
-        return 2
+        print(f"error: {path!r} is not a JSON object", file=sys.stderr)
+        return None
+    return quotes
 
+
+def check_quotes(quotes, sources_dir=None):
+    """Check each key of `quotes` that has a quote, print its row to stdout,
+    and return the (key, verdict) pairs and the count of each verdict."""
     counts = {'confirmed': 0, 'not-in-source': 0, 'unverifiable': 0, 'unreachable': 0}
-    downgraded = 0
+    verdicts = []
     for key, result in quotes.items():
         if not isinstance(result, dict) or 'quote' not in result:
             continue
-        verdict, detail = check_quote(result, args.sources_dir)
+        verdict, detail = check_quote(result, sources_dir)
         counts[verdict] += 1
+        verdicts.append((key, verdict))
         print(f"{key}\t{verdict}\t{detail}")
-        if verdict == 'not-in-source' and args.apply:
-            quotes[key] = {'todo': 'unverified', 'source': result.get('source')}
-            downgraded += 1
-    if args.apply and downgraded:
-        Path(args.quotes).write_text(json.dumps(quotes, indent=2, ensure_ascii=False) + '\n',
-                                     encoding='utf-8')
-    checked = sum(counts.values())
-    summary = (f"checked {checked} quote(s): {counts['confirmed']} confirmed, "
-               f"{counts['not-in-source']} not in source, "
-               f"{counts['unverifiable']} unverifiable, {counts['unreachable']} unreachable")
-    if args.apply:
-        summary += f"; {downgraded} downgraded to TODO verify -- unverified"
-    print(summary, file=sys.stderr)
+    return verdicts, counts
+
+
+def summary(counts):
+    return (f"checked {sum(counts.values())} quote(s): {counts['confirmed']} confirmed, "
+            f"{counts['not-in-source']} not in source, "
+            f"{counts['unverifiable']} unverifiable, {counts['unreachable']} unreachable")
+
+
+def parse_args(argv, description):
+    p = argparse.ArgumentParser(description=description)
+    p.add_argument('quotes', help="JSON mapping each key to {quote, source} or {todo}")
+    p.add_argument('--sources-dir', metavar='DIR', default=None,
+                   help="directory under which a relative local source is also looked up")
+    return p.parse_args(argv[1:])
+
+
+def main(argv):
+    args = parse_args(argv, "Check grounding quotes against the sources they name.")
+    quotes = read_quotes(args.quotes)
+    if quotes is None:
+        return 2
+    _, counts = check_quotes(quotes, args.sources_dir)
+    print(summary(counts), file=sys.stderr)
     return 0
 
 

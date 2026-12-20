@@ -1,7 +1,7 @@
 # Glossary format
 
-`/ai-slop:glossary` and `/ai-slop:glossary-repo` write and maintain
-`GLOSSARY.md` in this format. A glossary gives one term for each concept that
+The glossary skills, such as `/ai-slop:write-glossary` and
+`/ai-slop:write-repo-glossary`, write and check `GLOSSARY.md` in this format. A glossary gives one term for each concept that
 readers of a project have to tell apart, defines the term, and lists the words
 that the project does not use for it. It records decisions, their sources, and
 whether sources outside the project use each term for its concept. The uses of
@@ -35,7 +35,7 @@ terminology report (`ai-slop-report.md`), which a later check writes again.
 ## Structure
 
 A glossary must have a scope paragraph, one section for each group of
-concepts, a table of words to avoid, and a list of open questions:
+concepts, a table of deprecated terms, and a list of open questions:
 
 ```markdown
 # Glossary
@@ -51,9 +51,9 @@ concepts, a table of words to avoid, and a list of open questions:
 
 <Value table, when a concept has a closed set of values>
 
-## Words to avoid
+## Deprecated terms
 
-| Avoid | Use instead | Scope and reason |
+| Deprecated term | Preferred term | Scope and reason |
 |---|---|---|
 
 ## Open questions
@@ -124,7 +124,7 @@ column when no code names the concepts, as in the glossary of a paper.
   the other terms of the glossary as they are defined.
 - **Code.** The main identifiers that name the concept, each in a code span,
   such as a type, a module, a file, a configuration key, a command, or a route.
-  An identifier that keeps an avoided word must carry the reason in
+  An identifier that keeps a deprecated term must carry the reason in
   parentheses, as in `` `items` (the name in the API response) ``.
 - **Source.** The source that supports the definition, followed by the
   verdict of the term check (see Term check). A source in the project is a
@@ -140,8 +140,8 @@ column when no code names the concepts, as in the glossary of a paper.
 ### Deficient definitions
 
 A definition with one of these defects needs a revision.
-`scan_glossary.py --definitions` lists the candidates that a pattern can find,
-and the substitution test finds others:
+The definition scans, such as `find_circular_definitions.py`, list the
+candidates that a pattern can find, and the substitution test finds others:
 
 - It contains its term, or two definitions each contain the term of the other,
   so that a reader who substitutes one for the other cannot finish either
@@ -167,32 +167,37 @@ concept table. A sentence with the name of the concept must introduce the table,
 the values that the code or the data uses literally must be in code spans. The
 concept row must not list the values again.
 
-### Words to avoid
+### Deprecated terms
+
+A deprecated term is a term that the project does not use, with the preferred
+term to use in its place. A term can be a word or a phrase. The value
+"non-preferred" of the [JATS term status](https://jats.nlm.nih.gov/archiving/tag-library/1.3/attribute/term-status.html)
+reads "This term is deprecated in favor of a preferred term. Deprecated terms
+include obsolete and superseded terms."
 
 One table for the whole glossary, sorted alphabetically by its first column.
-`scan_glossary.py` finds the table by its first header cell, so a glossary
-that has the heading "Vocabulary to avoid" of the releases up to
-2026-12_rev12 also works:
+`parse_glossary.py` finds the table by its first header cell. Its columns:
 
-- **Avoid.** The avoided words and phrases, separated by commas, as plain text
-  without quotes, emphasis, or qualifiers, so that `scan_glossary.py` and a
-  test of the project can match them. A plural that does not end in "s" or
-  "es" must be listed separately.
-- **Use instead.** The term from the concept tables, or a plain phrase when the
-  avoided word does not name a concept of the glossary.
-- **Scope and reason.** The sense in which the word is avoided, the part of the
-  project where the restriction applies when it does not apply everywhere, and
-  the reason in one sentence. A word avoided in one sense remains correct in
-  its other senses, and the cell must contain the sense. For a word avoided only
-  in one spelling of capitals, the cell must contain this restriction, as in "With a capital C",
-  and the scan then matches that spelling only. Do not repeat the exemptions
-  in the scope paragraph.
+- **Deprecated term.** The deprecated terms, separated by commas, as plain text
+  without quotes, emphasis, or qualifiers, so that `find_deprecated_terms.py`
+  and a test of the project can match them. A plural that does not end in "s"
+  or "es" must be listed separately.
+- **Preferred term.** The term from the concept tables, or a plain phrase when
+  the deprecated term does not name a concept of the glossary.
+- **Scope and reason.** The sense in which the term is deprecated, the part of
+  the project where the restriction applies when it does not apply everywhere,
+  and the reason in one sentence. A term deprecated in one sense remains
+  correct in its other senses, and the cell must contain the sense. For a term
+  deprecated only in one spelling of capitals, the cell must contain this
+  restriction, as in "With a capital C", and the scan then matches that
+  spelling only. Do not repeat the exemptions in the scope paragraph.
 
 The table must never list a term of the concept tables or a variant of one,
 not even in one sense. When readers use a term for a neighboring concept, as
 "rating" for the score of a rating, a note of the term that readers confuse
-must contain the distinction (principle 1). `scan_glossary.py --lint` names each
-avoided word that is also a term.
+must contain the distinction (principle 1).
+`find_terms_listed_as_deprecated.py` lists each term that the table also
+lists.
 
 ### Open questions
 
@@ -205,8 +210,8 @@ the section when no question is open.
 ## Existing glossaries
 
 Keep the structure of an existing glossary unless the user asks to convert it.
-An avoided word that is also a term is a defect in any structure, and every
-update must remove the word from the table of words to avoid and state the
+A deprecated term that is also a term is a defect in any structure, and every
+update must remove it from the table of deprecated terms and state the
 distinction in a note of the term. A deficient definition is also a defect in
 any structure. A check must report it, and an update must rewrite the
 definitions that it adds or changes in the form of the Definition column. The
@@ -220,10 +225,11 @@ Source cell. Rewrite each definition in the form of the Definition column, and
 move the other sentences of the old definition into notes, or into the
 documentation that the Source cell lists when a note would only repeat it.
 Move accepted variants and abbreviations into the Term cells, identifier lists
-into the Code cells, decisions into the definitions or the rows of the avoid
-table that they settle, and a status column into the "Proposed," marker. Move
-the avoided words into the avoid table with the replacement and the sense that
-the old entry gave. Drop the columns that list where a word is used.
+into the Code cells, decisions into the definitions or the rows of the table
+of deprecated terms that they settle, and a status column into the
+"Proposed," marker. Move the deprecated terms of the old entries into the
+table of deprecated terms with the preferred term and the sense that the old
+entry gave. Drop the columns that list where a term is used.
 
 ## Term check
 
@@ -305,13 +311,13 @@ skill.
    metaphor or a personification either (`G.no-figurative-language`), even
    when a source uses it as a name.
 5. **Record.** Write each verdict with its source into the Source cell, and
-   run `scan_glossary.py <glossary> --term-check`. It lists each Source cell
-   that does not have the form of its verdict, such as a cell with a quoted
+   run the term-check scans, such as `find_unknown_verdicts.py`. They list
+   each Source cell that does not have the form of its verdict, such as a cell with a quoted
    sentence that does not contain the term. Ask the authors before you replace
    the term of a row with the term of a source, and before you remove the row
    of a term that is `not established`. For each term of a source that the
    authors accept, change the Term cell, and move the old term into the table
-   of words to avoid, with the source in the reason.
+   of deprecated terms, with the source in the reason.
 
 With many terms, the check may run in subagents, each with a batch of terms,
 the kinds of source from the skill, and the full text of this section.
@@ -364,9 +370,9 @@ definition inferred from use, which the maintainers have not confirmed.
 | flaky test | test that passes and fails on the same code. | `FlakyTest` | `docs/design.md:8`, "a flaky test passes and fails on the same commit". Term check: established, [Luo et al., An Empirical Analysis of Flaky Tests, Abstract](https://mir.cs.illinois.edu/lamyaa/publications/fse14.pdf), "Unfortunately, in practice, some tests—often called flaky tests—have non-deterministic outcomes." |
 | test smell | pattern in the code of a test that suggests a problem in the design of the test. Note: The ISTQB Glossary uses *test smell* for an aspect of any testware, not only of the code of a test. | `TestSmell` | `README.md:30`, "a test smell is a pattern in test code that suggests a design problem". Term check: broader, [ISTQB Glossary, test smell](https://glossary.istqb.org/en_US/term/test-smell), "test smell: An aspect of the testware that suggests potential problems, inefficiencies, or risks related to this testware." |
 
-## Words to avoid
+## Deprecated terms
 
-| Avoid | Use instead | Scope and reason |
+| Deprecated term | Preferred term | Scope and reason |
 |---|---|---|
 | artifact, package | bundle | For the archive. "Package" remains correct for a Go package. |
 | ship, shipping | publish | For making a release available. `publish_release()` performs the step. |

@@ -7,7 +7,7 @@ for each cited key. PATH is a `.tex` file or a directory (default: cwd). A
 directory is resolved to its LaTeX root the same way find_latex_root.py does.
 The root and every file it pulls in with `\input` / `\include` are scanned.
 
-find_citation_issues.py lists the `\cite` calls that lack a grounding comment.
+find_ungrounded_citations.py lists the `\cite` calls that lack a grounding comment.
 This script collects what each of those calls needs for grounding, namely the
 enclosing claim and the metadata that identifies the source (title, author,
 year, DOI, URL, eprint, howpublished). A grounding workflow then fetches each
@@ -41,7 +41,7 @@ insert_grounding.py places the comment after `end_line`.
 \citeyear) are recorded with groundable=False, so their claims add to `by_key`
 without becoming insertion targets. `grounded` is True only when the site has a
 grounding comment carrying a quote. A quote-less `TODO verify` stub (left by
-`/ai-slop:revise` or by an earlier grounding run) counts as ungrounded, so a
+`/ai-slop:apply-review-report` or by an earlier grounding run) counts as ungrounded, so a
 grounding workflow picks the site up and insert_grounding.py replaces the stub
 with the quote. A one-line summary is printed to stderr.
 
@@ -52,10 +52,10 @@ Exit codes:
 
 Recognized citation macros, the comment-stripping, the key parsing, the
 scanner for `\cite{}` calls, and the \input / \include walker are shared with
-find_citation_issues.py via cite_scan.py, so both tools see the same files and
-calls. The `.bib` parsing is shared with check_bib_fields.py /
-verify_references.py via bib_parse.py. The limitations of the citation scan
-are inherited from cite_scan.py. It reads only the first {key} group of a
+find_ungrounded_citations.py via parse_citations.py, so both tools see the same files
+and calls. The `.bib` parsing is shared with check_bib_fields.py /
+verify_references.py via parse_bib_entries.py. The limitations of the citation scan
+are inherited from parse_citations.py. It reads only the first {key} group of a
 multi-cite biblatex form, and it strips only a `%` comment.
 """
 import bisect
@@ -65,13 +65,13 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cite_scan import (  # noqa: E402
+from parse_citations import (  # noqa: E402
     CITATION_COMMANDS, CITE_PATTERN, GROUNDED_COMMANDS, gather_files,
     grounding_quality, resolve_ref, scan_cite_calls, split_code_and_comment,
 )
-from bib_parse import iter_entries  # noqa: E402
+from parse_bib_entries import iter_entries  # noqa: E402
 from find_latex_root import find_roots  # noqa: E402
-from scan_io import report_unreadable  # noqa: E402
+from report_unreadable_paths import report_unreadable_path  # noqa: E402
 
 BIB_DIRECTIVE = re.compile(r'\\(?:bibliography|addbibresource)\s*\{([^}]+)\}')
 
@@ -209,7 +209,7 @@ def enclosing_sentence(text, pos, bounds):
 def scan_text(path, text):
     """Yield a site dict per citation in the text of one file. Citations are matched
     on the comment-stripped, line-joined body (so multi-line calls are caught) by
-    the scanner shared with find_citation_issues.py, and each site carries the
+    the scanner shared with find_ungrounded_citations.py, and each site carries the
     line the call starts on and the line it ends on."""
     raw_lines = text.splitlines()
     joined, calls = scan_cite_calls(raw_lines, CITATION_COMMANDS)
@@ -262,7 +262,7 @@ def collect_meta(bib_files, used_keys):
         try:
             text = Path(bib).read_text(encoding='utf-8', errors='replace')
         except OSError as e:
-            report_unreadable(bib, e)
+            report_unreadable_path(bib, e)
             continue
         try:
             entries = list(iter_entries(text))

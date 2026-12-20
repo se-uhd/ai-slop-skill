@@ -4,6 +4,67 @@ Notable changes to the ai-slop plugin. The plugin uses CalVer and numbers the re
 
 ## [Unreleased]
 
+### Added
+
+- `/ai-slop:check-glossary` checks a `GLOSSARY.md` and the terms of a document without a change to either file. `/ai-slop:convert-glossary` converts a glossary to the format of `shared/glossary-format.md`. Before this release, `/ai-slop:glossary --check` and `/ai-slop:glossary --convert` did these tasks.
+- `/ai-slop:check-repo-glossary` and `/ai-slop:convert-repo-glossary` do the same tasks for the glossary of a repository. Before this release, the options `--check` and `--convert` of `/ai-slop:glossary-repo` did these tasks.
+- `/ai-slop:remove-scans` removes the copy of the scans from a project and names the files that still call `.ai-slop/hooks/`. Before this release, `/ai-slop:hooks --off` removed the copy.
+- `/ai-slop:write-hook-commands` writes the hook commands that call the runners of a project, in the format of the agent client that the user names. Before this release, step 3 of `/ai-slop:hooks` wrote them on request.
+- `print_rows.py` holds the command-line part of each `find_*.py` scan: the files, the rows, the summary, and the exit code. All scans now print the same summary line, such as `scanned 2 file(s); 3 row(s) [em-dash-glyph=3]`.
+- `run_scans.py` holds the code that the runners share. It runs the scans on a text and sorts each row into an issue or a warning.
+- `detect_verbs.py` holds the verb lists of `find_sentence_initial_pronouns.py` and `find_quantifiers_used_as_pronouns.py`. It also tells if a word agrees as a verb with the pronoun before it.
+- `read_lines_outside_code.py` gives the lines outside fenced code blocks, LaTeX verbatim environments, and LaTeX comments. The glyph scans and the pronoun scans use it.
+- `read_latex_sources.py` reads a LaTeX root with its `\input` files and gives the labels and the references. The cross-reference scans use it.
+- `GLOSSARY.md` defines the term "runner" for a script that runs the scans on one kind of input. The row "scan" now defines a script that lists the places of one pattern, with the code `find_*.py`.
+- `GLOSSARY.md` defines the term "deprecated term" in place of the row "words to avoid", with the definition of the JATS term status "non-preferred" as its source.
+- `test_skill_commands_from_another_project` also reads the files in the `references/` directory of each skill. The test fails when a reference file names a script that does not exist.
+
+### Changed
+
+- Each skill, script, pi extension, and workflow now has a name of a verb and its object, such as `review-document` or `find_em_dash_glyphs.py`. A script with options for different tasks is now one script for each task. A call of an old name fails as a call of an unknown name.
+- These skills have new names: `review` is `review-document`, `revise` is `apply-review-report`, and `ground` is `ground-citations`. Also, `init` is `install-global-writing-rules`, and `writing` is `install-project-writing-rules`.
+- `/ai-slop:glossary` is `/ai-slop:write-glossary`, and `/ai-slop:glossary-repo` is `/ai-slop:write-repo-glossary`. Each skill keeps the steps that write a glossary, and the files in its `references/` directory have the names of the steps, such as `run-the-term-check.md`. The check skills and the convert skills read these files.
+- `/ai-slop:hooks` is `/ai-slop:copy-scans`. The skill only copies the scans and the runners into `.ai-slop/hooks/` of a project.
+- `check_prose.py` is now five runners. `scan_files.py` replaces a call with files, `scan_inserted_text.py` replaces `--inserted`, and `scan_commit_message.py` replaces `--message`. `scan_text.py` replaces `--text`, and `scan_posted_texts.py` replaces `--shell-command`.
+- `scan_glyphs.py` is now `find_em_dash_glyphs.py`, `find_non_ascii_glyphs.py`, and `find_em_dashes.py`. The code of the scans spells each glyph as an escape sequence, so the hook commands after an edit do not exclude a file now.
+- `scan_reference.py` is now five scans: `find_sentence_initial_pronouns.py`, `find_quantifiers_used_as_pronouns.py`, `find_summarizing_nouns.py`, `find_stand_ins.py`, and `find_no_plus_noun_phrases.py`.
+- `scan_sentences.py` is now the four STE scans `find_long_sentences.py`, `find_consecutive_sentences_of_similar_length.py`, `find_passive_verbs.py`, and `find_nominalizations.py`. The module `split_sentences.py` keeps the split of paragraphs into sentences and the word counts.
+- `scan_crossrefs.py` is now `find_unreferenced_figures_and_tables.py`, `find_lowercase_cross_references.py`, and `find_hard_coded_cross_references.py`.
+- `scan_glossary.py` is now ten scripts. `find_deprecated_terms.py` finds the uses of the deprecated terms and keeps `--counts`. Four definition scans replace `--definitions`, such as `find_circular_definitions.py`, and four term-check scans replace `--term-check`, such as `find_unknown_verdicts.py`.
+- `find_terms_listed_as_deprecated.py` replaces `scan_glossary.py --lint`. The scan prints a row for each term that the glossary also lists as deprecated, at the line that lists it, and exits with 0. Before this release, `--lint` named the term in a message and exited with 1.
+- `parse_glossary.py` now parses the tables of a `GLOSSARY.md` for the glossary scripts. Before this release, `scan_glossary.py` had this code.
+- `find_citation_issues.py` is now `find_citations_of_three_or_more_works.py` and `find_ungrounded_citations.py`. `parse_citations.py` holds the command-line part of the two scans.
+- `scan_repeats.py` is `find_repeated_sentences.py`. `scan_io.py` is now `report_unreadable_paths.py` and `track_fenced_code_blocks.py`.
+- `setup_hooks.py` is now `copy_scans.py` and `remove_scans.py`. `setup_dblp.py` is now `build_dblp_database.py` and `update_dblp_database.py`.
+- `dblp_bibtex.py` is now `export_dblp_records.py`, and `update_bib_entries.py` replaces `dblp_bibtex.py --update`. `mark_quotes_unverified.py` replaces `check_quotes.py --apply`.
+- These helper scripts have new names: `bib_parse.py` is `parse_bib_entries.py`, `build_writing.py` is `write_project_writing_rules.py`, and `cite_scan.py` is `parse_citations.py`. Also, `export_rules.py` is `write_global_writing_rules.py`, `scan_repo.py` is `extract_repo_text.py`, and `shell_line.py` is `parse_shell_command.py`.
+- `schema_checks.py` is `check_schema.py`, and its function `schema_findings` is `check_schema`. The kinds of its rows are `issue-block-without-label` and `top-level-heading-after-title`.
+- The smoke suite `tests/run_smoke.py` is `tests/run_smoke_suite.py`. The names of its tests use the new names of the scripts, such as `test_copy_scans_and_remove_scans`.
+- `scripts/check_commit_message.py` is now `scripts/check_commit_format.py` for one message and `scripts/check_commit_range.py` for the commits of a range.
+- `scripts/check_commit_range.py` compares the scope of each commit with the skills in the tree of that commit. Thus a released commit keeps a scope such as `review` when a later release renames the skill. Before this release, the script used the skills of the current tree, so the check of the full history after a force push failed.
+- `scripts/check_tropes.py` is now `scripts/check_trope_catalog.py` and `scripts/update_trope_catalog_baseline.py`. The baseline has the name `scripts/trope-catalog-baseline.json`, and `scripts/check_markdown_files.py` is `scripts/lint_markdown_files.py`.
+- The workflow `commit-messages.yml` is `check-commit-messages.yml`, and `smoke.yml` is `run-smoke-suite.yml`. Each job has the name of its workflow file, such as `check-commit-messages`.
+- `.pi/extensions/ai-slop-checks.ts` is now one extension for each hook: `scan-posted-texts.ts`, `scan-briefs.ts`, `scan-inserted-text.ts`, `scan-replies.ts`, and `lint-markdown-files.ts`. `.pi/extensions/shared/run-python-script.ts` holds the code that they share.
+- The hook commands of this repository and the Git hook `commit-msg` call the runners. Before this release, they called `check_prose.py` with an option.
+- The kinds of the rows name what the scan finds, with the full words. For example, `em-dash` is `em-dash-glyph`, `nbsp` is `non-breaking-space`, `uniform-run` is `consecutive-sentences-of-similar-length`, and `glossary` is `deprecated-term`.
+- The table "Words to avoid" of a glossary is now "Deprecated terms", with the columns "Deprecated term", "Preferred term", and "Scope and reason". The JATS term status uses "deprecated term" for a term that a preferred term replaces, and a term can be a word or a phrase. `parse_glossary.py` also reads the first header cell "Avoid" of the glossaries of other projects.
+- `build_dblp_database.py` and `update_dblp_database.py` take `--db` in place of `--out`, as `export_dblp_records.py` and `update_bib_entries.py` do. The name `--out` did not identify the output, and the update script replaces a database that it also reads. The hint of `verify_references.py` and `export_dblp_records.py` shows the new option.
+- The skills and the documents run `fix_markdown.py` in place of `lint_markdown.py --fix`. The linter of pymarkdown-skill now has this script, and the sync copies it.
+- `lint_markdown.py`, `fix_markdown.py`, `refresh_vendored_code.py`, and `_vendor/` come from pymarkdown-skill 0.5.0. `refresh_vendor.py` has the new name `refresh_vendored_code.py`.
+- The prose of the repository uses "scan" only for a `find_*.py` script and "check" for an item of a self-check. "The checks" is now "the scans" where the text names the scripts that `/ai-slop:copy-scans` copies.
+- The plugin has 16 skills, so 19 version strings must agree.
+
+### Removed
+
+- `write_global_writing_rules.py` does not replace a file that `/ai-slop:export` wrote, and it does not accept `--replaces=<file>`. `/ai-slop:install-global-writing-rules` does not remove `ai-slop.md` now.
+- `check_schema.py` and `/ai-slop:apply-review-report` do not read the labels of earlier reports now: `#### Finding N`, `Findings by section`, `Findings by file`, and `Suggested revision`. `check_schema.py` also does not accept the H1 "Writing rules for this paper" of an earlier `WRITING.md`.
+- `/ai-slop:copy-scans` does not clean up the setup of a release before 2026-12_rev12.
+
+### Fixed
+
+- The smoke tests that read the prose of the repository skip `fix_markdown.py`, because the pymarkdown-skill repository owns it. Before this release, they skipped only the other upstream files.
+- The row "version string" of `GLOSSARY.md` gives 19 places for the version string. Before this release, it gave 13 places.
+
 ## [2026-12_rev14] - 2026-12-19
 
 ### Changed

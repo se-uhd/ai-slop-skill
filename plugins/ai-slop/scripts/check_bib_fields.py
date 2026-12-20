@@ -39,8 +39,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from bib_parse import find_entry_blocks, parse_entry, SKIP_TYPES  # noqa: E402
-from scan_io import report_unreadable  # noqa: E402
+from parse_bib_entries import find_entry_blocks, parse_entry, SKIP_TYPES  # noqa: E402
+from report_unreadable_paths import report_unreadable_path  # noqa: E402
 
 # Required-fields table from Patashnik's btxdoc (the canonical BibTeX manual):
 # https://mirrors.ctan.org/biblio/bibtex/base/btxdoc.tex
@@ -64,7 +64,7 @@ REQUIRED = {
 }
 
 # Entry splitting (find_entry_blocks), the field-name parser (parse_entry), and
-# SKIP_TYPES are in bib_parse.py, shared with verify_references.py and
+# SKIP_TYPES are in parse_bib_entries.py, shared with verify_references.py and
 # extract_cites.py.
 
 
@@ -87,7 +87,7 @@ def check_file(path, stats):
     try:
         text = Path(path).read_text(encoding='utf-8', errors='replace')
     except OSError as e:
-        report_unreadable(path, e)
+        report_unreadable_path(path, e)
         return
     stats['files'] += 1
     try:

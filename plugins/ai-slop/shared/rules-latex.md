@@ -46,5 +46,5 @@ Apply these in addition to the self-checks of the general and the scientific rul
 4. **Author names** (`L.citeauthor`). Replace spelled-out author names in running text with `\citeauthor{}`.
 5. **Grounding comments** (`L.grounding-comments`). List each `\cite{}` without a complete grounding comment as a grounding to-do.
 6. **Metacommentary placement** (`L.editorial-comments`). Move author-voice asides and notes-to-self out of body text.
-7. **BibTeX verification (if applicable)** (`L.verify-bibtex`). Verify each entry, and run the reference verification of `/ai-slop:review`.
+7. **BibTeX verification (if applicable)** (`L.verify-bibtex`). Verify each entry, and run the reference verification of `/ai-slop:review-document`.
 8. **Em-dash spacing** (`L.unspaced-em-dashes`). Replace a spaced ` --- ` with `word---word` outside verbatim quotes.

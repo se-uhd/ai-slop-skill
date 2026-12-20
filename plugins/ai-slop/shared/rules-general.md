@@ -14,7 +14,7 @@ recognizable, plus universal points of clean writing. They adapt the patterns
 of the AI trope catalog at tropes.fyi by Ossama Chaib in the words of this
 plugin. The bold name of each rule states the rule, and
 the text after its key adds the tests, the thresholds, and the exceptions. The
-core that `/ai-slop:init` exports consists of these names. This rule set also
+core that `/ai-slop:install-global-writing-rules` exports consists of these names. This rule set also
 carries the table of restricted words with alternatives and a self-check. The
 rationale behind the rules that a reader might push back on is in
 `rules-rationale.md`, which the skills do not load. Mechanical rules carry
@@ -170,9 +170,9 @@ their own short justification or none.
 
 ## Self-check before presenting text
 
-Before presenting any written or edited text, run these scans. Each scan finds warnings, and the rules with the keys in parentheses give the test, the thresholds, and the exceptions (`G.context-first`):
+Before presenting any written or edited text, run these checks. Each check finds warnings, and the rules with the keys in parentheses give the test, the thresholds, and the exceptions (`G.context-first`):
 
-1. **Word-level scan** (`G.restricted-words`, `G.phrases-to-avoid`, `G.magic-adverbs`). Count the restricted words per paragraph, replace each phrase to avoid, and scan for adverbs that only intensify.
+1. **Word-level check** (`G.restricted-words`, `G.phrases-to-avoid`, `G.magic-adverbs`). Count the restricted words per paragraph, replace each phrase to avoid, and scan for adverbs that only intensify.
 2. **Em-dashes** (`G.em-dashes`). Judge each em-dash, and count them per page-equivalent without the uses that the rule excludes.
 3. **Colons** (`G.colons`). Judge each colon, and count them per page-equivalent.
 4. **Introducer punctuation** (`G.introducer-colon`). Check that each sentence that introduces a list, a numbered structure, or a paragraph that continues it ends with `:`.

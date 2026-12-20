@@ -8,7 +8,7 @@ The writing rules ship as five rule sets. Which of the first three load depends 
 | Anything else, no flag | yes | no | no |
 | Anything else, `--scientific` | yes | yes | no |
 
-`rules-general.md` applies to any prose (e.g., vocabulary, punctuation, structure, rhetorical patterns, tone), and it adapts the patterns of the AI trope catalog at [tropes.fyi](https://tropes.fyi) by Ossama Chaib in the words of this plugin. Every rule carries a stable key (`G.semicolons`, `S.significant`, `L.grounding-comments`) that appears in reports, cross-references, and the self-checks alongside its name. The name of a rule states the rule, and the text after its key adds the tests, the thresholds, and the exceptions. The core that `/ai-slop:init` exports consists of these names. `rules-scientific.md` adds research article conventions (e.g., verb tense by section, citations, statistics, threats to validity). `rules-latex.md` adds LaTeX source mechanics (e.g., LaTeX quotes, `\citeauthor`, `% GROUNDING`, BibTeX). A LaTeX paper is always treated as a research article, so the scientific rule set loads automatically. For a non-LaTeX manuscript (Markdown or PDF), `--scientific` opts into it.
+`rules-general.md` applies to any prose (e.g., vocabulary, punctuation, structure, rhetorical patterns, tone), and it adapts the patterns of the AI trope catalog at [tropes.fyi](https://tropes.fyi) by Ossama Chaib in the words of this plugin. Every rule carries a stable key (`G.semicolons`, `S.significant`, `L.grounding-comments`) that appears in reports, cross-references, and the self-checks alongside its name. The name of a rule states the rule, and the text after its key adds the tests, the thresholds, and the exceptions. The core that `/ai-slop:install-global-writing-rules` exports consists of these names. `rules-scientific.md` adds research article conventions (e.g., verb tense by section, citations, statistics, threats to validity). `rules-latex.md` adds LaTeX source mechanics (e.g., LaTeX quotes, `\citeauthor`, `% GROUNDING`, BibTeX). A LaTeX paper is always treated as a research article, so the scientific rule set loads automatically. For a non-LaTeX manuscript (Markdown or PDF), `--scientific` opts into it.
 
 `rules-ste.md` is the optional STE rule set, and `--ste` adds it to any row of the table. It applies part of ASD-STE100 Simplified Technical English: short sentences with the subject and verb near the start, active voice, one topic per paragraph, one meaning per word, verbs instead of nominalizations, and no dropped articles. It changes the ASD-STE100 rules on sentence length and style. Sentence length varies around a target of 25 words, with a tolerance up to 35. Each unit (a reply, a headed section, or a text without headings) carries one stylistic device at most. Quotations and literal strings stay as written. Where the STE rule set and the general rule set set different limits for the same construction, the STE limit applies. The STE rules carry `T.` keys.
 
@@ -31,10 +31,10 @@ interpretation goes under author judgment instead of a speculative rewrite.
 Examples:
 
 ```text
-/ai-slop:review draft.md --economist
-/ai-slop:review paper.pdf --scientific --economist
+/ai-slop:review-document draft.md --economist
+/ai-slop:review-document paper.pdf --scientific --economist
 /ai-slop:review-diff main --economist
 /ai-slop:review-repo --economist
-/ai-slop:writing --economist
-/ai-slop:init --economist
+/ai-slop:install-project-writing-rules --economist
+/ai-slop:install-global-writing-rules --economist
 ```

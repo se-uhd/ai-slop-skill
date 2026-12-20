@@ -1,5 +1,5 @@
 {
-  "description": "Checks of the ai-slop repository. Each hook command reads the event with jq and calls check_prose.py of the working tree, or scripts/check_markdown_files.py for the Markdown checks of the repository. On exit code 1 of a check, the hook command exits with 2, which blocks the action.",
+  "description": "Checks of the ai-slop repository. Each hook command reads the event with jq and calls a runner of the scans of the working tree, such as scan_text.py, or scripts/lint_markdown_files.py for the Markdown checks of the repository. On exit code 1 of a runner or a check, the hook command exits with 2, which blocks the action.",
   "hooks": {
     "PreToolUse": [
       {
@@ -7,9 +7,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "r=$(git rev-parse --show-toplevel) || exit 0; jq -r '.tool_input.command // empty' | python3 \"$r/plugins/ai-slop/scripts/check_prose.py\" --shell-command; [ $? -ne 1 ] || exit 2",
+            "command": "r=$(git rev-parse --show-toplevel) || exit 0; jq -r '.tool_input.command // empty' | python3 \"$r/plugins/ai-slop/scripts/scan_posted_texts.py\"; [ $? -ne 1 ] || exit 2",
             "timeout": 120,
-            "statusMessage": "Checking the texts that the command posts"
+            "statusMessage": "Scanning the texts that the command posts"
           }
         ]
       }
@@ -20,13 +20,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "r=$(git rev-parse --show-toplevel) || exit 0; e=$(cat); p=$(printf '%s' \"$e\" | jq -r '[.tool_input.command | gsub(\"\\r\"; \"\") | split(\"\\n\")[] | capture(\"^\\\\s*[*]{3} (?:Add File|Update File|Move to): (?<p>.+?)\\\\s*$\").p] | @sh'); eval \"set -- $p\"; s=0; for f; do printf '%s' \"$e\" | jq -j --arg f \"$f\" '.tool_input.command | gsub(\"\\r\"; \"\") | split(\"\\n\") | reduce .[] as $l ({f: null, c: [], p: false}; if ($l | test(\"^\\\\s*[*]{3} \")) then .p = false | .f = ($l | capture(\"^\\\\s*[*]{3} (?:Add File|Update File|Move to): (?<p>.+?)\\\\s*$\").p // null) elif (.f == $f and ($l | startswith(\"+\"))) then (if .p then .c[-1] += \"\\n\" + $l[1:] else .c += [$l[1:]] end) | .p = true else .p = false end) | .c | join(\"\\u0000\")' | python3 \"$r/plugins/ai-slop/scripts/check_prose.py\" --exclude=plugins/ai-slop/scripts/scan_glyphs.py --inserted \"$f\"; [ $? -ne 1 ] || s=2; done; exit $s",
+            "command": "r=$(git rev-parse --show-toplevel) || exit 0; e=$(cat); p=$(printf '%s' \"$e\" | jq -r '[.tool_input.command | gsub(\"\\r\"; \"\") | split(\"\\n\")[] | capture(\"^\\\\s*[*]{3} (?:Add File|Update File|Move to): (?<p>.+?)\\\\s*$\").p] | @sh'); eval \"set -- $p\"; s=0; for f; do printf '%s' \"$e\" | jq -j --arg f \"$f\" '.tool_input.command | gsub(\"\\r\"; \"\") | split(\"\\n\") | reduce .[] as $l ({f: null, c: [], p: false}; if ($l | test(\"^\\\\s*[*]{3} \")) then .p = false | .f = ($l | capture(\"^\\\\s*[*]{3} (?:Add File|Update File|Move to): (?<p>.+?)\\\\s*$\").p // null) elif (.f == $f and ($l | startswith(\"+\"))) then (if .p then .c[-1] += \"\\n\" + $l[1:] else .c += [$l[1:]] end) | .p = true else .p = false end) | .c | join(\"\\u0000\")' | python3 \"$r/plugins/ai-slop/scripts/scan_inserted_text.py\" \"$f\"; [ $? -ne 1 ] || s=2; done; exit $s",
             "timeout": 120,
-            "statusMessage": "Checking the text that the patch inserts"
+            "statusMessage": "Scanning the text that the patch inserts"
           },
           {
             "type": "command",
-            "command": "r=$(git rev-parse --show-toplevel) || exit 0; e=$(cat); p=$(printf '%s' \"$e\" | jq -r '[.tool_input.command | gsub(\"\\r\"; \"\") | split(\"\\n\")[] | capture(\"^\\\\s*[*]{3} (?:Add File|Update File|Move to): (?<p>.+?)\\\\s*$\").p] | @sh'); eval \"set -- $p\"; [ $# -eq 0 ] || { python3 \"$r/scripts/check_markdown_files.py\" \"$@\"; [ $? -ne 1 ] || exit 2; }",
+            "command": "r=$(git rev-parse --show-toplevel) || exit 0; e=$(cat); p=$(printf '%s' \"$e\" | jq -r '[.tool_input.command | gsub(\"\\r\"; \"\") | split(\"\\n\")[] | capture(\"^\\\\s*[*]{3} (?:Add File|Update File|Move to): (?<p>.+?)\\\\s*$\").p] | @sh'); eval \"set -- $p\"; [ $# -eq 0 ] || { python3 \"$r/scripts/lint_markdown_files.py\" \"$@\"; [ $? -ne 1 ] || exit 2; }",
             "timeout": 120,
             "statusMessage": "Checking the Markdown files of the patch"
           }
@@ -38,9 +38,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "r=$(git rev-parse --show-toplevel) || exit 0; jq -r 'select(.stop_hook_active != true) | .last_assistant_message // empty' | python3 \"$r/plugins/ai-slop/scripts/check_prose.py\" --text; [ $? -ne 1 ] || exit 2",
+            "command": "r=$(git rev-parse --show-toplevel) || exit 0; jq -r 'select(.stop_hook_active != true) | .last_assistant_message // empty' | python3 \"$r/plugins/ai-slop/scripts/scan_text.py\"; [ $? -ne 1 ] || exit 2",
             "timeout": 120,
-            "statusMessage": "Checking the report of the subagent"
+            "statusMessage": "Scanning the report of the subagent"
           }
         ]
       }
@@ -50,9 +50,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "r=$(git rev-parse --show-toplevel) || exit 0; jq -r 'select(.stop_hook_active != true) | .last_assistant_message // empty' | python3 \"$r/plugins/ai-slop/scripts/check_prose.py\" --text; [ $? -ne 1 ] || exit 2",
+            "command": "r=$(git rev-parse --show-toplevel) || exit 0; jq -r 'select(.stop_hook_active != true) | .last_assistant_message // empty' | python3 \"$r/plugins/ai-slop/scripts/scan_text.py\"; [ $? -ne 1 ] || exit 2",
             "timeout": 120,
-            "statusMessage": "Checking the reply"
+            "statusMessage": "Scanning the reply"
           }
         ]
       }

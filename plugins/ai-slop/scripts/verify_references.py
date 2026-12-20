@@ -22,7 +22,7 @@ without a name before an `@` is not an address that CrossRef accepts, so it is
 dropped with a warning.
 
 DBLP lookups never go to the DBLP web API, which rate-limits a long
-bibliography. They read the SQLite database that setup_dblp.py builds from the
+bibliography. They read the SQLite database that build_dblp_database.py builds from the
 monthly DBLP dump, at --dblp, else at $AI_SLOP_DBLP, else at ~/dblp/dblp.db.
 Without that database the script reports this on stderr, with the command that
 builds it, and still checks the DOIs. An entry without a DOI that CrossRef does
@@ -97,9 +97,9 @@ from pathlib import Path
 # Shared BibTeX parsing, the unreadable-path warning, and the location of the
 # local DBLP database are in sibling modules.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from bib_parse import iter_entries  # noqa: E402
-from scan_io import report_unreadable  # noqa: E402
-from setup_dblp import ENV_VAR as DBLP_ENV_VAR, db_path as dblp_db_path  # noqa: E402
+from parse_bib_entries import iter_entries  # noqa: E402
+from report_unreadable_paths import report_unreadable_path  # noqa: E402
+from build_dblp_database import ENV_VAR as DBLP_ENV_VAR, db_path as dblp_db_path  # noqa: E402
 
 USER_AGENT = "ai-slop-verify-references/1.0 (+https://github.com/se-uhd/ai-slop-skill)"
 TIMEOUT = 10
@@ -110,7 +110,8 @@ MAX_RETRIES = 3
 MAX_RETRY_DELAY = 30.0
 MAX_LOOKUPS = 200  # at most this many entries are looked up per run, at up to two online requests each, and later entries are reported `unchecked`
 DBLP_MAX_ROWS = 50  # full-text hits examined per DBLP query
-SETUP_SCRIPT = Path(__file__).resolve().parent / 'setup_dblp.py'
+BUILD_SCRIPT = Path(__file__).resolve().parent / 'build_dblp_database.py'
+UPDATE_SCRIPT = Path(__file__).resolve().parent / 'update_dblp_database.py'
 CSL_JSON = 'application/vnd.citationstyles.csl+json'
 DOI_SAFE = '/:()<>;-._'  # DOI characters sent unescaped, as DOIs such as 10.1016/S0164-1212(00)00029-7 need
 # The fields that a CrossRef search returns. Without `select` every hit
@@ -173,7 +174,7 @@ class NetworkError(Exception):
 
 def bib_entries(text):
     """Yield a normalized dict per entry: key, type, doi, title, year, venue.
-    The brace-counting splitter and field-value parser are in bib_parse.py."""
+    The brace-counting splitter and field-value parser are in parse_bib_entries.py."""
     for key, etype, f in iter_entries(text):
         yield {
             'key': key,
@@ -490,7 +491,7 @@ def _doi_of(ee):
 
 
 class LocalDblp:
-    """The SQLite database that setup_dblp.py builds from the DBLP dump,
+    """The SQLite database that build_dblp_database.py builds from the DBLP dump,
     opened read-only. `error` holds the reason that it cannot be used, and is empty
     when it can."""
 
@@ -507,7 +508,7 @@ class LocalDblp:
             self.info = dict(con.execute('SELECT key, value FROM metadata'))
             con.execute('SELECT rowid FROM publications_fts LIMIT 1').fetchall()
         except sqlite3.Error as e:
-            self.error = f"{self.path} is not a DBLP database that setup_dblp.py can read ({e})"
+            self.error = f"{self.path} is not a DBLP database that build_dblp_database.py can read ({e})"
             return
         self.con = con
 
@@ -559,13 +560,13 @@ class LocalDblp:
 
 def missing_dblp_notice(dblp):
     """The stderr notice that DBLP was not checked, with the command that
-    builds the database."""
-    rebuild = ' --update' if dblp.path.exists() else ''
+    builds the database, or that replaces a database that cannot be used."""
+    script = UPDATE_SCRIPT if dblp.path.exists() else BUILD_SCRIPT
     return '\n'.join([
         f"DBLP: {dblp.error}, so DBLP was not checked.",
         "  Download the monthly DBLP dump (about 1.1 GB) and build the database "
         "(about 4 GB, five to ten minutes) with:",
-        f'    python3 "{SETUP_SCRIPT}" --out "{dblp.path}"{rebuild}',
+        f'    python3 "{script}" --db "{dblp.path}"',
         f"  To use a database in another place, set {DBLP_ENV_VAR} or pass --dblp.",
     ])
 
@@ -634,7 +635,7 @@ def main(argv):
     p.add_argument('bibfiles', nargs='+')
     p.add_argument('--mailto', default=os.environ.get(MAILTO_ENV_VAR, '').strip(),
                    help=f"contact email for the CrossRef polite pool (default: ${MAILTO_ENV_VAR})")
-    p.add_argument('--dblp', default=None,
+    p.add_argument('--dblp', metavar='DB', default=None,
                    help=f"local DBLP database (default: ${DBLP_ENV_VAR}, else ~/dblp/dblp.db)")
     args = p.parse_args(argv[1:])
     mailto = args.mailto if is_contact(args.mailto) else ''
@@ -671,7 +672,7 @@ def main(argv):
         try:
             text = Path(path).read_text(encoding='utf-8', errors='replace')
         except OSError as e:
-            report_unreadable(path, e)
+            report_unreadable_path(path, e)
             continue
         files_read += 1
         try:

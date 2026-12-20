@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """find_latex_root.py [dir]
 
-Locate the LaTeX root .tex file under dir (default cwd).
+Locate the LaTeX root .tex file under the directory (default: the working
+directory).
 
 A file qualifies as the root iff it contains both \\documentclass and
 \\begin{document} on lines that are not LaTeX comments (i.e., the marker is

@@ -24,7 +24,7 @@ the versions newest first and the date in the month of the version. A version
 holds only the headings of changelog_headings, in this order and each once,
 and each heading holds only bullets ('- ') and their continuation lines. A
 released version has at least one heading. The sentence count reuses the
-sentence split of plugins/ai-slop/scripts/scan_sentences.py, so a quotation,
+sentence split of plugins/ai-slop/scripts/split_sentences.py, so a quotation,
 a code span, or an abbreviation such as "e.g." does not end a sentence.
 
 Without a file, the script checks every entry. With files, it checks the
@@ -43,7 +43,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'plugins' / 'ai-slop' / 'scripts'))
-import scan_sentences  # noqa: E402  (stdlib-only helper script)
+import split_sentences  # noqa: E402  (stdlib-only helper script)
 
 LIMIT_KEYS = {'paths', 'source', 'max_lines', 'max_section_lines', 'max_body_tokens',
               'changelog_headings', 'max_bullet_sentences', 'after_release'}
@@ -127,9 +127,9 @@ def body_of(text):
 
 
 def sentence_count(text):
-    norm = scan_sentences.normalize(text, False)
-    return sum(1 for start, end in scan_sentences.split_sentences(norm)
-               if scan_sentences.count_words(norm[start:end]))
+    norm = split_sentences.normalize(text, False)
+    return sum(1 for start, end in split_sentences.split_sentences(norm)
+               if split_sentences.count_words(norm[start:end]))
 
 
 def changelog_bullets(lines):

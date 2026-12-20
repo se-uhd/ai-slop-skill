@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""lint_markdown.py [--fix] [--config PATH] <path>
+"""lint_markdown.py [--config PATH] <path>
 
-Lint a Markdown file against the GFM dialect using the vendored PyMarkdown
-tree under `_vendor/`. If a `schema_checks.py` module is next to this
-script, its `schema_findings(text, path)` function is invoked and its
-findings are merged into the output.
+Lint a Markdown file against the GFM dialect using the vendored code of
+PyMarkdown under `_vendor/`. If a `check_schema.py` module is next to this
+script, its `check_schema(text, path)` function is invoked and its
+findings are merged into the output. `fix_markdown.py` applies the
+auto-fixable rules in place and then lints the file in the same way.
 
-The vendored tree is refreshed by `refresh_vendor.py` (maintainer-only).
+`refresh_vendored_code.py` refreshes the vendored code (maintainer-only).
 The bundle is self-contained, so end users never need to install anything.
 
 Dialect
@@ -53,10 +54,10 @@ allow_blank_lines is enabled, on any unclosed frontmatter block. The
 wrapper exits 2 on such files and still prints the pre-pass and schema
 findings it detected.
 
-Schema checks
--------------
-If `schema_checks.py` is present in this script's directory, it is loaded
-via importlib and its `schema_findings(text, path)` function is called
+Schema check
+------------
+If `check_schema.py` is present in this script's directory, it is loaded
+via importlib and its `check_schema(text, path)` function is called
 with the raw file body and a `pathlib.Path` for the file under lint.
 The function returns a list of `(line_no, rule_id, message)` tuples.
 The optional `SKILL_NAME` module attribute is shown in `--help` output.
@@ -64,7 +65,6 @@ The optional `SKILL_NAME` module attribute is shown in `--help` output.
 CLI
 ---
   python3 lint_markdown.py <path>
-  python3 lint_markdown.py --fix <path>
   python3 lint_markdown.py --config <yaml> <path>
 
 Stdout: one finding per line, tab-separated `<path>:<line>\\t<rule>\\t<message>`.
@@ -73,7 +73,7 @@ Stderr: one-line summary `checked <path>; <N> finding(s)`.
 Exit codes
 ----------
   0  clean.
-  1  one or more findings (after --fix, if used).
+  1  one or more findings.
   2  could not read the file or run the linter, including files
      pymarkdown refuses to scan (e.g. extension not recognized as
      Markdown) and pymarkdown-internal failures. Pre-pass and schema
@@ -91,12 +91,12 @@ from pathlib import Path
 SCRIPTS_DIR = Path(__file__).resolve().parent
 VENDOR_DIR = SCRIPTS_DIR / "_vendor"
 DEFAULT_CONFIG_FILE = SCRIPTS_DIR / "lint_markdown.yaml"
-SCHEMA_CHECKS_FILE = SCRIPTS_DIR / "schema_checks.py"
+CHECK_SCHEMA_FILE = SCRIPTS_DIR / "check_schema.py"
 
 if not VENDOR_DIR.is_dir():
     sys.stderr.write(
-        f"lint_markdown.py: vendored tree not found at {VENDOR_DIR}; "
-        f"run refresh_vendor.py\n"
+        f"lint_markdown.py: vendored code not found at {VENDOR_DIR}; "
+        f"run refresh_vendored_code.py\n"
     )
     sys.exit(2)
 
@@ -122,19 +122,19 @@ WRAPPER_DISABLED_RULES = {
 }
 
 
-def load_schema_checks():
-    """Load the sibling `schema_checks.py`. Return (skill_name, finder) or
+def load_check_schema():
+    """Load the sibling `check_schema.py`. Return (skill_name, checker) or
     (None, None) if absent."""
-    if not SCHEMA_CHECKS_FILE.is_file():
+    if not CHECK_SCHEMA_FILE.is_file():
         return None, None
     spec = importlib.util.spec_from_file_location(
-        "schema_checks", SCHEMA_CHECKS_FILE
+        "check_schema", CHECK_SCHEMA_FILE
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     skill_name = getattr(module, "SKILL_NAME", None)
-    finder = getattr(module, "schema_findings", None)
-    return skill_name, finder
+    checker = getattr(module, "check_schema", None)
+    return skill_name, checker
 
 
 def read_config(config_path):
@@ -362,24 +362,28 @@ def parse_pymarkdown_stdout(stdout):
     return findings
 
 
-def main():
-    skill_name, schema_findings = load_schema_checks()
+def parse_args(verb):
+    """Parse the command line of lint_markdown.py or fix_markdown.py, whose
+    descriptions start with `verb`. Return (path, config)."""
+    skill_name, _ = load_check_schema()
     description = (
-        f"Lint a Markdown file via the vendored PyMarkdown tree"
-        f"{' plus the ' + skill_name + ' schema checks' if skill_name else ''}."
+        f"{verb} a Markdown file via the vendored code of PyMarkdown"
+        f"{' plus the ' + skill_name + ' schema check' if skill_name else ''}."
     )
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument('path', help='Markdown file to check')
-    parser.add_argument('--fix', action='store_true',
-                        help='apply auto-fixable rules in place, then re-check')
     parser.add_argument('--config', metavar='PATH',
                         help=('PyMarkdown config (defaults to '
                               'lint_markdown.yaml next to this script)'))
     args = parser.parse_args()
+    return args.path, resolve_config(args.config)
 
-    config = Path(args.config) if args.config else DEFAULT_CONFIG_FILE
+
+def resolve_config(config_arg):
+    """Return the config path, or exit 2 when it does not exist."""
+    config = Path(config_arg) if config_arg else DEFAULT_CONFIG_FILE
     if not config.is_file():
-        if args.config:
+        if config_arg:
             sys.stderr.write(
                 f"lint_markdown.py: --config path not found: {config}\n"
             )
@@ -390,45 +394,39 @@ def main():
                 f"pass --config <path>\n"
             )
         sys.exit(2)
+    return config
 
-    p = Path(args.path)
+
+def read_markdown(path_arg):
+    """Return the text of the file with its CR and CRLF line endings, or
+    exit 2 when it cannot be read."""
     try:
         # read_bytes + decode preserves CR/CRLF so the pre-pass can flag
         # them, whereas read_text would silently normalize via universal
         # newlines mode.
-        raw = p.read_bytes().decode('utf-8')
+        return Path(path_arg).read_bytes().decode('utf-8')
     except (OSError, UnicodeDecodeError) as e:
-        sys.stderr.write(f"lint_markdown.py: cannot read {args.path}: {e}\n")
+        sys.stderr.write(f"lint_markdown.py: cannot read {path_arg}: {e}\n")
         sys.exit(2)
 
+
+def lint(path_arg, config):
+    """Lint the file, print its findings, and exit with the code of the
+    module docstring."""
+    _, check_schema = load_check_schema()
+    p = Path(path_arg)
+    raw = read_markdown(path_arg)
     doc = read_config(config)
     disabled_rules = wrapper_disabled_rules(doc)
 
-    if args.fix:
-        # Under the explicit scheme 0 means nothing to fix and 3 means at
-        # least one file was fixed. Anything else is worth a warning (the
-        # scan below reports terminal conditions with a hard error).
-        rc_fix, _, _ = run_pymarkdown('fix', p, config, disabled_rules)
-        if rc_fix not in (0, 3):
-            sys.stderr.write(
-                f"lint_markdown.py: pymarkdown fix exited {rc_fix}\n"
-            )
-        try:
-            raw = p.read_bytes().decode('utf-8')
-        except (OSError, UnicodeDecodeError) as e:
-            sys.stderr.write(
-                f"lint_markdown.py: cannot reread {args.path}: {e}\n"
-            )
-            sys.exit(2)
-
     fm_enabled, fm_allow_blanks = frontmatter_settings(doc)
     findings = pre_findings(raw, fm_enabled, fm_allow_blanks)
-    if schema_findings is not None:
-        findings.extend(schema_findings(raw, p))
+    if check_schema is not None:
+        findings.extend(check_schema(raw, p))
 
     def emit(found):
         for line_no, rule, message in sorted(found):
-            print(f"{args.path}:{line_no}\t{rule}\t{message}")
+            print(f"{path_arg}:{line_no}\t{rule}\t{message}")
 
     rc_scan, stdout, stderr = run_pymarkdown('scan', p, config,
                                              disabled_rules)
@@ -438,7 +436,7 @@ def main():
         # reporting "clean" here would be a lie.
         emit(findings)
         sys.stderr.write(
-            f"lint_markdown.py: pymarkdown did not scan {args.path} "
+            f"lint_markdown.py: pymarkdown did not scan {path_arg} "
             f"(not recognized as a Markdown file)\n"
         )
         sys.exit(2)
@@ -455,8 +453,12 @@ def main():
     findings.extend(parse_pymarkdown_stdout(stdout))
     emit(findings)
 
-    sys.stderr.write(f"checked {args.path}; {len(findings)} finding(s)\n")
+    sys.stderr.write(f"checked {path_arg}; {len(findings)} finding(s)\n")
     sys.exit(0 if not findings else 1)
+
+
+def main():
+    lint(*parse_args("Lint"))
 
 
 if __name__ == '__main__':

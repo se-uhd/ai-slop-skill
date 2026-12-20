@@ -30,12 +30,12 @@ A key absent from the quotes JSON is left untouched, so a run can ground a
 subset and later runs can fill the rest (resumable over the still-TODO keys).
 
 Behavior:
-  - Only `groundable` sites (the citation macros find_citation_issues.py
-    flags) are annotated, and style-only \citeauthor / \citeyear sites are
+  - Only `groundable` sites (the citation macros find_ungrounded_citations.py
+    lists) are annotated, and style-only \citeauthor / \citeyear sites are
     skipped.
   - Idempotent: a (line, key) that already has a quote-backed `% GROUNDING:`
     comment naming that key is left alone, so re-running is safe.
-  - A quote-less `TODO verify` stub naming the key, left by `/ai-slop:revise`
+  - A quote-less `TODO verify` stub naming the key, left by `/ai-slop:apply-review-report`
     (`% GROUNDING: TODO verify <key>`) or by an earlier run of this script,
     does NOT count as grounded. The run replaces the stub line in place with
     the new comment. Replacing a stub with identical content is a no-op. A
@@ -65,7 +65,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cite_scan import (  # noqa: E402
+from parse_citations import (  # noqa: E402
     CITE_PATTERN, is_grounding_comment, is_quote_grounding, iter_comment_block,
     parse_keys, split_code_and_comment,
 )

@@ -2,7 +2,7 @@
 
 Maintainer guidance for the `ai-slop` plugin. (This file is the
 development guide for the repo itself, not the `WRITING.md` that
-`/ai-slop:writing` generates for project repositories.)
+`/ai-slop:install-project-writing-rules` generates for project repositories.)
 
 ## Release protocol (read before bumping the version)
 
@@ -41,16 +41,16 @@ a pushed tag that others can pull:
    forced branch push alone leaves every tag on a commit that the branch no
    longer reaches. Record the repair in the CHANGELOG entry of the release that
    includes it, as the 2026-09_rev15 entry does.
-4. **Keep the 13 version strings in sync.** The version string is in
+4. **Keep the 19 version strings in sync.** The version string is in
    `plugins/ai-slop/.claude-plugin/plugin.json` (canonical),
    `.claude-plugin/marketplace.json`, the `metadata.version` frontmatter of
    each `SKILL.md`, and the `**Skill version:**` line in the report template
-   `review/references/report-template.md`. `export_rules.py` and `build_writing.py` read it from
-   `plugin.json`. `test_version_strings_in_sync` in the smoke suite enforces
+   `review-document/references/report-template.md`. `write_global_writing_rules.py`
+   and `write_project_writing_rules.py` read it from `plugin.json`. `test_version_strings_in_sync` in the smoke suite enforces
    this. Do not add a `version` field to the pi manifest `package.json`.
 5. **Run the smoke suite before every commit:**
-   `python3 plugins/ai-slop/scripts/tests/run_smoke.py`. It must be green.
-   Before a release, also run `python3 scripts/check_tropes.py`, which
+   `python3 plugins/ai-slop/scripts/tests/run_smoke_suite.py`. It must be green.
+   Before a release, also run `python3 scripts/check_trope_catalog.py`, which
    reports the entries of the trope catalog that changed since the baseline.
 6. **Release tags must be ancestors of `main`.** The release history is linear:
    `... revN -> revN+1 -> ...`. If a tag is not reachable from `main`, the history is
@@ -61,11 +61,11 @@ a pushed tag that others can pull:
 - First-party Python helpers must be stdlib-only. The only vendored code is
   PyMarkdown (plus its pure-Python deps) under `scripts/_vendor/`. Only
   `lint_markdown.py` and `check_baseline.py` may import from the vendored
-  code. Five paths are owned by the upstream pymarkdown-skill repo and
-  copied in by its `sync/sync_to_skill.sh`, which stamps the upstream
+  code. Six paths are owned by the upstream pymarkdown-skill repo and
+  copied in by its `sync/sync-linter.sh`, which stamps the upstream
   version in `scripts/.pymarkdown-skill-version`: `lint_markdown.py`,
-  `check_baseline.py`, `refresh_vendor.py`, `_vendor/`, and
-  `bundled_licenses/`. Do not edit any of them here. Fix them upstream,
+  `fix_markdown.py`, `check_baseline.py`, `refresh_vendored_code.py`,
+  `_vendor/`, and `bundled_licenses/`. Do not edit any of them here. Fix them upstream,
   release there, and re-sync. Do not add pip-installed runtime deps.
 - All first-party Markdown must lint clean:
   `python3 plugins/ai-slop/scripts/lint_markdown.py <file>`.
@@ -76,8 +76,8 @@ a pushed tag that others can pull:
   key, either a new item or an existing one, and an entry in
   `shared/rules-rationale.md` whenever a reader could push back on it. The
   bold name of a rule must state the rule as an imperative or a short claim,
-  since `/ai-slop:init` exports the names as the core, which must stay below
-  3,000 tokens. A self-check item must contain the name of the scan and the key, and
+  since `/ai-slop:install-global-writing-rules` exports the names as the core, which must stay below
+  3,000 tokens. A self-check item must contain the name of the check and the key, and
   the test, the thresholds, and the exceptions must be only in the rule. Every
   rule must carry a stable key (`G.`/`S.`/`L.`/`E.`/`T.` plus a slug) that
   reports and cross-references use. `test_rule_keys_unique_and_resolvable` in
@@ -104,31 +104,30 @@ a pushed tag that others can pull:
   lines indented by two spaces. The trailers, such as `Co-Authored-By:`, must
   come last, after a blank line. A release commit must have the subject
   `chore(release): YYYY-0M_revN` and bullets that summarize the release.
-- **`scripts/check_commit_message.py` enforces the format.** Its Git hook in
+- **`scripts/check_commit_format.py` enforces the format.** Its Git hook in
   `.githooks/` checks each commit in every client. Enable it once per clone
   with `git config core.hooksPath .githooks`, and as an agent, run this
   command before your first commit when `git config core.hooksPath` does not
-  print `.githooks`. The workflow `commit-messages.yml` checks the commits of
-  a pull request and of a push to `main`. The check skips the commits up to
-  the tag `2026-11_rev9`, since rule 3 keeps their released messages.
-- **The checks of the hooks must not depend on the agent clients.**
-  `check_prose.py` reads files or stdin, takes its settings as command-line
-  options, prints its rows on stderr, and exits with 1 for an issue, 2 when it
-  cannot check the input, and 0 otherwise. Only the hook commands in the
-  configuration of a project read the event of a client, so no script of the
-  plugin may parse an event, write an answer format of a client, or write a
-  client configuration. `setup_hooks.py` copies `check_prose.py` and the
+  print `.githooks`. The workflow `check-commit-messages.yml` runs
+  `scripts/check_commit_range.py` on the commits of a pull request and of a
+  push to `main`. It skips the commits up to the tag `2026-11_rev9`, since
+  rule 3 keeps their released messages.
+- **The runners of the scans must not depend on the agent clients.** Each
+  runner, such as `scan_text.py`, reads files or stdin, takes its settings as
+  command-line options, prints its rows on stderr, and exits with 1 for an
+  issue, 2 when it cannot scan the input, and 0 otherwise. Only the hook
+  commands in the configuration of a project read the event of a client, so no
+  script of the plugin may parse an event, write an answer format of a client,
+  or write a client configuration. `copy_scans.py` copies the runners and the
   modules in its `MODULES` into `.ai-slop/hooks/` of a project, and
-  `test_setup_hooks_copies_and_removes_the_checks` fails when a module that
-  the copy imports is missing. Only a row that does not need judgment, such as
-  a glyph in prose, is an issue. Without `--ste`, the checks may apply only
-  the rules of the core that `/ai-slop:init` writes, and
-  `test_check_prose_applies_only_the_rules_of_the_core` fails on any other
-  rule.
-- **The client configurations of this repository call the checks of its
+  `test_copy_scans_and_remove_scans` fails when a module that the copy imports
+  is missing. Only a row that does not need judgment, such as a glyph in prose,
+  is an issue. Without `--ste`, the runners may apply only the rules of the
+  core that `/ai-slop:install-global-writing-rules` writes, and
+  `test_runners_apply_only_the_rules_of_the_core` fails on any other rule.
+- **The client configurations of this repository call the runners of its
   working tree,** as `docs/maintainer-notes.md` describes. Do not run
-  `/ai-slop:hooks` here, since it would add a copy. The hook commands after
-  an edit must exclude each file that lists glyphs on purpose.
+  `/ai-slop:copy-scans` here, since it would add a copy.
 - **Commit messages must also follow the general rule set.** They are prose, and
   `/ai-slop:review-repo` scans them with every other file. Correcting a pushed
   message means rewriting history, which rule 3 above allows only as a
@@ -138,15 +137,16 @@ a pushed tag that others can pull:
   in a parenthetical list, in quoted output, or in a code span may stay.
 - **The general rule set adapts the trope catalog of tropes.fyi.** The skills
   do not load the catalog, and the plugin must not contain a copy of it. When
-  `scripts/check_tropes.py` reports a new or changed entry, decide whether a
-  rule must change, write the change in the words of the plugin, and then run
-  `--update` and record the keys of the rules in `scripts/tropes-baseline.json`.
+  `scripts/check_trope_catalog.py` reports a new or changed entry, decide
+  whether a rule must change, write the change in the words of the plugin, and
+  then run `scripts/update_trope_catalog_baseline.py` and record the keys of
+  the rules in `scripts/trope-catalog-baseline.json`.
 - **The plugin must follow its own rules.** When a rule is added or tightened,
   revise the prose of the repository itself for the pattern in the same release: the
   Markdown files, the skill files, and the Python docstrings and
   comments. The opt-in STE rule set is an exception. Only the changelog follows
   it, so a change to an STE rule does not need this revision. Between such revisions,
-  `test_first_party_prose_avoids_the_plain_words_seeds` runs `scan_repo.py` over
+  `test_first_party_prose_avoids_the_plain_words_seeds` runs `extract_repo_text.py` over
   the repository and fails when "lives in", "shape", or "cut" before a release,
   tag, branch, or reference appears outside a quoted example, and
   `test_first_party_prose_avoids_possessives_on_text_units` fails when 's follows
@@ -173,24 +173,24 @@ a pushed tag that others can pull:
   `references/` directory, with a pointer at the step that needs it, and a
   README section into `docs/`. The smoke suite runs the check.
 - **`GLOSSARY.md` defines the terms of the repository.** Use its terms in all
-  prose, commit messages included. Each of its words to avoid applies
+  prose, commit messages included. Each of its deprecated terms is deprecated
   in every sense, so list a phrase where the word alone has correct uses, and
   give a new concept a row with a term check before the prose uses its term.
-  `test_first_party_prose_follows_the_glossary` fails on each avoided word.
-- **The glossary format and the repository scan are shared.**
-  `shared/glossary-format.md` defines the `GLOSSARY.md` format for
-  `/ai-slop:glossary` and `/ai-slop:glossary-repo`, and neither `SKILL.md`
-  may repeat it. `scan_glossary.py` parses the table of words to avoid in
-  that format and in the older formats that its docstring lists, and
-  `--term-check` reads the verdicts of the term check in the Source cells. A
-  change to the Avoid column or to the form of a verdict must therefore change
-  the parser and its smoke tests in the same release. A glossary term must never
-  be a word to avoid. `scan_glossary.py --lint` reports a glossary that lists
-  one, both glossary skills run it after writing a glossary, and
-  `test_scan_glossary_reports_avoided_terms` covers it.
-  `scan_repo.py` extracts the text for `/ai-slop:review-repo` and
-  `/ai-slop:glossary-repo`, and `scan_glossary.py` imports its `extract_file`
-  to read files in the same way.
+  `test_first_party_prose_follows_the_glossary` fails on each deprecated term.
+- **The glossary format and the text extraction are shared.**
+  `shared/glossary-format.md` defines the `GLOSSARY.md` format for the six
+  glossary skills, and no `SKILL.md` may repeat it. `parse_glossary.py` parses
+  the table of deprecated terms in that format and in the other formats that
+  its docstring lists, and the term-check scans read the verdicts of the term
+  check in the Source cells. A change to the column Deprecated term or to the
+  form of a verdict must therefore change the parser, the scans, and their
+  smoke tests in the same release. A glossary term must never also be a
+  deprecated term. `find_terms_listed_as_deprecated.py` lists each one that a
+  glossary lists as deprecated, every glossary skill runs it, and
+  `test_find_terms_listed_as_deprecated` covers it.
+  `extract_repo_text.py` extracts the text for `/ai-slop:review-repo` and the
+  repository glossary skills, and `find_deprecated_terms.py` imports its
+  `extract_file` to read files in the same way.
 - Generated artifacts (`ai-slop-report.md`, `grounding-cites.json`,
   `grounding-quotes.json`) must never be committed. The skills add them to the
   `.gitignore` of the target repo.

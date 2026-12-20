@@ -3,12 +3,14 @@
 This file records the *why* behind the rules in the rule sets
 (`rules-general.md`, `rules-scientific.md`, `rules-latex.md`, and the optional
 `rules-economist.md` and `rules-ste.md`). It is documentation only. The
-`ai-slop:review`, `ai-slop:review-diff`, `ai-slop:review-repo`,
-`ai-slop:writing`, and `ai-slop:init` skills load the rule sets that their scope
-calls for. `ai-slop:revise` and `ai-slop:ground` reference only the rule sets
-(revise applies a finished report, and ground reads the grounding convention of
-the LaTeX rule set). `ai-slop:glossary` reads the general terminology rules and
-the project glossary. None of them read this file. Keeping the
+`ai-slop:review-document`, `ai-slop:review-diff`, `ai-slop:review-repo`,
+`ai-slop:install-project-writing-rules`, and
+`ai-slop:install-global-writing-rules` skills load the rule sets that their
+scope calls for. `ai-slop:apply-review-report` and `ai-slop:ground-citations`
+reference only the rule sets (the first applies a finished report, and the
+second reads the grounding convention of the LaTeX rule set). The glossary
+skills, such as `ai-slop:write-glossary`, read the general terminology rules
+and the project glossary. None of them read this file. Keeping the
 justification here lets the rule sets carry only the operative directive, example,
 and exception for each rule, while the explanatory background that does not
 change how a rule is applied is kept in one place that a maintainer can consult.
@@ -102,10 +104,10 @@ the skills fetched the catalog at runtime and a rule settled the conflicts betwe
 the catalog and the rule sets. An adapted rule has one wording, one key, and the
 exceptions of the plugin, so a report cites it like any other rule. The skills do
 not need the network for it, and text from a web page no longer enters the prompt
-of a review. `scripts/check_tropes.py` keeps the adaptation current. Before
-each release, it compares the live catalog with a baseline of the hash of each
-entry and the keys of the rules that adapt it, and it reports each new,
-changed, or removed entry for a decision. The baseline does not contain text
+of a review. `scripts/check_trope_catalog.py` keeps the adaptation current.
+Before each release, it compares the live catalog with a baseline of the hash
+of each entry and the keys of the rules that adapt it, and it reports each
+new, changed, or removed entry for a decision. The baseline does not contain text
 of the catalog.
 
 ## Language
@@ -760,7 +762,7 @@ at runtime. The rules and examples are written for this plugin.
   In the editing chapter, editing means improving the document that the author
   intended, rather than substituting the editor's preferred document. This
   agrees with `G.context-first`. In a review, unresolved facts and interpretations
-  belong under author judgment, where `/ai-slop:revise` cannot apply a speculative
+  belong under author judgment, where `/ai-slop:apply-review-report` cannot apply a speculative
   change. In other tasks, preserve the uncertain passage and raise necessary
   queries outside the document. The report format does not apply to ordinary replies.
 
@@ -801,9 +803,9 @@ rule set.
   which a writer leaves out an actor that the reader needs.
 - **Replace nominalizations with verbs** (`T.verbs-not-nouns`). "Make a decision" spends three
   words on what "decide" expresses in one, and "validation of the input is
-  performed" drops the actor along with the verb. `scan_sentences.py` lists a
-  light verb followed by an action noun because a reviewer reading for fluency
-  passes over the pattern.
+  performed" drops the actor along with the verb. `find_nominalizations.py`
+  lists a light verb followed by an action noun because a reviewer reading for
+  fluency passes over the pattern.
 - **Keep articles** (`T.keep-articles`). STE does not let a writer drop articles to
   shorten a sentence. The rule covers commit messages and code comments too,
   although the general rule set exempts that informal text from **Keep *that* in
