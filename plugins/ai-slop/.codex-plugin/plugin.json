@@ -1,6 +1,6 @@
 {
   "name": "ai-slop",
-  "version": "2026-12_rev17",
+  "version": "2026-12_rev18",
   "description": "Catches AI slop in any prose and adds a scientific rule set for empirical software engineering papers (voice and tense, statistical reporting per APA/IEEE/ACM, citations) and a LaTeX rule set (BibTeX checks, verification of references against CrossRef and DBLP, citation macros, grounding comments). Both rule sets load automatically for .tex source, and --scientific opts a non-LaTeX manuscript into the scientific rule set. The optional --ste and --economist rule sets apply Simplified Technical English rules and core Economist style advice to any prose. The general rule set adapts the patterns of the AI trope catalog by Ossama Chaib at tropes.fyi. /ai-slop:review-repo reviews the text of a whole code repository, including comments, user-facing strings, and UI text. /ai-slop:write-glossary and /ai-slop:write-repo-glossary write a GLOSSARY.md for a document or a repository and check its terminology against it, and the check and convert variants check or convert an existing glossary. The hooks of the plugin remind the agent to check its text against the installed writing rules after an edit and before a shell command that posts or commits a text. /ai-slop:install-lint-hooks turns on two lint hooks in one project: the Markdown linter after each edit and the check of the commit format in a Git hook.",
   "author": {
     "name": "Software Engineering Group, Heidelberg University",

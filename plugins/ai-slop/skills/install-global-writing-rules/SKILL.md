@@ -3,7 +3,7 @@ name: install-global-writing-rules
 description: Set up the core of the general writing rules for Claude Code, Codex, or pi across projects, with pointers to the full rules and the review skills, or export the full rules as one Markdown file for a system prompt with --full. Use when the user wants the assistant's replies, edits, comments, and commit messages to follow these rules, or runs `/ai-slop:install-global-writing-rules`. Claude Code uses ~/.claude/rules/writing-rules.md. Codex and pi use writing-rules.md in their home or agent directory with a reference in their global instructions. For an editable WRITING.md in one project, use `/ai-slop:install-project-writing-rules`.
 license: CC-BY-4.0
 metadata:
-  version: "2026-12_rev17"
+  version: "2026-12_rev18"
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 

@@ -10,7 +10,7 @@
       "name": "ai-slop",
       "source": "./plugins/ai-slop",
       "description": "Catch AI slop and apply writing conventions to any prose, whether Markdown drafts, documentation, or a blog post. Reviewing .tex source adds the empirical software engineering paper rules plus LaTeX checks (BibTeX, reference verification) automatically. The --scientific flag applies the paper rules to a non-LaTeX manuscript, --ste adds Simplified Technical English rules, and --economist adds core Economist style advice. The general rule set adapts the trope catalog by Ossama Chaib at tropes.fyi, a list of general AI writing patterns. /ai-slop:review-repo reviews the text of a whole code repository, including comments, user-facing strings, and UI text. /ai-slop:write-glossary and /ai-slop:write-repo-glossary write a GLOSSARY.md for a document or a repository and check its terminology against it, and the check and convert variants check or convert an existing glossary. /ai-slop:install-lint-hooks turns on two lint hooks in one project: the Markdown linter after each edit and the check of the commit format in a Git hook.",
-      "version": "2026-12_rev17",
+      "version": "2026-12_rev18",
       "homepage": "https://github.com/se-uhd/ai-slop-skill",
       "license": "CC-BY-4.0"
     }
