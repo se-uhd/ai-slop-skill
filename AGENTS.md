@@ -41,8 +41,9 @@ a pushed tag that others can pull:
    forced branch push alone leaves every tag on a commit that the branch no
    longer reaches. Record the repair in the CHANGELOG entry of the release that
    includes it, as the 2026-09_rev15 entry does.
-4. **Keep the 18 version strings in sync.** The version string is in
+4. **Keep the 19 version strings in sync.** The version string is in
    `plugins/ai-slop/.claude-plugin/plugin.json` (canonical),
+   `plugins/ai-slop/.codex-plugin/plugin.json`,
    `.claude-plugin/marketplace.json`, the `metadata.version` frontmatter of
    each `SKILL.md`, and the `**Skill version:**` line in the report template
    `review-document/references/report-template.md`. `write_global_writing_rules.py`
@@ -99,43 +100,41 @@ a pushed tag that others can pull:
   is optional. It must be the name of a skill, the name of a rule set (i.e.,
   `general`, `scientific`, `latex`, `economist`, or `ste`), `scripts` for the
   helper scripts in `plugins/ai-slop/scripts/`, `vendor` for the synced linter,
-  `manifests` for the three manifests, or `release`. A blank line and 1 to 5
+  `manifests` for the manifests, or `release`. A blank line and 1 to 5
   bullets must follow the subject. Each bullet must start with a hyphen and a
   space and have at most 2 lines of at most 72 characters, with continuation
   lines indented by two spaces. The trailers, such as `Co-Authored-By:`, must
   come last, after a blank line. A release commit must have the subject
   `chore(release): YYYY-0M_revN` and bullets that summarize the release.
-- **`scripts/check_commit_format.py` enforces the format.** The Git hook in
-  `.githooks/` runs it on each commit, whichever program runs `git commit`.
-  Enable the hook once per clone with `git config core.hooksPath .githooks`. As
+- **`check_commit_format.py` enforces the format.** The Git hook in
+  `.githooks/` runs `plugins/ai-slop/scripts/check_commit_format.py` with the
+  settings in `.ai-slop/commit-format.json` on each commit, whichever program
+  runs `git commit`. A new skill must also be a scope in these settings, and
+  `test_commit_scopes_name_every_skill` fails otherwise. Enable the hook
+  once per clone with `git config core.hooksPath .githooks`. As
   an agent, run this command before your first commit when `git config
   core.hooksPath` does not print `.githooks`. The workflow
   `check-commit-messages.yml` runs `scripts/check_commit_range.py` on the
   commits of a pull request and of a push to `main` after the tag
   `2026-11_rev9`, since rule 3 protects the released messages before it.
-- **The runners must not depend on an agentic coding tool.** Each runner,
-  such as `scan_text.py`, reads files or stdin, takes its settings as
-  command-line options, prints its findings on stderr, and exits with 1 for an
-  error, 2 for invalid arguments, an unreadable text, or an exception, and 0
-  otherwise. Only the hook commands of a project read the hook event of an
-  agentic coding tool. A script of the plugin must not parse a hook event or
-  write the answer format or the configuration of an agentic coding tool.
-  `test_copy_runners_and_remove_runners` fails when a runner imports a module
-  that is missing from `MODULES` in `copy_runners.py`. Only a finding for text
-  that breaks its rule in every context, such as a glyph in prose, is an
-  error. Without `--ste`, the runners may apply only the rules of the core, and
-  `test_runners_apply_only_the_rules_of_the_core` fails on any other rule.
-- **The hook commands of this repository call the runners of its working
-  tree, not a copy,** so do not run `/ai-slop:install-hooks` here (see
-  `docs/maintainer-notes.md`).
+- **The hooks of the plugin must stay simple.** The hooks that remind the
+  agent of the writing rules give only the prompt of `hooks/reminder.json`,
+  only where a `WRITING.md` or a global `writing-rules.md` exists, and never
+  apply a detector (see `docs/adr/`). The scripts of the hooks of Claude Code
+  and Codex and `pi/writing-rules-hooks.ts` must change together, and the
+  smoke suite runs them with sample events.
+- **The hooks of this repository run the Markdown checks and the commit
+  format check of its working tree,** so do not run `/ai-slop:install-lint-hooks`
+  here (see `docs/maintainer-notes.md`).
 - **Commit messages must also follow the general rule set.** They are prose,
   and the agent reviews them with every other file in `/ai-slop:review-repo`.
   Correcting a pushed message means rewriting history, which rule 3 allows
-  only as a deliberate repair. Run `scripts/check_commit_format.py` and
-  `plugins/ai-slop/scripts/scan_commit_message.py --glossary=GLOSSARY.md` on
-  the message file in a command of its own, judge each warning, and commit
-  and tag in a later command. A warning does not stop a chained `git commit`.
-  The recurring failures are in `docs/maintainer-notes.md`.
+  only as a deliberate repair. Check the message against the general rule
+  set, and run `plugins/ai-slop/scripts/check_commit_format.py` and
+  `plugins/ai-slop/scripts/find_deprecated_terms.py GLOSSARY.md` on the
+  message file in a command of its own. Judge each finding, and commit and
+  tag in a later command. The recurring failures are in
+  `docs/maintainer-notes.md`.
 - **The general rule set adapts the trope catalog of tropes.fyi.** A skill must
   not tell the agent to load the trope catalog, and the plugin must not contain
   a copy of it. When `scripts/check_trope_catalog.py` reports a new or changed

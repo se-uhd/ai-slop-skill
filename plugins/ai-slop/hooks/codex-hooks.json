@@ -1,0 +1,37 @@
+{
+  "description": "Hooks of ai-slop for Codex: after an apply_patch edit, a note asks the agent to check its text against the installed writing rules, and before a shell command that posts or commits a text, the hook blocks the command once with the same prompt. A project with .ai-slop/markdown-lint.json also gets the findings of the Markdown linter after each edit of a Markdown file.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${PLUGIN_ROOT}/scripts/remind_of_writing_rules.py\" codex edit",
+            "timeout": 30,
+            "statusMessage": "Reminding of the writing rules"
+          },
+          {
+            "type": "command",
+            "command": "python3 \"${PLUGIN_ROOT}/scripts/lint_markdown_after_edit.py\" codex",
+            "timeout": 120,
+            "statusMessage": "Linting the Markdown files of the patch"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${PLUGIN_ROOT}/scripts/remind_of_writing_rules.py\" codex command",
+            "timeout": 30,
+            "statusMessage": "Reminding of the writing rules"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -6,9 +6,19 @@
  * loads this file from .pi/extensions/ when it starts at the root of the repository and you trust the project.
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { absolute, found, run, script } from "./shared/run-python-script.ts";
+import { spawnSync } from "node:child_process";
+import { homedir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const LINT = script("lint_markdown_files.py");
+const LINT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "scripts", "lint_markdown_files.py");
+
+/** The absolute path of a path argument of pi, which can start with `@` or `~`. */
+function absolute(cwd: string, path: string): string {
+	const name = path.startsWith("@") ? path.slice(1) : path;
+	if (name === "~" || name.startsWith("~/")) return join(homedir(), name.slice(1));
+	return resolve(cwd, name);
+}
 
 export default function (pi: ExtensionAPI) {
 	pi.on("tool_result", async (event, ctx) => {
@@ -16,8 +26,12 @@ export default function (pi: ExtensionAPI) {
 		if ((event.toolName !== "edit" && event.toolName !== "write") || typeof input.path !== "string") {
 			return undefined;
 		}
-		const path = absolute(ctx.cwd, input.path);
-		const output = found(await run([LINT, path], "", ctx.cwd, ctx.signal));
+		const result = spawnSync("python3", [LINT, absolute(ctx.cwd, input.path)], {
+			cwd: ctx.cwd,
+			encoding: "utf8",
+			timeout: 120_000,
+		});
+		const output = result.status === 1 ? result.stderr.trim() : "";
 		if (!output) return undefined;
 		const note = "The file is saved with the change. These are the findings of the Markdown checks for the file:";
 		return {

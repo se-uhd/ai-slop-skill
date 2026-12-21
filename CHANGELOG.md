@@ -2,6 +2,31 @@
 
 Notable changes to the ai-slop plugin. The plugin uses CalVer and numbers the releases of a month (`YYYY-0M_revN`), as the README section "Versioning" describes. Every release is also a git tag. Only the git tags record the releases before `2026-06_rev13`.
 
+## [Unreleased]
+
+### Added
+
+- After each edit, a hook of the plugin adds this prompt to the result of the edit: "Check the text that you just wrote against the writing rules in `<path>`. Change only the sentences that break a rule." `<path>` is the `WRITING.md` of the project or the global `writing-rules.md` of the agentic coding tool. Without one of these files, the hook does nothing.
+- Before a commit or a post, a hook of the plugin blocks the shell command once with the same prompt. The hook matches `git commit` and the commands of `gh` and `glab` that post a text. The next such command of the session within 10 minutes passes. Claude Code reads the hooks from `hooks/hooks.json`, Codex from `hooks/codex-hooks.json`, and pi from the extension `pi/writing-rules-hooks.ts`.
+- The new manifest `plugins/ai-slop/.codex-plugin/plugin.json` names the skills and the hooks for Codex. Codex runs the hooks after the user trusts them with `/hooks`. The pi package names the extension with the hooks under `pi.extensions` of `package.json`.
+- In a project with the file `.ai-slop/markdown-lint.json`, a hook of the plugin runs the Markdown linter after each edit of a Markdown file. The file is the configuration of PyMarkdown, such as `{}` for the defaults. The agent gets the findings and fixes the file.
+- The new rule **Check the wording against GLOSSARY.md in the working directory** (`G.project-glossary`) is part of the core of the writing rules. The rule asks the agent to read the `GLOSSARY.md` of the working directory before it writes. The agent then uses the terms of the glossary and writes the preferred term in place of a deprecated term.
+- The new directory `docs/adr/` holds an architecture decision record (ADR) for each hook. Two more ADRs record the removal of the runners and of the rules for glyphs.
+
+### Changed
+
+- `/ai-slop:install-hooks` is now `/ai-slop:install-lint-hooks`, and it turns on the Markdown linter and the check of the commit format in one project. For the commit format, the skill copies `check_commit_format.py` into `.ai-slop/` and writes the format into `.ai-slop/commit-format.json`. Then it adds a call of the copy to the Git hook `commit-msg`.
+- `/ai-slop:remove-hooks` is now `/ai-slop:remove-lint-hooks`, and it turns off the Markdown linter and the check of the commit format. The skill also removes the hook commands and the runners that earlier releases wrote into `.ai-slop/hooks/`.
+- `check_commit_format.py` moves from `scripts/` of the repository into the plugin. The script reads the format of a project from `.ai-slop/commit-format.json`, and each setting is optional. The defaults are the format of ai-slop-skill, and the file of this repository adds its scopes and the subject of a release.
+- The test of **Reserve em-dashes for interruptions and appositives that need setting off** (`G.em-dashes`) now applies to each mark for a dash. The marks are the glyph `—`, `--`, a spaced hyphen, and `---` in LaTeX. `find_em_dashes.py` reports the glyph as the new kind `em-dash`. Thus the dash density of a review counts the glyph and `--` together.
+- After an edit, the hooks of this repository now run only the Markdown checks of the repository. The Git hook checks only the commit format. The hooks that remind the agent of the writing rules come from the installed plugin.
+- In `GLOSSARY.md`, the entries for *runner*, *scan*, *finding*, *error*, and *warning* do not name the removed scripts of ai-slop. The table of deprecated terms does not contain `→`.
+
+### Removed
+
+- This release removes the runners `scan_files.py`, `scan_inserted_text.py`, `scan_commit_message.py`, `scan_text.py`, and `scan_posted_texts.py`. The release also removes `run_scans.py`, `parse_shell_command.py`, `copy_runners.py`, and `remove_runners.py`. The runners applied only the detectors to the texts of an agent, and only a glyph blocked an action. In a project with `.ai-slop/hooks/`, run `/ai-slop:remove-lint-hooks` to remove the old hook commands.
+- This release removes the rules **Type dashes in their ASCII form in source** (`G.em-dash-glyphs`) and **Type arrows, quotes, and ellipses in ASCII** (`G.ascii-glyphs`). The release also removes their detectors `find_em_dash_glyphs.py` and `find_non_ascii_glyphs.py`. A person types these glyphs, and a word processor inserts them, so a glyph does not mark AI slop.
+
 ## [2026-12_rev17] - 2026-12-21
 
 ### Changed

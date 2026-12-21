@@ -3,7 +3,7 @@
 
 Recall aid for **Anchor sentence-initial pronouns** (`G.anchor-pronouns`). The
 per-section review pass is an LLM reading prose, and it misses unanchored
-references the same way it undercounts Unicode glyphs. A sentence-initial
+references the same way it undercounts dashes. A sentence-initial
 "This shows that ..." reads fluently, so the reviewer does not stop on it.
 This detector lists every sentence-initial This, These, That, or It that a
 verb follows directly, so the reviewer applies the criteria of the rule to

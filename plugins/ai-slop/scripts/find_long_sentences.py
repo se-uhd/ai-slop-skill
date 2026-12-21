@@ -3,7 +3,7 @@
 
 Recall aid for **Keep most sentences short** (`T.short-sentences`) of the STE
 rule set. The review pass is an LLM reading prose, and it counts words as
-badly as it counts glyphs. A 27-word sentence that reads smoothly does not
+badly as it counts dashes. A 27-word sentence that reads smoothly does not
 look long. This detector splits each file into sentences with
 split_sentences.py, counts their words, and prints one finding per sentence of more
 than 25 words, in the format of print_rows.py:

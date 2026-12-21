@@ -6,13 +6,11 @@ Step 4 of `SKILL.md` runs the deterministic detectors and then computes the metr
 
 Each detector finds one pattern. Run it as `python3 "<skill-dir>/../../scripts/<detector>.py" <paper-file> [<input.tex> ...]` over the paper file(s), or, for a PDF, over the extracted text saved as a `.txt` file in a temporary directory. Each stdout line is one finding, `<file>:<line>:<col>\t<kind>\t<context>`, and the summary on stderr contains the count of each kind, as in `scanned 1 file(s); 15 finding(s) [em-dash-glyph=15]`. A detector exits 0 once it read a file, with or without findings, and 2 for invalid arguments or when it could not read any file.
 
-### Glyphs and dashes
+### Dashes
 
-- `find_em_dash_glyphs.py` lists each em-dash glyph (`em-dash-glyph`).
-- `find_non_ascii_glyphs.py` lists each arrow, curly quote, ellipsis, and non-breaking space (`arrow`, `curly-quote`, `ellipsis`, `non-breaking-space`).
-- `find_em_dashes.py` lists each en-dash glyph (`en-dash`) and each run of hyphens that stands for a dash (`hyphens-as-dash`).
+`find_em_dashes.py` lists each em-dash glyph (`em-dash`), each en-dash glyph (`en-dash`), and each run of hyphens that stands for a dash (`hyphens-as-dash`).
 
-Take the dash-density count in step 4 of `SKILL.md` from these findings, not from a visual estimate, adding the `em-dash-glyph` and `hyphens-as-dash` findings. Report every `em-dash-glyph`, `arrow`, `curly-quote`, `ellipsis`, and `non-breaking-space` finding as a violation of its section with its ASCII replacement. For `en-dash`, keep the dashes in numeric or page ranges (`pp. 12–18`). For any glyph, skip the occurrences inside quoted source material or a code string. A glyph inside a code *comment* is still a violation, since the comment is prose. A `hyphens-as-dash` finding is a warning for **Reserve em-dashes for interruptions and appositives that need setting off** (`G.em-dashes`), which a reviewer decides for each mark, and not a violation in every case: `---` is the correct em-dash in LaTeX and `--` is a normal ASCII dash in Markdown, so report one only when the dash itself is the wrong mark. For `hyphens-as-dash`, `find_em_dashes.py` already skips command-line options, numeric ranges, table separators, fenced blocks, code spans, `%` comments in `.tex` (so the ` -- ` separator in the `% GROUNDING:` comments that the plugin writes never counts), and runs of four or more hyphens. The glyph detectors report a glyph in each of these places, so clear a glyph inside fenced code or a `% GROUNDING` quote by hand.
+Take the dash-density count in step 4 of `SKILL.md` from these findings, not from a visual estimate, adding the `em-dash` and `hyphens-as-dash` findings. Each of them is a warning for **Reserve em-dashes for interruptions and appositives that need setting off** (`G.em-dashes`), which a reviewer decides for each mark, and not a violation in every case. The glyph `—`, `---` in LaTeX, and `--` in Markdown are all correct forms of the dash, so report one only when the dash itself is the wrong mark. For `en-dash`, keep the dashes in numeric or page ranges (`pp. 12–18`). Skip a dash inside quoted source material. `find_em_dashes.py` already skips command-line options, numeric ranges, table separators, fenced blocks, code spans, `%` comments in `.tex` (so the ` -- ` separator in the `% GROUNDING:` comments that the plugin writes never counts), and runs of four or more hyphens. It reports an en-dash on every line, so clear an en-dash inside fenced code or a `% GROUNDING` quote by hand.
 
 ### Reference warnings
 
@@ -51,7 +49,7 @@ The findings are warnings. Apply the criteria of the STE rules to each finding: 
 
 ## Metrics
 
-- Dash density, counting `em-dash-glyph` and `hyphens-as-dash` findings together (target: ≤ 2 to 3 per page-equivalent of ~350 words, matching the em-dash maximum in the general rule set, with the count taken from `find_em_dash_glyphs.py` and `find_em_dashes.py`).
+- Dash density, counting `em-dash` and `hyphens-as-dash` findings together (target: ≤ 2 to 3 per page-equivalent of ~350 words, matching the em-dash maximum in the general rule set, with the count taken from `find_em_dashes.py`).
 - Colon density in running prose (target: ≤ 2 per page-equivalent).
 - Capitalization after a colon in running prose (flag a colon when the clause after it is a complete sentence beginning lowercase, except the first item of an enumerated series of independent clauses, which is a list under the capitalization rule and stays lowercase, and flag a colon when the text after it is a fragment or list beginning uppercase).
 - Semicolon density in running prose (target: ≤ 1 to 2 per page-equivalent).

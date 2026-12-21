@@ -36,7 +36,7 @@ The review report must follow this schema so that `/ai-slop:apply-review-report`
 
 ## Cross-cutting metrics
 
-### Dash density (em-dash glyphs and hyphens as dashes)
+### Dash density (em-dashes and hyphens as dashes)
 - Per-page-equivalent count: <N> (target: ≤ 2 to 3)
 - Locations: <list>
 

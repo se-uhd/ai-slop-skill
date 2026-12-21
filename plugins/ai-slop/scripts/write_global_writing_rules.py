@@ -87,9 +87,9 @@ SKILLS = (
     ('review-repo', 'checks the prose of a whole repository. Run it only when the '
      'user asks for it.'),
     ('apply-review-report', 'applies the suggestions of a review report.'),
-    ('install-hooks', 'copies the detectors into one project and writes the hooks that call them '
-     'to check the prose that an agent writes, such as edited files and commit messages. '
-     'Run it only when the user asks, since it writes files into the project.'),
+    ('install-lint-hooks', 'turns on two lint hooks in one project: the Markdown linter after each edit '
+     'and the check of the commit format in the Git hook `commit-msg`. Run it only when the '
+     'user asks, since it writes files into the project.'),
 )
 
 

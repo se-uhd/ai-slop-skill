@@ -1,0 +1,29 @@
+{
+  "scopes": [
+    "general",
+    "scientific",
+    "latex",
+    "economist",
+    "ste",
+    "scripts",
+    "vendor",
+    "manifests",
+    "release",
+    "apply-review-report",
+    "check-glossary",
+    "check-repo-glossary",
+    "convert-glossary",
+    "convert-repo-glossary",
+    "ground-citations",
+    "install-global-writing-rules",
+    "install-lint-hooks",
+    "install-project-writing-rules",
+    "remove-lint-hooks",
+    "review-diff",
+    "review-document",
+    "review-repo",
+    "write-glossary",
+    "write-repo-glossary"
+  ],
+  "release": "chore\\(release\\): \\d{4}-\\d{2}(?:_rev[1-9]\\d*)?"
+}

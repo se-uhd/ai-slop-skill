@@ -75,7 +75,7 @@ The skill operates on the current working directory. No arguments are required.
 
 5. **Lint and finalize.** For each instruction file created or appended in step 4, run `python3 "<skill-dir>/../../scripts/fix_markdown.py" <path>`, which fixes what it can and then lints the file. If the linter exits non-zero on any file, read the findings on its stdout (one per line, tab-separated `<file>:<line>\t<rule>\t<message>`), revise that file in place to address each, and re-run. Repeat at most three iterations per file. After the third pass, proceed regardless of what the linter reports. The lint loop is internal quality control. Do not mention lint output, rule names, exit codes, or iteration counts in the user-facing summary.
 
-6. **Print a summary.** Tell the user what happened to WRITING.md and each instruction file (created / appended / overwritten / left alone / declined).
+6. **Print a summary.** Tell the user what happened to WRITING.md and each instruction file (created / appended / overwritten / left alone / declined). When WRITING.md is at the root of the Git repository, also tell the user that the hooks of the plugin now remind the agent to check its text against WRITING.md after each edit and before each commit or post, in place of the global rules.
 
 7. **Stop.** Do not run a review. The user can invoke `/ai-slop:review-document` separately when ready, and is expected to inspect the new files with `git diff` and commit when satisfied.
 

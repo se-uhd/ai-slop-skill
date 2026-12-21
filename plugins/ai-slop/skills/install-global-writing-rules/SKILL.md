@@ -61,6 +61,7 @@ Do not invoke when the user wants the rules of one project as an editable file (
    - For the core, the paths of the full rule sets in the file point into the installed plugin, so run the skill again after an update of the plugin.
    - How it loads. For the Codex or pi default, name the global instruction file updated or already referencing the export. For Claude Code, its user rules directory loads in every project and `.claude/rules/` in a repository loads in that project. An explicit path outside those Claude directories is an export only. Explain how to load it in the target agentic coding tool: an explicit read instruction in the `AGENTS.md` of Codex or pi, an `@<path>` import in Claude's `CLAUDE.md`, or a system prompt attachment.
    - Start a new session to use the setup automatically. The exported rules occupy context when read.
+   - With the file at the default path, the hooks of the plugin remind the agent to check its text against the file after each edit and before each commit or post. In Codex, the user trusts these hooks once with `/hooks`. An explicit path does not turn the hooks on.
 
 5. **Stop.** Do not review the project or edit files beyond the export and the Codex or pi registration described above. Do not commit.
 

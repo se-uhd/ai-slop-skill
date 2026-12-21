@@ -15,8 +15,7 @@
       "status": "`consistent` · Formatting",
       "sha256": "d0c8f55af594e7d6b75033e6c0a8016f7577811a825353ca157a7a7b319ccd1d",
       "keys": [
-        "G.em-dashes",
-        "G.em-dash-glyphs"
+        "G.em-dashes"
       ]
     },
     {
@@ -290,9 +289,8 @@
       "name": "Unicode decoration",
       "status": "`fading` · Formatting",
       "sha256": "240d00d3cfd04a5bdea8ab189f225cb04ae8170bd67b283cc8f8060c353ccc16",
-      "keys": [
-        "G.ascii-glyphs"
-      ]
+      "keys": [],
+      "note": "Not covered: a typographic glyph, such as an arrow or a curly quote, is not AI slop when a person types it or a word processor inserts it, so the plugin has no rule for glyphs (docs/adr/002-no-rules-for-glyphs.md)."
     },
     {
       "name": "Rapid-fire historical analogies",

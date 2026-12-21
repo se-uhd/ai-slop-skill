@@ -44,8 +44,8 @@ Fifteen slash commands become available:
 | `/ai-slop:convert-repo-glossary` | Converts the glossary of a repository to the format of the plugin and its definitions to the form of ISO 704, and then checks the repository. |
 | `/ai-slop:install-project-writing-rules` | Copies the rules into a project-local `WRITING.md` and references it from `AGENTS.md`. |
 | `/ai-slop:install-global-writing-rules` | Sets up the core of the general rules, with pointers to the full rule sets, for the current agentic coding tool across projects. |
-| `/ai-slop:install-hooks` | Copies the runners and the detectors into one project and writes the hook commands of its agentic coding tools and its Git hook, which pass the prose that agents write to the runners. |
-| `/ai-slop:remove-hooks` | Removes these hook commands and the copy from a project. |
+| `/ai-slop:install-lint-hooks` | Turns on two lint hooks in one project: the Markdown linter after each edit of a Markdown file, and a Git hook that checks the format of each commit message. |
+| `/ai-slop:remove-lint-hooks` | Turns off these two lint hooks in a project, and removes the hooks that releases up to 2026-12_rev17 wrote into it. |
 
 `review-document`, `review-diff`, and `install-project-writing-rules` choose the rule sets by the table under [Rule sets](docs/rule-sets.md). `review-repo` loads the general rule set, adds the scientific rule set with `--scientific`, and never loads the LaTeX rule set, since it reviews the prose and code comments of a repository rather than a single paper. `--ste` and `--economist` add their optional rule sets in `review-document`, `review-diff`, `review-repo`, `install-project-writing-rules`, and `install-global-writing-rules`, and `--ste` also in the six glossary skills.
 
@@ -75,7 +75,7 @@ See the official [plugin installation guidance](https://developers.openai.com/pl
 
 ## Install in pi
 
-The repository root is a [pi package](https://pi.dev), with the paths of the fifteen skills in its `package.json`. Install it from a release tag, replacing `<tag>` with a tag from the [tag list](https://github.com/se-uhd/ai-slop-skill/tags):
+The repository root is a [pi package](https://pi.dev), with the paths of the fifteen skills and of the extension with the hooks in its `package.json`. Install it from a release tag, replacing `<tag>` with a tag from the [tag list](https://github.com/se-uhd/ai-slop-skill/tags):
 
 ```bash
 pi install git:github.com/se-uhd/ai-slop-skill@<tag>
@@ -97,16 +97,9 @@ For Claude Code, Codex, and pi, use the installation instructions above. For ano
 
 ## Hooks
 
-The hooks pass the prose that an agent writes in one project to a runner while the agent works. A runner scans one of these texts with the deterministic detectors of the plugin: the text that an edit inserts, a commit message, the texts that a shell command posts with `gh` or `glab`, a brief or a report of a subagent, or a reply. An error, such as an em-dash or an arrow in prose, sets exit code 1, and the runner prints it with its rule and its line. For a warning, the agent must read the context to decide whether the text breaks the rule, so a warning does not change the exit code.
+The plugin has hooks that remind the agent to check its text against the writing rules. After each edit, the hook adds the prompt "Check the text that you just wrote against the writing rules in `<path>`. Change only the sentences that break a rule." to the result of the edit. Before a shell command that commits or posts a text, such as `git commit` or `gh pr create`, the hook blocks the command once with the same prompt, and the agent then sends the command again. `<path>` is the `WRITING.md` of the project or the `writing-rules.md` that `/ai-slop:install-global-writing-rules` writes, so the hooks are active only where the writing rules are installed. In Codex, trust the hooks of the plugin with `/hooks`.
 
-The runners do not depend on an agentic coding tool: a hook command of the project reads the hook event and passes the text or the path to a runner, such as `scan_text.py`. By default, the runners apply only the rules of the core that `/ai-slop:install-global-writing-rules` installs. To set up the hooks in a project:
-
-1. Run `/ai-slop:install-hooks` (`$ai-slop:install-hooks` in Codex, `/skill:install-hooks` in pi) and name the agentic coding tools. The skill copies the runners and the detectors that they import into `.ai-slop/hooks/`. It then adds the hook commands to the configuration of each agentic coding tool, such as `.claude/settings.json` for Claude Code, and to the Git hook `commit-msg`. Run it again after an update of the plugin to update the copy.
-2. Make sure that `python3` is on the `PATH`, and for Claude Code and Codex also `jq`, which their hook commands use to read the events.
-3. In Codex, trust the project and review its hooks with `/hooks`. Pi loads an extension only when it starts at the root of a trusted project.
-4. Start a new session. Commit `.ai-slop/hooks/` and the configurations, so that collaborators get the same hooks.
-
-`/ai-slop:remove-hooks` removes the hook commands and the copy. [Hooks](docs/hooks.md) lists the runners, their inputs and exit codes, and the hook commands of this repository for Claude Code, Codex, and pi.
+`/ai-slop:install-lint-hooks` (`$ai-slop:install-lint-hooks` in Codex, `/skill:install-lint-hooks` in pi) turns on two lint hooks in one project: the Markdown linter after each edit of a Markdown file, and a Git hook that checks the format of each commit message. `/ai-slop:remove-lint-hooks` turns them off. [Hooks](docs/hooks.md) has a section for each hook, with links to the decisions behind it.
 
 ## Use as a system prompt
 
@@ -116,14 +109,14 @@ For chat UIs or LLM APIs without Agent Skills support, paste the contents of the
 
 - [Rule sets](docs/rule-sets.md) covers the five rule sets and the flags that select them.
 - [Skill workflows](docs/skill-workflows.md) covers the steps, options, and output of each skill.
-- [Hooks](docs/hooks.md) covers the runners that the hooks of a project call, their inputs and exit codes, and the hook commands for each agentic coding tool.
+- [Hooks](docs/hooks.md) covers the hooks of the plugin, the hooks that a project turns on, and the decisions behind each hook.
 - [Maintainer notes](docs/maintainer-notes.md) covers how to refresh the vendored linter, release, write commit messages, check the Markdown files, and validate the manifests.
 - [`AGENTS.md`](AGENTS.md) is the development guide for this repository, with the release protocol and the conventions.
 - [`CHANGELOG.md`](CHANGELOG.md) lists the changes of each release.
 
 ## Repository layout
 
-The plugin is under `plugins/ai-slop/`: `skills/` holds the fifteen `SKILL.md` workflows, which Claude Code offers as the `/ai-slop:` slash commands, and `shared/` the five rule sets, the rationale doc, and the glossary format. `scripts/` holds the vendored Markdown linter under `_vendor/` and the helper scripts, which use only the Python standard library: one detector per rule (`find_*.py`), the runners that the hooks call (`scan_*.py`, with their shared code in `run_scans.py`) and the scripts that copy and remove them (`copy_runners.py`, `remove_runners.py`), the extraction of the text of a repository (`extract_repo_text.py`), the glossary scripts (`parse_glossary.py`, `find_terms_listed_as_deprecated.py`), the writers of the rules (`write_global_writing_rules.py`, `write_project_writing_rules.py`), and the scripts for citations, BibTeX, reference verification, DBLP, and grounding comments. The marketplace manifest is at `.claude-plugin/marketplace.json` and the plugin manifest at `plugins/ai-slop/.claude-plugin/plugin.json`. The root `package.json` is the pi package manifest, which lists `plugins/ai-slop/skills` under its `pi.skills` key.
+The plugin is under `plugins/ai-slop/`: `skills/` holds the fifteen `SKILL.md` workflows, which Claude Code offers as the `/ai-slop:` slash commands, and `shared/` the five rule sets, the rationale doc, and the glossary format. `scripts/` holds the vendored Markdown linter under `_vendor/` and the helper scripts, which use only the Python standard library: one detector per rule (`find_*.py`), the programs of the hooks (`remind_of_writing_rules.py`, `lint_markdown_after_edit.py`, `check_commit_format.py`), the extraction of the text of a repository (`extract_repo_text.py`), the glossary scripts (`parse_glossary.py`, `find_terms_listed_as_deprecated.py`), the writers of the rules (`write_global_writing_rules.py`, `write_project_writing_rules.py`), and the scripts for citations, BibTeX, reference verification, DBLP, and grounding comments. The marketplace manifest is at `.claude-plugin/marketplace.json`, and the plugin manifests are at `plugins/ai-slop/.claude-plugin/plugin.json` for Claude Code and `plugins/ai-slop/.codex-plugin/plugin.json` for Codex. `plugins/ai-slop/hooks/` holds the hooks of the plugin, and `plugins/ai-slop/pi/` the extension with the same hooks for pi. The root `package.json` is the pi package manifest, which lists `plugins/ai-slop/skills` under its `pi.skills` key and the extension under `pi.extensions`.
 
 ## Acknowledgements
 

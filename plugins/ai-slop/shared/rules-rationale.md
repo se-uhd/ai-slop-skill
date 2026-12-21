@@ -152,6 +152,13 @@ A reader who sees "code review," "code inspection," and
 per concept (`G.one-term`) removes the doubt. Where terms name distinct concepts,
 define the difference and retain both (`G.distinct-synonyms`).
 
+A project glossary settles the terms before a text needs them
+(`G.project-glossary`). Without it, an agent picks a synonym of an established
+term or coins a name for a concept that the glossary already names, and the
+readers of the project meet two names for one concept. The glossary also lists
+the deprecated terms with the scope of each ban, which a writer cannot infer
+from the other texts of the project.
+
 **Define a term by its broader concept and what sets it apart**
 (`G.definition-form`) applies ISO 704, the standard on the principles of
 terminology work. In ISO 704:2022 (3.3), this form is called the intensional
@@ -448,20 +455,10 @@ cannot tell a well-placed dash from a misplaced one.
   fix. The exceptions (comma-bearing appositives, nested-parenthesis avoidance,
   quoted material) are cases where commas or parentheses would be ambiguous or
   nested, or where the dash belongs to a quotation, so they do not count as
-  over-reliance.
-- **Type dashes in their ASCII form in source** (`G.em-dash-glyphs`). Word processors autocorrect `--` into `—`.
-  Code editors do not, so a literal `—` in Markdown, source, or `.tex` (where the
-  em-dash is `---`) rarely comes from a human and usually marks pasted or
-  generated text. The rule explicitly excludes swapping the glyph as a fix
-  for the dash, because a reviewer could otherwise resolve the finding by rewriting
-  `—` as `--` while the sentence keeps the same mid-sentence break. The trope catalog
-  of tropes.fyi now lists `--` as the substitute that AI text uses, so the density signal
-  counts the dash rather than the character.
-- **Type arrows, quotes, and ellipses in ASCII** (`G.ascii-glyphs`). Curly
-  quotes and the ellipsis character are typographically correct, and word
-  processors insert them. In a source file that a renderer or a typesetter
-  processes, the ASCII forms are the convention, the renderer can produce the
-  typographic forms, and the glyphs mark text that was pasted or generated.
+  over-reliance. The trope catalog of tropes.fyi lists `--` as the substitute
+  that AI text uses for the glyph, so the count includes every mark that stands
+  for a dash. Otherwise a reviewer could resolve the finding by rewriting `—`
+  as `--` while the sentence keeps the same break.
 - **Use a colon only before a list, a definition, or a payoff** (`G.colons`). AI text defaults to colons for a generic mid-sentence pause and
   reflexively puts a colon before a list, which is why both are flagged
   even when each individual colon is defensible.

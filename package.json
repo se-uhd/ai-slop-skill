@@ -5,8 +5,16 @@
   "license": "CC-BY-4.0",
   "homepage": "https://github.com/se-uhd/ai-slop-skill",
   "repository": "https://github.com/se-uhd/ai-slop-skill",
-  "keywords": ["pi-package", "agent-skills"],
+  "keywords": [
+    "pi-package",
+    "agent-skills"
+  ],
   "pi": {
-    "skills": ["./plugins/ai-slop/skills"]
+    "skills": [
+      "./plugins/ai-slop/skills"
+    ],
+    "extensions": [
+      "./plugins/ai-slop/pi/writing-rules-hooks.ts"
+    ]
   }
 }

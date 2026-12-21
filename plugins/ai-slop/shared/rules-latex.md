@@ -13,7 +13,7 @@ rule set. The rationale behind the rules that a reader might push back on is in
 
 ## Dashes
 
-- **Write em-dashes without spaces** (`L.unspaced-em-dashes`). Write `word---word` in LaTeX source, with no spaces around the `---`. The unspaced form is the American typographic convention (`G.american-english`). This rule governs spacing only, and `G.em-dashes` and `G.em-dash-glyphs` govern whether a dash belongs there. In a verbatim quote, keep the spacing of the source.
+- **Write em-dashes without spaces** (`L.unspaced-em-dashes`). Write `word---word` in LaTeX source, with no spaces around the `---`. The unspaced form is the American typographic convention (`G.american-english`). This rule governs spacing only, and `G.em-dashes` governs whether a dash belongs there. In a verbatim quote, keep the spacing of the source.
 
 ## Caption punctuation
 

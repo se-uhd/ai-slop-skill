@@ -3,10 +3,8 @@
 
 Recall aid for **Reserve em-dashes for interruptions and appositives that need
 setting off** (`G.em-dashes`). The rule counts the dash, not the character, so
-rewriting an em-dash glyph as `--` is not a fix, and the dashes that this
-scan lists count toward the same density as the em-dash glyphs that
-find_em_dash_glyphs.py lists. It prints one finding per dash, in the format of
-print_rows.py:
+an em-dash glyph and `--` in its place count toward the same density. It prints
+one finding per dash, in the format of print_rows.py:
 
     <file>:<line>:<col>\\t<kind>\\t<context>
 
@@ -15,6 +13,9 @@ whitespace collapsed and capped at 120 characters.
 
 Kinds:
 
+  - em-dash:          U+2014 outside code, i.e., outside the contents of an
+                      inline code span and the lines that
+                      read_lines_outside_code.py skips.
   - en-dash:          U+2013 on any line. It is a tell as a `term - gloss`
                       separator, but correct in a numeric or page range
                       (`pp. 12-18` with an en-dash), so the caller must decide.
@@ -42,7 +43,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from print_rows import scan_files, truncate  # noqa: E402
 from read_lines_outside_code import read_lines_outside_code  # noqa: E402
 
-KINDS = ('en-dash', 'hyphens-as-dash')
+KINDS = ('em-dash', 'en-dash', 'hyphens-as-dash')
 
 # Hyphens in place of a dash. A command-line option (`--fix`) fails both the
 # spaced and the letter-letter test, a numeric range (`12--18`) fails the
@@ -58,8 +59,8 @@ CODE_SPAN = re.compile(r'`[^`]*`')
 
 
 def find(path, text):
-    """Return the findings of the en-dashes and of the hyphens in place of a dash
-    in the text."""
+    """Return the findings of the em-dashes, of the en-dashes, and of the hyphens
+    in place of a dash in the text."""
     lines = text.splitlines()
     rows = []
     for line_idx, line in enumerate(lines):
@@ -70,6 +71,9 @@ def find(path, text):
         if SEPARATOR_LINE.match(line):
             continue
         masked = CODE_SPAN.sub(lambda m: ' ' * len(m.group(0)), prose)
+        for col_idx, ch in enumerate(masked):
+            if ch == '\u2014':
+                rows.append((line_idx + 1, col_idx + 1, 'em-dash', truncate(line)))
         for col_idx in sorted({m.start() for pat in HYPHENS_AS_DASH for m in pat.finditer(masked)}):
             rows.append((line_idx + 1, col_idx + 1, 'hyphens-as-dash', truncate(line)))
     return rows

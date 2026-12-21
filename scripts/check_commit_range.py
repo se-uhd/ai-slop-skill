@@ -3,10 +3,11 @@
 
 Check the message of each commit of a revision range, such as
 origin/main..HEAD, in the current repository against the format of
-check_commit_format.py. The script skips merges, commits by Dependabot, and
+plugins/ai-slop/scripts/check_commit_format.py with the settings in
+.ai-slop/commit-format.json. The script skips merges, commits by Dependabot, and
 the commits up to the tag LAST_RELEASE_BEFORE_FORMAT, which were released
-before the format applied. A scope may name a skill in the tree of its own
-commit, so a released commit keeps the scopes of its release when a later
+before the format applied. A scope may also name a skill in the tree of its
+own commit, so a released commit keeps the scopes of its release when a later
 release renames a skill. The workflow check-commit-messages.yml runs the
 script on the commits of a pull request and of a push to main.
 
@@ -18,8 +19,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from check_commit_format import SCOPES, check_message, report  # noqa: E402
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'plugins' / 'ai-slop' / 'scripts'))
+from check_commit_format import CONFIG, check_message, load_config, report  # noqa: E402
 
 LAST_RELEASE_BEFORE_FORMAT = '2026-11_rev9'
 SKILLS_PATH = 'plugins/ai-slop/skills/'
@@ -36,8 +38,8 @@ def git(*args):
     return result.stdout.decode('utf-8', 'replace')
 
 
-def scopes_of(sha):
-    """Return SCOPES and the names of the skills in the tree of a commit,
+def scopes_of(sha, scopes):
+    """Return the scopes and the names of the skills in the tree of a commit,
     sorted."""
     listing = git('ls-tree', '--full-tree', '-r', '--name-only', sha, '--', SKILLS_PATH)
     skills = set()
@@ -45,7 +47,7 @@ def scopes_of(sha):
         name, _, rest = path.removeprefix(SKILLS_PATH).partition('/')
         if rest == 'SKILL.md':
             skills.add(name)
-    return sorted(skills | set(SCOPES))
+    return sorted(skills | set(scopes))
 
 
 def commits(revision_range):
@@ -69,13 +71,15 @@ def main(argv):
     if len(argv) != 2 or argv[1].startswith('-'):
         print('usage: check_commit_range.py <revision range>', file=sys.stderr)
         return 2
+    config_path = ROOT / CONFIG
+    config = load_config(config_path)
     try:
-        results = [(f'commit {sha}', check_message(message, scopes_of(sha)))
+        results = [(f'commit {sha}', check_message(message, {**config, 'scopes': scopes_of(sha, config['scopes'])}))
                    for sha, message in commits(argv[1])]
     except GitError as error:
         print(f'check_commit_range.py: {error}', file=sys.stderr)
         return 2
-    return report(results)
+    return report(results, config_path)
 
 
 if __name__ == '__main__':

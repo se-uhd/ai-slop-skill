@@ -1,0 +1,13 @@
+{
+  "prompt": "Check the text that you just wrote against the writing rules in {rules}. Change only the sentences that break a rule.",
+  "projectRules": "WRITING.md",
+  "commands": [
+    "\\bgit\\b[^|;&\\n]*\\scommit\\b",
+    "\\bgit\\b[^|;&\\n]*\\spush\\b[^|;&\\n]*merge_request\\.(?:title|description)",
+    "\\bgh\\s+(?:pr|issue)\\s+(?:create|comment|edit|review)\\b",
+    "\\bgh\\s+release\\s+(?:create|edit)\\b",
+    "\\bglab\\s+(?:mr|issue)\\s+(?:create|note|update)\\b",
+    "\\bglab\\s+release\\s+(?:create|update)\\b"
+  ],
+  "reminderMinutes": 10
+}

@@ -1,71 +1,12 @@
 {
   "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "jq -r '.tool_input.command // empty' | python3 \"$CLAUDE_PROJECT_DIR/plugins/ai-slop/scripts/scan_posted_texts.py\"; [ $? -ne 1 ] || exit 2",
-            "timeout": 120
-          }
-        ]
-      },
-      {
-        "matcher": "Agent|Task|SendMessage",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "jq -r '.tool_input.prompt // .tool_input.message // empty' | python3 \"$CLAUDE_PROJECT_DIR/plugins/ai-slop/scripts/scan_text.py\"; [ $? -ne 1 ] || exit 2",
-            "timeout": 120
-          }
-        ]
-      },
-      {
-        "matcher": "SubagentHandback",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "jq -r '.tool_input.message // empty' | python3 \"$CLAUDE_PROJECT_DIR/plugins/ai-slop/scripts/scan_text.py\"; [ $? -ne 1 ] || exit 2",
-            "timeout": 120
-          }
-        ]
-      }
-    ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write|MultiEdit",
         "hooks": [
           {
             "type": "command",
-            "command": "e=$(cat); f=$(printf '%s' \"$e\" | jq -r '.tool_input.file_path // empty'); [ -z \"$f\" ] || printf '%s' \"$e\" | jq -j '[.tool_input.content, .tool_input.new_string, .tool_input.edits[]?.new_string] | map(strings) | join(\"\\u0000\")' | python3 \"$CLAUDE_PROJECT_DIR/plugins/ai-slop/scripts/scan_inserted_text.py\" \"$f\"; [ $? -ne 1 ] || exit 2",
-            "timeout": 120
-          },
-          {
-            "type": "command",
             "command": "jq -r '.tool_input.file_path // empty' | { read -r f; [ -z \"$f\" ] || python3 \"$CLAUDE_PROJECT_DIR/scripts/lint_markdown_files.py\" \"$f\"; }; [ $? -ne 1 ] || exit 2",
-            "timeout": 120
-          }
-        ]
-      }
-    ],
-    "SubagentStop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "jq -r 'select(.stop_hook_active != true) | .last_assistant_message // empty' | python3 \"$CLAUDE_PROJECT_DIR/plugins/ai-slop/scripts/scan_text.py\"; [ $? -ne 1 ] || exit 2",
-            "timeout": 120
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "jq -r 'select(.stop_hook_active != true) | .last_assistant_message // empty' | python3 \"$CLAUDE_PROJECT_DIR/plugins/ai-slop/scripts/scan_text.py\"; [ $? -ne 1 ] || exit 2",
             "timeout": 120
           }
         ]
