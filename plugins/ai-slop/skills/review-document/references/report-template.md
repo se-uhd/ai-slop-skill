@@ -6,7 +6,7 @@ The review report must follow this schema so that `/ai-slop:apply-review-report`
 # AI Slop Review
 
 **Paper:** <path>
-**Skill version:** 2026-12_rev16
+**Skill version:** 2026-12_rev17
 **Reviewed:** <ISO 8601 date>
 
 > This report applies the writing rules at

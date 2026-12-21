@@ -3,7 +3,7 @@ name: remove-hooks
 description: Remove the writing hooks of ai-slop from one project, i.e., the hook commands that call `.ai-slop/hooks/` and the copy of the runners and the detectors that install-hooks wrote there. Use when the user asks to remove or turn off the writing hooks of ai-slop in a project, or runs `/ai-slop:remove-hooks`. Keeps every other entry of the hook configuration.
 license: CC-BY-4.0
 metadata:
-  version: "2026-12_rev16"
+  version: "2026-12_rev17"
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 

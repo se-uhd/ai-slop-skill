@@ -2,7 +2,7 @@
 
 Notable changes to the ai-slop plugin. The plugin uses CalVer and numbers the releases of a month (`YYYY-0M_revN`), as the README section "Versioning" describes. Every release is also a git tag. Only the git tags record the releases before `2026-06_rev13`.
 
-## [Unreleased]
+## [2026-12_rev17] - 2026-12-21
 
 ### Changed
 

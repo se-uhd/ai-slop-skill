@@ -3,7 +3,7 @@ name: install-hooks
 description: Install the writing hooks of ai-slop in one project. Copies the runners and the detectors into `.ai-slop/hooks/`, then writes the hook commands of Claude Code, Codex, or pi, and the Git hook for commit messages, that call the runners. Use when the user asks to set up or update the writing hooks of ai-slop in a project, or to check the prose that agents write in it, or runs `/ai-slop:install-hooks`. Writes only `.ai-slop/hooks/` and the hook configuration of the project for the agentic coding tools that the user names, and keeps every other entry.
 license: CC-BY-4.0
 metadata:
-  version: "2026-12_rev16"
+  version: "2026-12_rev17"
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 
