@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """parse_glossary.py: the tables of a glossary, for the glossary scripts.
 
-find_terms_listed_as_deprecated.py, find_deprecated_terms.py, the scans of the definitions
-(find_leading_articles.py, find_definitions_with_several_sentences.py,
-find_circular_definitions.py, find_negative_definitions.py), and the scans of
-the term check (find_unknown_verdicts.py, find_verdicts_without_evidence.py,
+find_terms_listed_as_deprecated.py, find_deprecated_terms.py, the detectors
+of the definitions (find_leading_articles.py,
+find_definitions_with_several_sentences.py, find_circular_definitions.py,
+find_negative_definitions.py), and the detectors of the term check
+(find_unknown_verdicts.py, find_verdicts_without_evidence.py,
 find_quotes_without_the_term.py, find_coined_label_mismatches.py) read a
 glossary through this module. shared/glossary-format.md defines the format.
 
 Terms:
     The terms are the names of the list entries `- **term**: ...` and the
-    Term cells of the concept tables, the tables whose first header is Term.
+    Term cells of the concept tables, the tables with Term as their first header.
     Each variant in parentheses or after a slash counts as a term.
 
 Deprecated terms:
@@ -24,7 +25,7 @@ Deprecated terms:
     contributes a, b, and c with that term as the preferred term. When the
     first cell or the Avoid line holds more than the terms, such as a
     parenthetical that names a sense, its text is part of the scope too. A
-    term that several rows or lines list is one deprecated term, with their
+    term that several entries or lines list is one deprecated term, with their
     preferred terms and scopes joined by " / ".
 
     The format in shared/glossary-format.md lists plain terms separated by
@@ -248,8 +249,8 @@ SENTENCE_BREAK_RE = re.compile(r'[.!?]["\')\]]?\s+(?=[A-Z0-9"\'(\[])')
 
 
 def concept_cells(text, column):
-    """Yield (line, Term cell, cell) for each row of a table whose first header
-    is Term, with the cell under the header `column` (in lowercase), outside
+    """Yield (line, Term cell, cell) for each row of a table that has Term as
+    its first header, with the cell under the header `column` (in lowercase), outside
     fenced code."""
     fence_open = False
     lines = text.splitlines()
@@ -272,7 +273,7 @@ def concept_cells(text, column):
 
 
 def read_definitions(text):
-    """Return (line, terms, definition) for each concept row of a table with a
+    """Return (line, terms, definition) for each entry of a table with a
     Definition column and for each list entry `- **term**: definition`, in the
     order of the glossary. The terms are the variants of the Term cell or the
     entry name."""

@@ -4,19 +4,20 @@
 Recall aid for **A summarizing noun must name something that the text has
 listed** (`G.summarizing-nouns`). The review pass is an LLM reading prose,
 and "such tools" reads fluently whether or not the text has named any tool.
-This scan lists every "such" + noun in running prose ("such tools", "such an
-approach"). It prints one row per phrase, in the format of print_rows.py:
+This detector lists every "such" + noun in running prose ("such tools",
+"such an approach"). It prints one finding per phrase, in the format of
+print_rows.py:
 
     <file>:<line>:<col>\\tsummarizing-noun\\t<context>
 
 `<col>` is the 1-based column of "such", and `<context>` is the whole line,
 whitespace collapsed and capped at 120 characters.
 
-Whether the text has listed the members of the category is the judgment of
-the reviewer, and the scan only guarantees recall. "such as" and "such that"
-are not matched. A "no such" that find_no_plus_noun_phrases.py lists is not
-listed here as well, since the fix of `G.no-plus-noun` names the category
-that "such" points back to. The scan skips the lines that
+The reviewer decides whether the text has listed the members of the
+category, and the detector only guarantees recall. "such as" and "such
+that" are not matched. A "no such" that find_no_plus_noun_phrases.py lists is
+not listed here as well, since the fix of `G.no-plus-noun` names the category
+that "such" points back to. The detector skips the lines that
 read_lines_outside_code.py skips: fenced code, LaTeX comments, and the LaTeX
 verbatim environments.
 """
@@ -35,7 +36,7 @@ SUCH_RE = re.compile(r'\b(?P<such>[Ss]uch)\s+(?:an?\s+)?(?!as\b|that\b)[A-Za-z][
 
 
 def find(path, text):
-    """Return the rows of "such" + noun."""
+    """Return the findings of "such" + noun."""
     rows = []
     for line_idx, line, prose in read_lines_outside_code(path, text):
         no_such = {m.start('word') for m in no_plus_noun_matches(prose)}

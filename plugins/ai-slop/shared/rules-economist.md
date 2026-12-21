@@ -3,8 +3,8 @@
 This optional rule set loads with `--economist`. It distills the core writing
 advice of Lane Greene's *Writing with Style: The Economist Guide* (2023),
 especially the introduction and chapters 1 through 5. The rules and examples
-below are written for this plugin. The book is not bundled or required at
-runtime. Reasons for the choices are in `rules-rationale.md`.
+below are written for this plugin. The plugin does not contain the book, and
+the skills do not need it at run time. Reasons for the choices are in `rules-rationale.md`.
 
 ## Scope and conventions
 

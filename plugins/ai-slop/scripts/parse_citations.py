@@ -4,12 +4,12 @@ r"""parse_citations.py: shared LaTeX citation-scanning primitives.
 find_citations_of_three_or_more_works.py, find_ungrounded_citations.py, and
 extract_cites.py (gathers per-source claims for grounding) scan the same
 \cite-family macros. The regex, the command-classification sets, the
-comment/key/grounding helpers, the cite-call scanner, the \input / \include
-walker, and the runner of the two scans (`scan_citation_calls`) are defined
-here so the tools agree on what counts as a citation, see the same set of
-files and calls, and none of them re-implements the parsing.
+comment/key/grounding helpers, the cite-call parser, the \input / \include
+walker, and the command-line loop of the two detectors (`scan_citation_calls`) are
+defined here so the tools agree on what counts as a citation, see the same set
+of files and calls, and none of them re-implements the parsing.
 
-The scanner (`scan_cite_calls` / `iter_cite_calls`) works on the
+The parser (`scan_cite_calls` / `iter_cite_calls`) works on the
 comment-stripped lines joined with newlines, so a call with a key list that spans
 lines (`\cite{a,` / `  b}`) is found and reported with the line it starts on
 and the line it ends on. Grounding comments attach to the last line of the
@@ -37,7 +37,7 @@ contiguous run of blank and `%`-comment lines directly below it. The first code
 line ends that block. iter_comment_block is the single walker for this block. The
 read side (has_grounding / grounding_quality, used by
 find_ungrounded_citations.py and extract_cites.py) and the write side (insert_grounding.py) both use it, so
-they cannot drift on which comments count.
+they cannot disagree on which comments count.
 
 Recognized commands:
   - natbib:   \cite, \citep, \citet, \citealp, \citealt, \citetext.
@@ -52,7 +52,7 @@ Recognized commands:
 Capitalized sentence-start variants (\Cite, \Textcite, \Citeauthor, ...) are
 matched too. The command is lowercased before any set lookup.
 
-Limitations inherited by every caller (the two citation scans,
+Limitations inherited by every caller (the two citation detectors,
 extract_cites.py, and the key re-check in insert_grounding.py):
   - Plural multi-cite forms (\textcites, \autocites, ...) use several {key}
     groups. Only the first group is read, so their keys are undercounted.
@@ -94,8 +94,8 @@ GROUNDED_COMMANDS = {
     'parencites', 'textcites', 'autocites', 'fullcites', 'smartcites', 'footcites',
 }
 # Style-only helpers, typically paired with a grounded citation nearby. The
-# citation scans skip these, but they still name a source, so extract_cites
-# gathers the claims around them.
+# citation detectors skip these, but they still name a source, so
+# extract_cites gathers the claims around them.
 SKIPPED_COMMANDS = {'citeauthor', 'citeyear', 'citeyearpar', 'citenum'}
 # BibTeX-only marker, not a textual citation.
 IGNORED_COMMANDS = {'nocite'}
@@ -147,7 +147,7 @@ def iter_comment_block(lines, idx, same_line_comment):
     a grounding comment beyond intervening code or prose is not associated with
     the citation. This function is the single definition of "attached" shared by
     the read side (has_grounding / grounding_quality) and the write side
-    (insert_grounding.already_grounded), so the two cannot drift."""
+    (insert_grounding.already_grounded), so the two cannot disagree."""
     if same_line_comment and same_line_comment.strip():
         yield idx, same_line_comment
     j = idx + 1
@@ -208,12 +208,13 @@ def joined_code(lines):
 def scan_cite_calls(lines, commands=GROUNDED_COMMANDS):
     """Return (joined, calls): the joined code text (for sentence splitting) and
     a CiteCall per recognized cite call with a command in `commands` that
-    resolves to at least one key. The scan runs over the comment-stripped,
-    line-joined text, so a citation inside a `%` comment does not count and a
-    call with braces that span lines is found. With the default `commands`, the
-    calls are exactly the "considered" set of the citation scans: GROUNDED_COMMANDS
-    resolving to at least one key, with the style-only helpers
-    (SKIPPED_COMMANDS) and \\nocite (IGNORED_COMMANDS) left out."""
+    resolves to at least one key. The function reads the
+    comment-stripped, line-joined text, so a citation inside a `%` comment does
+    not count and a call with braces that span lines is found. With the default
+    `commands`, the calls are exactly the "considered" set of the citation
+    detectors: GROUNDED_COMMANDS resolving to at least one key, with the
+    style-only helpers (SKIPPED_COMMANDS) and \\nocite (IGNORED_COMMANDS) left
+    out."""
     joined, starts = joined_code(lines)
     calls = []
     for match in CITE_PATTERN.finditer(joined):
@@ -283,17 +284,18 @@ def gather_files(root, seen=None):
 
 
 def scan_citation_calls(argv, kind, select):
-    """Run a scan of the citation calls of LaTeX files: read each file of
-    `argv[1:]` and the files that it pulls in with \\input or \\include, print a
-    row of the kind for each call for which `select(lines, call)` is true, print
-    the summary, and return the exit code. A row prints as
+    """Run the command-line loop of a detector that reads the citation calls
+    of LaTeX files: read each file of `argv[1:]` and the files that it pulls in
+    with \\input or \\include, print a finding of the kind for each call for
+    which `select(lines, call)` is true, print the summary, and return the exit
+    code. A finding prints as
 
         <file>:<line>\\t<kind>\\t<keys>\\t<context>
 
     with the comma-separated keys of the call and the line on which it starts
     as the context. A file is reported by the path as given, and an included
-    file by its resolved path. The exit code is 2 on a usage error and when
-    none of the paths could be read, and 0 otherwise."""
+    file by its resolved path. The exit code is 2 for invalid arguments and
+    when the detector cannot read any of the paths, and 0 otherwise."""
     if len(argv) < 2:
         print(f"usage: {Path(argv[0]).name} <texfile> [<texfile> ...]", file=sys.stderr)
         return 2
@@ -310,10 +312,10 @@ def scan_citation_calls(argv, kind, select):
                 if select(lines, call):
                     found += 1
                     print(f"{shown}:{call.start + 1}\t{kind}\t{','.join(call.keys)}\t{truncate(lines[call.start])}")
-    print(f"considered {considered} cite call(s) across {files} file(s); {found} row(s) [{kind}={found}]",
+    print(f"considered {considered} cite call(s) across {files} file(s); {found} finding(s) [{kind}={found}]",
           file=sys.stderr)
     if files == 0:
-        print(f"error: none of the {len(argv) - 1} path(s) given could be read; nothing was scanned",
+        print(f"parse_citations: cannot read any of the {len(argv) - 1} path(s), so the detector searched nothing",
               file=sys.stderr)
         return 2
     return 0

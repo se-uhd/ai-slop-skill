@@ -41,7 +41,7 @@ a pushed tag that others can pull:
    forced branch push alone leaves every tag on a commit that the branch no
    longer reaches. Record the repair in the CHANGELOG entry of the release that
    includes it, as the 2026-09_rev15 entry does.
-4. **Keep the 19 version strings in sync.** The version string is in
+4. **Keep the 18 version strings in sync.** The version string is in
    `plugins/ai-slop/.claude-plugin/plugin.json` (canonical),
    `.claude-plugin/marketplace.json`, the `metadata.version` frontmatter of
    each `SKILL.md`, and the `**Skill version:**` line in the report template
@@ -58,10 +58,10 @@ a pushed tag that others can pull:
 
 ## Other conventions
 
-- First-party Python helpers must be stdlib-only. The only vendored code is
-  PyMarkdown (plus its pure-Python deps) under `scripts/_vendor/`. Only
-  `lint_markdown.py` and `check_baseline.py` may import from the vendored
-  code. Six paths are owned by the upstream pymarkdown-skill repo and
+- First-party Python scripts must use only the standard library. The only
+  vendored copy is PyMarkdown (plus its pure-Python deps) under
+  `scripts/_vendor/`, and only `lint_markdown.py` and `check_baseline.py` may
+  import from it. Six paths are owned by the upstream pymarkdown-skill repo and
   copied in by its `sync/sync-linter.sh`, which stamps the upstream
   version in `scripts/.pymarkdown-skill-version`: `lint_markdown.py`,
   `fix_markdown.py`, `check_baseline.py`, `refresh_vendored_code.py`,
@@ -72,21 +72,22 @@ a pushed tag that others can pull:
 - **Changing the rules is an edit in three places.** A new or reworded rule in
   `shared/rules-general.md`, `shared/rules-scientific.md`,
   `shared/rules-latex.md`, `shared/rules-economist.md`, or
-  `shared/rules-ste.md` also needs a self-check item of that rule set with its
-  key, either a new item or an existing one, and an entry in
-  `shared/rules-rationale.md` whenever a reader could push back on it. The
-  bold name of a rule must state the rule as an imperative or a short claim,
-  since `/ai-slop:install-global-writing-rules` exports the names as the core, which must stay below
-  3,000 tokens. A self-check item must contain the name of the check and the key, and
-  the test, the thresholds, and the exceptions must be only in the rule. Every
-  rule must carry a stable key (`G.`/`S.`/`L.`/`E.`/`T.` plus a slug) that
-  reports and cross-references use. `test_rule_keys_unique_and_resolvable` in
-  the smoke suite enforces the key invariants: one key per rule bullet, unique
-  across the rule sets, a key in every self-check item, and no dangling key in the
-  rule sets, the rationale, or a `SKILL.md`.
-  `test_every_rule_key_in_a_self_check_item` fails when a key is in no
-  self-check item of its rule set. Its exempt list contains the rules that have
-  nothing to scan for, such as the scope of a rule set.
+  `shared/rules-ste.md` must also have a self-check item of its rule set with
+  its rule ID, new or existing, and an entry in `shared/rules-rationale.md`
+  whenever a reader could push back on it. The bold name of a rule must state
+  the rule as an imperative or a short claim, since
+  `/ai-slop:install-global-writing-rules` exports the names as the core, which
+  must stay below 3,000 tokens. A self-check item must contain the name of the
+  check and the rule ID, and only the rule may contain the criteria, the
+  thresholds, and the exceptions. Every rule must carry a stable rule ID
+  (`G.`/`S.`/`L.`/`E.`/`T.` plus a slug) for review reports and
+  cross-references. `test_rule_ids_unique_and_resolvable` in the smoke suite
+  fails unless each rule bullet has one unique rule ID, each self-check item
+  has a rule ID, and each rule ID in the rule sets, the rationale, and the
+  `SKILL.md` files names a rule. `test_every_rule_id_in_a_self_check_item`
+  fails when a rule ID is missing from every self-check item of its rule set,
+  except for the rules that do not apply to a passage of text, such as the
+  scope of a rule set.
 - **Commit messages must follow Conventional Commits with length limits.** The
   subject must have the form `type(scope)!: description`, at most 72
   characters, and no final period. The description must be an imperative,
@@ -97,51 +98,50 @@ a pushed tag that others can pull:
   the README, the files under `docs/`, this file, and the changelog. The scope
   is optional. It must be the name of a skill, the name of a rule set (i.e.,
   `general`, `scientific`, `latex`, `economist`, or `ste`), `scripts` for the
-  helpers in `plugins/ai-slop/scripts/`, `vendor` for the synced linter,
+  helper scripts in `plugins/ai-slop/scripts/`, `vendor` for the synced linter,
   `manifests` for the three manifests, or `release`. A blank line and 1 to 5
   bullets must follow the subject. Each bullet must start with a hyphen and a
   space and have at most 2 lines of at most 72 characters, with continuation
   lines indented by two spaces. The trailers, such as `Co-Authored-By:`, must
   come last, after a blank line. A release commit must have the subject
   `chore(release): YYYY-0M_revN` and bullets that summarize the release.
-- **`scripts/check_commit_format.py` enforces the format.** Its Git hook in
-  `.githooks/` checks each commit in every client. Enable it once per clone
-  with `git config core.hooksPath .githooks`, and as an agent, run this
-  command before your first commit when `git config core.hooksPath` does not
-  print `.githooks`. The workflow `check-commit-messages.yml` runs
-  `scripts/check_commit_range.py` on the commits of a pull request and of a
-  push to `main`. It skips the commits up to the tag `2026-11_rev9`, since
-  rule 3 keeps their released messages.
-- **The runners of the scans must not depend on the agent clients.** Each
-  runner, such as `scan_text.py`, reads files or stdin, takes its settings as
-  command-line options, prints its rows on stderr, and exits with 1 for an
-  issue, 2 when it cannot scan the input, and 0 otherwise. Only the hook
-  commands in the configuration of a project read the event of a client, so no
-  script of the plugin may parse an event, write an answer format of a client,
-  or write a client configuration. `copy_scans.py` copies the runners and the
-  modules in its `MODULES` into `.ai-slop/hooks/` of a project, and
-  `test_copy_scans_and_remove_scans` fails when a module that the copy imports
-  is missing. Only a row that does not need judgment, such as a glyph in prose,
-  is an issue. Without `--ste`, the runners may apply only the rules of the
-  core that `/ai-slop:install-global-writing-rules` writes, and
+- **`scripts/check_commit_format.py` enforces the format.** The Git hook in
+  `.githooks/` runs it on each commit, whichever program runs `git commit`.
+  Enable the hook once per clone with `git config core.hooksPath .githooks`. As
+  an agent, run this command before your first commit when `git config
+  core.hooksPath` does not print `.githooks`. The workflow
+  `check-commit-messages.yml` runs `scripts/check_commit_range.py` on the
+  commits of a pull request and of a push to `main` after the tag
+  `2026-11_rev9`, since rule 3 protects the released messages before it.
+- **The runners must not depend on an agentic coding tool.** Each runner,
+  such as `scan_text.py`, reads files or stdin, takes its settings as
+  command-line options, prints its findings on stderr, and exits with 1 for an
+  error, 2 for invalid arguments, an unreadable text, or an exception, and 0
+  otherwise. Only the hook commands of a project read the hook event of an
+  agentic coding tool. A script of the plugin must not parse a hook event or
+  write the answer format or the configuration of an agentic coding tool.
+  `test_copy_runners_and_remove_runners` fails when a runner imports a module
+  that is missing from `MODULES` in `copy_runners.py`. Only a finding for text
+  that breaks its rule in every context, such as a glyph in prose, is an
+  error. Without `--ste`, the runners may apply only the rules of the core, and
   `test_runners_apply_only_the_rules_of_the_core` fails on any other rule.
-- **The client configurations of this repository call the runners of its
-  working tree,** as `docs/maintainer-notes.md` describes. Do not run
-  `/ai-slop:copy-scans` here, since it would add a copy.
-- **Commit messages must also follow the general rule set.** They are prose, and
-  `/ai-slop:review-repo` scans them with every other file. Correcting a pushed
-  message means rewriting history, which rule 3 above allows only as a
-  deliberate repair. Run `scripts/check_commit_format.py` and the scan
+- **The hook commands of this repository call the runners of its working
+  tree, not a copy,** so do not run `/ai-slop:install-hooks` here (see
+  `docs/maintainer-notes.md`).
+- **Commit messages must also follow the general rule set.** They are prose,
+  and the agent reviews them with every other file in `/ai-slop:review-repo`.
+  Correcting a pushed message means rewriting history, which rule 3 allows
+  only as a deliberate repair. Run `scripts/check_commit_format.py` and
   `plugins/ai-slop/scripts/scan_commit_message.py --glossary=GLOSSARY.md` on
   the message file in a command of its own, judge each warning, and commit
   and tag in a later command. A warning does not stop a chained `git commit`.
-  `docs/maintainer-notes.md` lists the recurring failures.
-- **The general rule set adapts the trope catalog of tropes.fyi.** The skills
-  do not load the catalog, and the plugin must not contain a copy of it. When
-  `scripts/check_trope_catalog.py` reports a new or changed entry, decide
-  whether a rule must change, write the change in the words of the plugin, and
-  then run `scripts/update_trope_catalog_baseline.py` and record the keys of
-  the rules in `scripts/trope-catalog-baseline.json`.
+  The recurring failures are in `docs/maintainer-notes.md`.
+- **The general rule set adapts the trope catalog of tropes.fyi.** A skill must
+  not tell the agent to load the trope catalog, and the plugin must not contain
+  a copy of it. When `scripts/check_trope_catalog.py` reports a new or changed
+  entry, decide whether a rule must change, write the change in the words of
+  the plugin, and then run `scripts/update_trope_catalog_baseline.py` and
+  record the rule IDs in `scripts/trope-catalog-baseline.json`.
 - **The plugin must follow its own rules.** When a rule is added or tightened,
   revise the prose of the repository itself for the pattern in the same release: the
   Markdown files, the skill files, and the Python docstrings and
@@ -170,21 +170,21 @@ a pushed tag that others can pull:
   `[Unreleased]` and later releases, at most 5,000 tokens in the body of a
   `SKILL.md`, at most 200 lines in `AGENTS.md` and `CLAUDE.md` together, and
   at most 200 lines and 60 lines per section in `README.md`. To meet a limit,
-  move text instead of cutting it. Move reference material of a skill into its
-  `references/` directory, with a pointer at the step that needs it, and a
-  README section into `docs/`. The smoke suite runs the check.
+  condense the text without a change of meaning or new AI slop. Do not cut
+  content. Important but peripheral information can move to a separate file
+  with a pointer where the reader needs it. The smoke suite runs the check.
 - **`GLOSSARY.md` defines the terms of the repository.** Use its terms in all
   prose, commit messages included. Each of its deprecated terms is deprecated
   in every sense, so list a phrase where the word alone has correct uses, and
-  give a new concept a row with a term check before the prose uses its term.
+  give a new concept an entry with a term check before the prose uses its term.
   `test_first_party_prose_follows_the_glossary` fails on each deprecated term.
 - **The glossary format and the text extraction are shared.**
   `shared/glossary-format.md` defines the `GLOSSARY.md` format for the six
   glossary skills, and no `SKILL.md` may repeat it. `parse_glossary.py` parses
-  the table of deprecated terms in that format and in the other formats that
-  its docstring lists, and the term-check scans read the verdicts of the term
+  the table of deprecated terms in that format and in the other formats of
+  its docstring, and the term-check detectors read the verdicts of the term
   check in the Source cells. A change to the column Deprecated term or to the
-  form of a verdict must therefore change the parser, the scans, and their
+  form of a verdict must therefore change the parser, the detectors, and their
   smoke tests in the same release. A glossary term must never also be a
   deprecated term. `find_terms_listed_as_deprecated.py` lists each one that a
   glossary lists as deprecated, every glossary skill runs it, and

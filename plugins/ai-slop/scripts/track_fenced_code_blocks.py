@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """track_fenced_code_blocks.py: the fenced code blocks of a Markdown text.
 
-The scans that skip code feed each line to a `FencedCodeBlockTracker`. It
-honors nesting the way extract_repo_text.py does. A code fence closes a block
-only when it is a bare marker of the same character that is at least as long
-as the opening one, so a ``` block quoted inside a ```` block does not end the
-outer block.
+The detectors that skip code feed each line to a `FencedCodeBlockTracker`.
+It honors nesting the way extract_repo_text.py does. A code fence closes a
+block only when it is a bare marker of the same character that is at least as
+long as the opening one, so a ``` block quoted inside a ```` block does not end
+the outer block.
 """
 import re
 

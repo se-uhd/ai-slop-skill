@@ -12,14 +12,14 @@ the root qualifies. A chapter of a `subfiles` project carries both markers
 too (\\documentclass[main.tex]{subfiles} plus its own \\begin{document}), so
 a file with the document class `subfiles` is never a root.
 
-Search strategy: glob *.tex in dir non-recursively first. If no candidate
-qualifies, fall back to a recursive search of the same tree. The fast path
+Search strategy: glob *.tex in dir non-recursively first. If none of these
+files qualifies, fall back to a recursive search of the same tree. The fast path
 covers the common layout with the root in the working directory, and the
 fallback covers `paper/main.tex` style subdir layouts.
 
 Exit codes:
   0 + single path on stdout: unique root, or one match after preferring
-    main.tex / paper.tex when multiple candidates exist.
+    main.tex / paper.tex when several files qualify.
   1 (silent stdout): no root found anywhere in the tree.
   2 + newline-separated paths on stdout: multiple roots and none is named
     main.tex or paper.tex. The caller must disambiguate.

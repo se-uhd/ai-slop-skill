@@ -2,22 +2,24 @@
 """find_quotes_without_the_term.py <glossary>
 
 Recall aid for the term check of shared/glossary-format.md. The quoted
-sentence of a source shows that the source uses the term. This scan lists each
-Source cell with the verdict established, narrower, or broader, a URL, and
-sentences in double quotes after the verdict, none of which contains the term,
-a plural of it, or another term of the Term cell outside its parentheses.
+sentence of a source shows that the source uses the term. This detector
+lists each Source cell with the verdict established, narrower, or broader, a
+URL, and sentences in double quotes after the verdict, none of which contains
+the term, a plural of it, or another term of the Term cell outside its
+parentheses.
 
 The verdict of the term check follows the label "Term check:" in the Source
-cell of a row of a concept table, a table whose first header is Term
+cell of a row of a concept table, a table with Term as its first header
 (shared/glossary-format.md, section Term check), and ends at a comma, a
 period, a semicolon, or the end of the cell. A cell without the label counts
-as unchecked. The scan prints one row per cell, in the format of
+as unchecked. The detector prints one finding per cell, in the format of
 print_rows.scan_glossary_tables:
 
     <glossary>:<line>\\tquote-without-the-term\\t<term>\\t<source cell>
 
-This scan lists WARNINGS, not verdicts. The scan cannot tell whether the source
-uses the term for the concept, so the caller must read the evidence.
+This detector lists WARNINGS, not verdicts. The detector cannot tell
+whether the source uses the term for the concept, so the caller must read the
+evidence.
 """
 import sys
 from pathlib import Path
@@ -31,8 +33,8 @@ KINDS = ('quote-without-the-term',)
 
 
 def find(text):
-    """Return the rows of the Source cells whose quotes do not contain the
-    term."""
+    """Return the findings of the Source cells with quotes that do not contain
+    the term."""
     cells = source_cells(text)
     rows = []
     for line, names, verdict, rest, cell in cells:

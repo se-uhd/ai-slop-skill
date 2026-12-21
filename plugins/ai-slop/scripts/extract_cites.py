@@ -51,11 +51,11 @@ Exit codes:
      the resolved root could not be read (nothing was scanned).
 
 Recognized citation macros, the comment-stripping, the key parsing, the
-scanner for `\cite{}` calls, and the \input / \include walker are shared with
+parser of `\cite{}` calls, and the \input / \include walker are shared with
 find_ungrounded_citations.py via parse_citations.py, so both tools see the same files
 and calls. The `.bib` parsing is shared with check_bib_fields.py /
-verify_references.py via parse_bib_entries.py. The limitations of the citation scan
-are inherited from parse_citations.py. It reads only the first {key} group of a
+verify_references.py via parse_bib_entries.py. Its limitations come from
+parse_citations.py. It reads only the first {key} group of a
 multi-cite biblatex form, and it strips only a `%` comment.
 """
 import bisect
@@ -139,7 +139,7 @@ def resolve_root(target):
                 if r.name == preferred:
                     return r
         listing = "\n  ".join(str(r) for r in roots)
-        raise RootError("multiple candidate roots; pass one explicitly:\n  " + listing)
+        raise RootError("several possible roots; pass one explicitly:\n  " + listing)
     if p.suffix.lower() == '.tex':
         return p  # nonexistent .tex: let reading the file fail loudly downstream
     raise RootError(f"{target}: not a .tex file or directory")
@@ -209,7 +209,7 @@ def enclosing_sentence(text, pos, bounds):
 def scan_text(path, text):
     """Yield a site dict per citation in the text of one file. Citations are matched
     on the comment-stripped, line-joined body (so multi-line calls are caught) by
-    the scanner shared with find_ungrounded_citations.py, and each site carries the
+    the parser shared with find_ungrounded_citations.py, and each site carries the
     line the call starts on and the line it ends on."""
     raw_lines = text.splitlines()
     joined, calls = scan_cite_calls(raw_lines, CITATION_COMMANDS)
@@ -297,12 +297,12 @@ def main(argv):
     try:
         root = resolve_root(target)
     except RootError as e:
-        print(f"error: {e}", file=sys.stderr)
+        print(f"extract_cites: {e}", file=sys.stderr)
         return 2
 
     files = gather_files(root)
     if not files:
-        print(f"error: could not read the LaTeX root {root}; nothing was scanned",
+        print(f"extract_cites: cannot read the LaTeX root {root}, so the script extracted nothing",
               file=sys.stderr)
         return 2
 

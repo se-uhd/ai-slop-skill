@@ -3,10 +3,10 @@
 
 Recall aid for **Restate *no* + noun phrase as a negated clause**
 (`G.no-plus-noun`). The review pass is an LLM reading prose, and "has no
-effect on" reads as fluently as its negated clause. This scan lists every
-"no" + noun phrase after a verb, after "there" and a form of be ("there is",
-"there will be"), or after "with": "has no effect on", "the messages break no
-rule", "there is no way to", "with no loss of precision". It prints one row
+effect on" reads as fluently as its negated clause. This detector lists
+every "no" + noun phrase after a verb, after "there" and a form of be ("there
+is", "there will be"), or after "with": "has no effect on", "the messages break
+no rule", "there is no way to", "with no loss of precision". It prints one finding
 per phrase, in the format of print_rows.py:
 
     <file>:<line>:<col>\\tno-plus-noun-phrase\\t<context>
@@ -23,8 +23,8 @@ different") is not listed, and neither are "no evidence" and "no
 significant", which the rule keeps. A sentence-initial "No" quantifies over a
 set ("No key appears twice") and is not listed.
 
-This scan lists WARNINGS, not verdicts. Whether the row breaks the rule is the
-judgment of the reviewer. The scan skips the lines that
+This detector lists WARNINGS, not verdicts. The reviewer decides whether the text
+of a finding breaks the rule. The detector skips the lines that
 read_lines_outside_code.py skips: fenced code, LaTeX comments, and the LaTeX
 verbatim environments.
 
@@ -33,7 +33,7 @@ a hard-wrapped line and "no" at the start of the next is not listed. "no"
 before the absent thing itself after have ("has no tests") is listed, and the
 reviewer keeps it under the exception of the rule. A noun before the subject
 of a relative clause without "that" ("a page no reader opens") counts as a
-verb, and the reviewer clears the row.
+verb, and the reviewer clears the finding.
 """
 import re
 import sys
@@ -77,8 +77,9 @@ NO_NOUN_RE = re.compile(
 
 
 def no_plus_noun_matches(prose):
-    """Yield the matches of NO_NOUN_RE in a line that the scan lists. Group
-    `no` holds "no", and group `word` the first word of the noun phrase."""
+    """Yield the matches of NO_NOUN_RE in a line that the detector lists.
+    Group `no` holds "no", and group `word` the first word of the noun
+    phrase."""
     for m in NO_NOUN_RE.finditer(prose):
         if m.group('word').lower() in NOT_NOUNS:
             continue
@@ -89,7 +90,7 @@ def no_plus_noun_matches(prose):
 
 
 def find(path, text):
-    """Return the rows of "no" + noun phrase."""
+    """Return the findings of "no" + noun phrase."""
     return [(line_idx + 1, m.start('no') + 1, 'no-plus-noun-phrase', truncate(line))
             for line_idx, line, prose in read_lines_outside_code(path, text)
             for m in no_plus_noun_matches(prose)]

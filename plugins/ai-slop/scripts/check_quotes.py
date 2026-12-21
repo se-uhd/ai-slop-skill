@@ -156,19 +156,19 @@ def read_quotes(path):
     try:
         quotes = json.loads(Path(path).read_text(encoding='utf-8'))
     except OSError as e:
-        print(f"error: cannot read {path!r}: {e.strerror or e}", file=sys.stderr)
+        print(f"check_quotes: cannot read {path!r}: {e.strerror or e}", file=sys.stderr)
         return None
     except ValueError as e:
-        print(f"error: {path!r} is not valid JSON: {e}", file=sys.stderr)
+        print(f"check_quotes: {path!r} is not valid JSON: {e}", file=sys.stderr)
         return None
     if not isinstance(quotes, dict):
-        print(f"error: {path!r} is not a JSON object", file=sys.stderr)
+        print(f"check_quotes: {path!r} is not a JSON object", file=sys.stderr)
         return None
     return quotes
 
 
 def check_quotes(quotes, sources_dir=None):
-    """Check each key of `quotes` that has a quote, print its row to stdout,
+    """Check each key of `quotes` that has a quote, print its line to stdout,
     and return the (key, verdict) pairs and the count of each verdict."""
     counts = {'confirmed': 0, 'not-in-source': 0, 'unverifiable': 0, 'unreachable': 0}
     verdicts = []

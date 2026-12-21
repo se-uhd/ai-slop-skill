@@ -17,17 +17,17 @@ maintained project content, and the terminology report records suggestions for
 revising the files. Preserve distinctions that matter to the project, and
 preserve their explanation in connected prose.
 
-## Client and paths
+## Agentic coding tools and paths
 
 Resolve `<skill-dir>` to the absolute directory containing this `SKILL.md`,
-using the path supplied by the client. Resolve bundled files relative to that
+using the path supplied by the agentic coding tool. Resolve the files of the plugin relative to that
 directory, while keeping the working directory at the user's project. Quote
-script paths and do not require a client-specific environment variable.
+script paths and do not require an environment variable of one agentic coding tool.
 
 In Claude Code, invoke `/ai-slop:write-repo-glossary`. In Codex, select the
 `ai-slop:write-repo-glossary` skill through `/skills` or a `$` mention. In pi,
 invoke `/skill:write-repo-glossary`. References to other `/ai-slop:` commands
-below mean the corresponding sibling skill in any client.
+below mean the corresponding sibling skill in any agentic coding tool.
 
 ## Inputs and outputs
 
@@ -65,8 +65,8 @@ directory. It does not edit the other files of the repository.
    passage disagrees with it. Record the disagreement in the report.
 
    Write the glossary in the format of `../../shared/glossary-format.md`, with
-   the Code column. The scope paragraph must list the directories and kinds of
-   text that the glossary covers, the records and data that the check skips,
+   the Code column. The scope paragraph must list the directories and genres
+   that the glossary covers, the records and data that the check skips,
    and the source that takes precedence over other sources. Mark a definition
    as proposed unless a defining source contains it. Write each definition in
    the form that the format requires, following `G.definition-form`: the
@@ -85,19 +85,19 @@ directory. It does not edit the other files of the repository.
    to the format, point to `/ai-slop:convert-repo-glossary`.
 
 4. **Run the term check.** Read `references/run-the-term-check.md` and follow
-   it for each term that the run writes or adds. Then run each term-check scan
-   as `python3 "<skill-dir>/../../scripts/<scan>.py" <glossary>`:
+   it for each term that the run writes or adds. Then run each term-check detector
+   as `python3 "<skill-dir>/../../scripts/<detector>.py" <glossary>`:
    `find_unknown_verdicts.py`, `find_verdicts_without_evidence.py`,
    `find_quotes_without_the_term.py`, and `find_coined_label_mismatches.py`.
 
 5. **Check the glossary.** Never list a term of the glossary as deprecated.
    Run `python3 "<skill-dir>/../../scripts/find_terms_listed_as_deprecated.py" <glossary>`.
-   Each row of the scan names a deprecated term that matches a term or a
+   Each finding of the detector names a deprecated term that matches a term or a
    variant of one. Remove each such term from the table of deprecated terms and
    state the distinction in a note of the term, as
    `../../shared/glossary-format.md` requires, in an existing glossary too.
-   Then run each definition scan as
-   `python3 "<skill-dir>/../../scripts/<scan>.py" <glossary>`:
+   Then run each definition detector as
+   `python3 "<skill-dir>/../../scripts/<detector>.py" <glossary>`:
    `find_leading_articles.py`, `find_definitions_with_several_sentences.py`,
    `find_circular_definitions.py`, and `find_negative_definitions.py`. Revise
    each listed definition that you added or changed, unless the exception of
@@ -113,7 +113,7 @@ directory. It does not edit the other files of the repository.
 7. **Write the report.** Read `references/write-the-report.md` and follow it,
    with the glossary status `created` or `updated`.
 
-## Bundled files
+## Files of the plugin
 
 - `../../shared/glossary-format.md` defines the format of the glossary and
   the term check.

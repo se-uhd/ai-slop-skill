@@ -7,13 +7,13 @@ BibTeX spec and print one tab-separated line per offending entry to stdout:
     <key>\\t<type>\\t<comma-separated-missing-fields>
 
 Empty stdout means all parsed entries are clean. A one-line summary is always
-printed to stderr (e.g. `checked 142 entries across 1 file(s), 0 missing-field
-issue(s)`) so callers can confirm the run completed without parsing stdout.
+printed to stderr (e.g. `checked 142 entries across 1 file(s), 0 with missing
+fields`) so callers can confirm the run completed without parsing stdout.
 Files that cannot be opened, files with unbalanced braces (none of their
 entries is checked), and entries that cannot be parsed are reported on stderr
 but do not abort the run, as long as at least one file is read. The
-script exits 2 on a usage error: no arguments, or none of the given paths
-could be read (so nothing was checked). The exit-2 case keeps a shell mishap
+script exits 2 for invalid arguments: no arguments, or paths of which none can
+be read, so that the script checks nothing. The exit-2 case keeps a shell mishap
 that collapses the file list into one unreadable argument from passing as a
 clean run. Otherwise it exits 0.
 
@@ -122,12 +122,12 @@ def main(argv):
         check_file(path, stats)
     print(
         f"checked {stats['checked']} entries across {stats['files']} file(s), "
-        f"{stats['flagged']} missing-field issue(s)",
+        f"{stats['flagged']} with missing fields",
         file=sys.stderr,
     )
     if stats['files'] == 0:
         print(
-            f"error: none of the {len(paths)} path(s) given could be read; nothing was checked",
+            f"check_bib_fields: cannot read any of the {len(paths)} path(s), so the script checked nothing",
             file=sys.stderr,
         )
         return 2

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """scan_text.py [--ste] [--glossary=<file>] < <text>
 
-Runs the scans of run_scans.py on a text on stdin, such as a reply, the brief
-of a subagent, or its report, read as Markdown, and prints their rows as
-issues and warnings on stderr, with `text` as the name of the file. The
-options and the exit codes are those of run_scans.py.
+Scans a text on stdin as Markdown with the detectors of run_scans.py, such as
+a reply, the brief of a subagent, or the report of a subagent, and prints the
+findings as errors and warnings on stderr, with `text` as the name of the
+file. The options and the exit codes are the same as in run_scans.py.
 """
 import sys
 from pathlib import Path
@@ -25,7 +25,7 @@ def main(argv):
         return 2
     text = sys.stdin.read()
     results = [('text', scan_text(text, '.md', options['ste'], options['glossary']))] if text.strip() else []
-    return report('scan_text', results, [], 'Fix each issue, and send the text again.')
+    return report('scan_text', results, [], 'Fix each error, and send the text again.')
 
 
 if __name__ == '__main__':

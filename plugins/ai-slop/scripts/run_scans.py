@@ -1,62 +1,67 @@
 #!/usr/bin/env python3
-"""run_scans.py: the core of the runners of the scans.
+"""run_scans.py: the code that the runners share.
 
 The runners scan_files.py, scan_inserted_text.py, scan_commit_message.py,
-scan_text.py, and scan_posted_texts.py run the deterministic scans of ai-slop
-on a text and sort each row of a scan into an issue or a warning. They do not
-depend on the agent clients that call them. Each project calls them from the
-hooks of its clients and from its Git hooks, with command-line options and the
-text to scan on stdin or the paths of the files, as docs/hooks.md describes.
-A runner prints one line per row on stderr, with the issues first:
+scan_text.py, and scan_posted_texts.py run scans of a text with the
+deterministic detectors of ai-slop and sort each finding into an error or a
+warning. They do not depend on the agentic coding tools that call them. A
+project calls them from the hooks of its agentic coding tools and from its Git
+hooks, with command-line options and the text on stdin or the paths of the
+files, as docs/hooks.md describes. A runner prints one line per finding on
+stderr, with the errors first:
 
-    <file>:<line>:<col>: issue|warning: <rule> (<key>): <detail>
+    <file>:<line>:<col>: error|warning: <rule> (<rule ID>): <detail>
 
-An issue is a row that does not need judgment, such as an em-dash in prose,
-and it sets exit code 1. A warning needs the judgment that the review skills
-apply, so it does not change the exit code.
+An error is a finding for text that breaks its rule in every context, such as
+an em-dash glyph in prose, and it sets exit code 1. For a warning, a person or
+an agent must read the context to decide whether the text breaks the rule, so a
+warning does not change the exit code.
 
-The scans and their rows:
+The detectors and their findings:
 
   - find_em_dash_glyphs.py (`G.em-dash-glyphs`) and find_non_ascii_glyphs.py
     (`G.ascii-glyphs`): an em-dash, an arrow, a curly quote, an ellipsis, or a
-    non-breaking space is an issue in prose. The same glyphs are warnings in
+    non-breaking space is an error in prose. The same glyphs are warnings in
     a quotation (between straight or curly double quotes, or ``...'' in
     LaTeX), in a Markdown block quote, and in a `% GROUNDING` comment, because
-    a quote keeps the glyphs of its source. A glyph in fenced code, in a code
-    span, in a LaTeX verbatim environment, or in `\\verb` does not give a row.
+    a quotation must have the glyphs of its source. A glyph in fenced code, in a code
+    span, in a LaTeX verbatim environment, or in `\\verb` does not give a
+    finding.
   - find_em_dashes.py: an en-dash and hyphens in place of a dash are warnings
-    for the per-mark judgment of **Reserve em-dashes for interruptions and
-    appositives that need setting off** (`G.em-dashes`). An en-dash between
-    digits, as in a range, does not give a row.
+    for **Reserve em-dashes for interruptions and appositives that need
+    setting off** (`G.em-dashes`), which a reader applies to each mark. An
+    en-dash between digits, as in a range, does not give a finding.
   - find_sentence_initial_pronouns.py, find_quantifiers_used_as_pronouns.py,
     find_summarizing_nouns.py, find_stand_ins.py, and
-    find_no_plus_noun_phrases.py: every row is a warning for the rule of its
-    scan, a **Reference** rule or **Restate *no* + noun phrase as a negated
-    clause** (`G.no-plus-noun`).
-  - find_repeated_sentences.py: every row is a warning for **Refer back
+    find_no_plus_noun_phrases.py: every finding is a warning for the rule of
+    its detector, a **Reference** rule or **Restate *no* + noun phrase as a
+    negated clause** (`G.no-plus-noun`).
+  - find_repeated_sentences.py: every finding is a warning for **Refer back
     instead of repeating** (`G.refer-back`).
   - With `--ste`, find_long_sentences.py: a sentence of more than 35 words is
-    an issue, since **Keep most sentences short** (`T.short-sentences`)
-    requires a split of every such sentence. Its other rows and the rows of
-    find_consecutive_sentences_of_similar_length.py, find_passive_verbs.py,
-    and find_nominalizations.py are warnings.
+    an error, since **Keep most sentences short** (`T.short-sentences`)
+    requires a split of every such sentence. Its other findings and the
+    findings of find_consecutive_sentences_of_similar_length.py,
+    find_passive_verbs.py, and find_nominalizations.py are warnings.
   - With `--glossary=<file>`, find_deprecated_terms.py: every use of a
     deprecated term of the glossary is a warning for **Use one term for one
-    concept** (`G.one-term`), since its row defines the scope of the term.
+    concept** (`G.one-term`), since a deprecated term is forbidden only in the
+    scope in its entry of the glossary.
 
-A file with a prose extension (extract_repo_text.PROSE_EXTS) is scanned as a
-whole. In a source or configuration file that extract_repo_text.py reads, only
-the comments are scanned, each at its own line.
+A runner scans a file with a prose extension (extract_repo_text.PROSE_EXTS) as
+a whole. In a source or configuration file that extract_repo_text.py reads, it
+scans only the comments, each at its own line.
 
 The options of every runner:
 
-  - `--ste`: the scans of the STE rule set.
-  - `--glossary=<file>`: the scan of the deprecated terms of the glossary.
+  - `--ste`: also the detectors of the STE rule set.
+  - `--glossary=<file>`: also the detector of the deprecated terms of the
+    glossary.
 
-Exit codes: 0 without issues, 1 with at least one issue, and 2 on a usage
-error, when no input could be read, or when the runner fails. A hook command
-must block the action of its client on exit code 1 and let it proceed on
-every other code.
+Exit codes: 0 without errors, 1 with at least one error, and 2 for invalid
+arguments, when the runner cannot read the text or any of the files, or when an
+exception stops the runner. A hook command must block the action of its
+agentic coding tool on exit code 1 and let it proceed on every other code.
 """
 import fnmatch
 import importlib
@@ -92,7 +97,7 @@ RULES = {
     'nominalization': ('Replace nominalizations with verbs', 'T.verbs-not-nouns'),
     'deprecated-term': ('Use one term for one concept', 'G.one-term'),
 }
-# The fix of each glyph that is an issue.
+# The fix of each glyph that is an error.
 FIXES = {
     'em-dash-glyph': 'rewrite with a comma, a colon, or a period, or use `---` in LaTeX',
     'arrow': 'write a word or the ASCII `->`',
@@ -100,12 +105,12 @@ FIXES = {
     'ellipsis': 'type three periods',
     'non-breaking-space': 'type a normal space, or `~` in LaTeX',
 }
-ISSUE_GLYPHS = set(FIXES)
-GLYPH_SCANS = ('find_em_dash_glyphs', 'find_non_ascii_glyphs', 'find_em_dashes')
-SCANS = GLYPH_SCANS + ('find_sentence_initial_pronouns', 'find_quantifiers_used_as_pronouns',
+ERROR_GLYPHS = set(FIXES)
+GLYPH_DETECTORS = ('find_em_dash_glyphs', 'find_non_ascii_glyphs', 'find_em_dashes')
+DETECTORS = GLYPH_DETECTORS + ('find_sentence_initial_pronouns', 'find_quantifiers_used_as_pronouns',
                        'find_summarizing_nouns', 'find_stand_ins', 'find_no_plus_noun_phrases',
                        'find_repeated_sentences')
-STE_SCANS = ('find_long_sentences', 'find_consecutive_sentences_of_similar_length', 'find_passive_verbs',
+STE_DETECTORS = ('find_long_sentences', 'find_consecutive_sentences_of_similar_length', 'find_passive_verbs',
              'find_nominalizations')
 
 MAX_WORDS = 35  # T.short-sentences requires a split of every sentence above this count
@@ -122,20 +127,21 @@ TEX_SKIP_BEGIN_RE = re.compile(r'\\begin\{(?:verbatim|lstlisting|minted|comment)
 TEX_SKIP_END_RE = re.compile(r'\\end\{(?:verbatim|lstlisting|minted|comment)\*?\}')
 
 
-class Row:
-    """One row of a scan: its location, its rule, and whether it is an
-    issue."""
+class Finding:
+    """One finding of a detector: its location, its rule, and whether it is an
+    error."""
 
-    def __init__(self, line, col, kind, detail, issue):
+    def __init__(self, line, col, kind, detail, error):
         self.line, self.col, self.kind = line, col, kind
-        self.rule, self.key = RULES[kind]
+        self.rule, self.rule_id = RULES[kind]
         self.detail = detail
-        self.issue = issue
+        self.error = error
 
     def format(self, where):
-        """The row as one line, with `where` naming the text or the file."""
-        label = 'issue' if self.issue else 'warning'
-        return f'{where}:{self.line}:{self.col}: {label}: {self.rule} ({self.key}): {self.detail}'
+        """Return the finding as one line, with `where` naming the text or the
+        file."""
+        label = 'error' if self.error else 'warning'
+        return f'{where}:{self.line}:{self.col}: {label}: {self.rule} ({self.rule_id}): {self.detail}'
 
 
 def spans(pattern, line):
@@ -173,8 +179,8 @@ def line_contexts(text, is_tex):
     return out
 
 
-def glyph_row(kind, line, col, context, where, is_tex):
-    """Return the Row of a glyph at the 1-based column, or None when the
+def glyph_finding(kind, line, col, context, where, is_tex):
+    """Return the Finding of a glyph at the 1-based column, or None when the
     glyph is code or an en-dash in a range."""
     i = col - 1
     if where == 'code' or inside(i, spans(TEX_VERB_RE if is_tex else CODE_SPAN_RE, line)):
@@ -184,43 +190,43 @@ def glyph_row(kind, line, col, context, where, is_tex):
     comment = TEX_COMMENT_RE.search(line) if is_tex else None
     quoted = (where == 'quote' or inside(i, spans(TEX_QUOTE_RE if is_tex else QUOTE_RE, line))
               or bool(comment and i > comment.start() and GROUNDING_RE.match(line[comment.start():])))
-    issue = kind in ISSUE_GLYPHS and not quoted
-    if issue:
-        return Row(0, col, kind, f'{kind}: {FIXES[kind]}: {context}', True)
-    reason = 'in a quotation' if quoted and kind in ISSUE_GLYPHS else 'judge the mark'
-    return Row(0, col, kind, f'{kind} ({reason}): {context}', False)
+    if kind in ERROR_GLYPHS and not quoted:
+        return Finding(0, col, kind, f'{kind}: {FIXES[kind]}: {context}', True)
+    reason = 'in a quotation' if quoted and kind in ERROR_GLYPHS else 'decide from the context'
+    return Finding(0, col, kind, f'{kind} ({reason}): {context}', False)
 
 
 def classify(found, text, is_tex):
-    """Sort the (scan, line, col, kind, context) rows of the scans of one text
-    into Rows."""
+    """Sort the (detector, line, col, kind, context) findings of the detectors
+    for one text into Findings."""
     lines = text.splitlines()
     contexts = line_contexts(text, is_tex)
-    rows = []
-    for scan, line_no, col, kind, context in found:
-        if scan in GLYPH_SCANS:
+    findings = []
+    for detector, line_no, col, kind, context in found:
+        if detector in GLYPH_DETECTORS:
             k = line_no - 1
             line = lines[k] if k < len(lines) else ''
-            row = glyph_row(kind, line, col, context, contexts[k] if k < len(contexts) else None, is_tex)
-            if row is None:
+            finding = glyph_finding(kind, line, col, context, contexts[k] if k < len(contexts) else None, is_tex)
+            if finding is None:
                 continue
-            row.line = line_no
+            finding.line = line_no
         elif kind == 'long-sentence':
             words = WORDS_RE.match(context)
-            row = Row(line_no, col, kind, f'{kind}: {context}', bool(words) and int(words.group(1)) > MAX_WORDS)
+            finding = Finding(line_no, col, kind, f'{kind}: {context}',
+                              bool(words) and int(words.group(1)) > MAX_WORDS)
         else:
-            row = Row(line_no, col, kind, f'{kind}: {context}', False)
-        rows.append(row)
-    rows.sort(key=lambda r: (not r.issue, r.line, r.col))
-    return rows
+            finding = Finding(line_no, col, kind, f'{kind}: {context}', False)
+        findings.append(finding)
+    findings.sort(key=lambda f: (not f.error, f.line, f.col))
+    return findings
 
 
-def find_rows(path, text, ste=False, glossary=None):
-    """Run the scans on the text of a file and return their rows as (scan,
-    line, col, kind, context) tuples."""
+def run_detectors(path, text, ste=False, glossary=None):
+    """Run the detectors on the text of a file and return their findings as
+    (detector, line, col, kind, context) tuples."""
     found = []
-    for scan in SCANS + (STE_SCANS if ste else ()):
-        found += [(scan, *row) for row in importlib.import_module(scan).find(path, text)]
+    for detector in DETECTORS + (STE_DETECTORS if ste else ()):
+        found += [(detector, *match) for match in importlib.import_module(detector).find(path, text)]
     if glossary:
         import find_deprecated_terms
         found += [('find_deprecated_terms', line, 1, 'deprecated-term',
@@ -252,28 +258,28 @@ def is_prose(name):
 
 
 def scan_text(text, suffix='.md', ste=False, glossary=None):
-    """Scan a text as a file with the suffix and return its Rows."""
-    return classify(find_rows(Path(f'text{suffix}'), text, ste, glossary), text, suffix == '.tex')
+    """Scan a text as a file with the suffix and return its Findings."""
+    return classify(run_detectors(Path(f'text{suffix}'), text, ste, glossary), text, suffix == '.tex')
 
 
 def scan_file(path, ste=False, glossary=None):
-    """Scan a file and return its Rows: the whole text of a prose file, or the
-    comments of a source file. Return None for a file of another kind and for
-    a file that cannot be read."""
+    """Scan a file and return its Findings: for the whole text of a prose
+    file, or for the comments of a source file. Return None for a file of
+    another kind and for a file that cannot be read."""
     path = Path(path)
     try:
         text = path.read_text(encoding='utf-8', errors='replace')
     except OSError:
         return None
     if is_prose(path.name):
-        return classify(find_rows(path, text, ste, glossary), text, path.suffix.lower() == '.tex')
+        return classify(run_detectors(path, text, ste, glossary), text, path.suffix.lower() == '.tex')
     comments = comment_text(path.name, text)
     if comments is None:
         return None
-    rows = scan_text(comments[0], '.txt', ste, glossary)
-    for row in rows:
-        row.col += comments[1].get(row.line, 0)
-    return rows
+    findings = scan_text(comments[0], '.txt', ste, glossary)
+    for finding in findings:
+        finding.col += comments[1].get(finding.line, 0)
+    return findings
 
 
 HUNK_RE = re.compile(r'^@@ -\S+ \+(\d+)(?:,(\d+))? @@', re.M)
@@ -309,11 +315,11 @@ def changed_lines(path):
     return lines
 
 
-def inserted_rows(path, parts, rows):
-    """Keep the rows inside the parts that an edit inserted into a file, at
-    each place where the file contains a part: an issue at a position inside
-    a part, and a warning on a line that a part touches. A short part, such
-    as one word, thus leaves out an older glyph elsewhere on its line."""
+def inserted_findings(path, parts, findings):
+    """Keep the findings inside the parts that an edit inserted into a file,
+    at each place where the file contains a part: an error at a position
+    inside a part, and a warning on a line that a part touches. A short part,
+    such as one word, thus leaves out an older glyph elsewhere on its line."""
     try:
         text = Path(path).read_text(encoding='utf-8', errors='replace')
     except OSError:
@@ -333,13 +339,13 @@ def inserted_rows(path, parts, rows):
                 start = text.find(variant, start + 1)
     lines = {n for a, b in spans for n in range(text.count('\n', 0, a) + 1, text.count('\n', 0, b) + 2)}
 
-    def inside(row):
-        if row.line > len(starts) - 1:
+    def inside(finding):
+        if finding.line > len(starts) - 1:
             return False
-        offset = starts[row.line - 1] + row.col - 1
+        offset = starts[finding.line - 1] + finding.col - 1
         return any(a <= offset < b for a, b in spans)
 
-    return [row for row in rows if (inside(row) if row.issue else row.line in lines)]
+    return [f for f in findings if (inside(f) if f.error else f.line in lines)]
 
 
 def excluded(path, patterns):
@@ -360,8 +366,8 @@ def excluded(path, patterns):
 def parse_arguments(argv, usage, extra=()):
     """Parse the options of a runner: `--ste`, `--glossary=<file>`, and the
     options in `extra` (`--changed`, `--exclude=<pattern>`), with `--` before
-    the paths that start with `-`. Return (options, paths), or None after the
-    message of a usage error."""
+    the paths that start with `-`. Return (options, paths), or None after a
+    message on invalid arguments."""
     name = Path(argv[0]).stem
     options = {'ste': False, 'glossary': None, 'changed': False, 'exclude': []}
     paths = []
@@ -391,31 +397,34 @@ def parse_arguments(argv, usage, extra=()):
 
 
 def report(name, results, notes, next_step):
-    """Print the rows of (where, rows) pairs and the notes on stderr, the
-    issues first, and return the exit code. The summary names the next step
-    for the input of the runner."""
-    lines = [row.format(where) for where, rows in results for row in rows if row.issue]
-    issues = len(lines)
-    lines += [row.format(where) for where, rows in results for row in rows if not row.issue]
+    """Print the findings of (where, findings) pairs and the notes on stderr,
+    the errors first, and return the exit code. The summary names the next
+    step for the text or the files of the runner."""
+    lines = [f.format(where) for where, findings in results for f in findings if f.error]
+    errors = len(lines)
+    lines += [f.format(where) for where, findings in results for f in findings if not f.error]
     for line in lines + notes:
         print(line, file=sys.stderr)
-    warnings = len(lines) - issues
-    if issues:
-        print(f'{name}: {issues} issue(s) and {warnings} warning(s). {next_step} A glyph may stay only '
-              'in a quotation or in code. Judge each warning, and change the text only where its rule '
-              'applies.', file=sys.stderr)
+    warnings = len(lines) - errors
+    if errors:
+        print(f'{name}: {errors} error(s) and {warnings} warning(s). {next_step} A glyph may stay only '
+              'in a quotation or in code. Read the context of each warning, and change the text only '
+              'where its rule applies.', file=sys.stderr)
     elif warnings:
-        print(f'{name}: {warnings} warning(s), which need judgment and do not block.', file=sys.stderr)
-    return 1 if issues else 0
+        print(f'{name}: {warnings} warning(s), which leave the exit code at 0. Read the context of each '
+              'warning, and change the text only where its rule applies.', file=sys.stderr)
+    return 1 if errors else 0
 
 
 def run(main):
     """Run the main function of a runner and exit with its code, or with 2
-    when it fails, so that a hook command lets the action proceed."""
+    when an exception stops it, so that a hook command lets the action
+    proceed."""
     try:
         code = main(sys.argv)
     except Exception:
         traceback.print_exc()
-        print(f'{Path(sys.argv[0]).stem}: the scan failed and did not scan the input', file=sys.stderr)
+        print(f'{Path(sys.argv[0]).stem}: an exception stopped the runner before it scanned the text',
+              file=sys.stderr)
         code = 2
     sys.exit(code)

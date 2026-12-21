@@ -13,7 +13,7 @@ Options:
   --limit N   stop after N publications (a quick test build)
 
 Exit codes: 0 when the new database is in place, 1 when the download or the
-build failed, 2 on a usage error.
+build failed, 2 on invalid arguments.
 """
 import argparse
 import sys

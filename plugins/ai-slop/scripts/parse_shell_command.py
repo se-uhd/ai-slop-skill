@@ -20,7 +20,8 @@ or `printf '%s'` gives what that command prints, so that
 before it posts, with a redirection or `tee`, holds what the line writes into
 it. `cd <dir>` sets the directory of the commands after it, up to the end of
 the parentheses around it. Every other expansion, such as `$BODY`, is a part
-whose value is unknown before the command runs, and the text of a word leaves it out.
+with a value that is unknown before the command runs, and the text of a word
+does not contain it.
 
 `posts` finds these texts:
 
@@ -110,7 +111,7 @@ class Substitution:
 
 class Word:
     """A shell word as a list of parts. A part is a str, None for an
-    expansion whose value is unknown before the command runs, or a
+    expansion with a value that is unknown before the command runs, or a
     Substitution."""
 
     def __init__(self, parts=None):

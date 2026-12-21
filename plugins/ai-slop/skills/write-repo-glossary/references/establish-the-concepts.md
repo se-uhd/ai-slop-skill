@@ -18,7 +18,7 @@ artifacts. For each concept, collect the following:
   strings use for it, with their locations
 - the passages that define it or state its scope
 - the identifiers that name it, found by searching the code for the forms of
-  each candidate term (snake_case, camelCase, PascalCase, kebab-case) with
+  each possible term (snake_case, camelCase, PascalCase, kebab-case) with
   `git grep -n -i -E` and by reading the declarations of the main types,
   modules, configuration keys, and commands
 

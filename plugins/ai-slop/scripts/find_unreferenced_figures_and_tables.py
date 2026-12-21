@@ -4,12 +4,12 @@ r"""find_unreferenced_figures_and_tables.py <root.tex> [<root.tex> ...]
 Recall aid for **Refer to every figure and table in the text**
 (`S.refer-to-every-figure`) of the scientific rule set. A review that reads a
 paper section by section does not notice that nothing references a figure
-defined in an \input file. This scan reads the sources of each root with
+defined in an \input file. This detector reads the sources of each root with
 read_latex_sources.py, resolves labels and references across all files of the
-run, and prints one row per figure or table environment (figure, table, their
-starred forms, wrapfigure, wraptable, sidewaysfigure, sidewaystable) that has
-no \label, or none of whose labels appears in a reference, in the format of
-print_rows.py:
+run, and prints one finding per figure or table environment (figure, table, their
+starred forms, wrapfigure, wraptable, sidewaysfigure, sidewaystable) that does
+not have a \label, or that has only labels that do not appear in a reference,
+in the format of print_rows.py:
 
     <file>:<line>:<col>\tunreferenced-figure-or-table\t<context>
 
@@ -19,11 +19,11 @@ start of its caption. A label in a file that the environment pulls in with
 \input counts as a label of the environment, and so does a label of a
 subfigure.
 
-This scan lists WARNINGS, not verdicts. The caller must apply the rule before
-reporting. An unreferenced figure or table is an issue that adds the reference
-when a sentence is already about it, and goes to author judgment otherwise,
-since only the author can write that sentence or remove the figure or table.
-A label or a reference in a comment, an \iffalse block, or a verbatim
+This detector lists WARNINGS, not verdicts. The caller must apply the rule
+before reporting. When a sentence is already about an unreferenced figure or
+table, the finding is a violation, and the fix adds the reference. Otherwise
+the finding goes to author judgment, since only the author can write that
+sentence or remove the figure or table. A label or a reference in a comment, an \iffalse block, or a verbatim
 environment does not count, so a figure that only a commented-out sentence
 references is listed.
 """

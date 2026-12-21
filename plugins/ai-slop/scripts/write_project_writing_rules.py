@@ -27,7 +27,7 @@ rule sets, and the size of the file.
 Exit codes
 ----------
   0  OUTPUT written.
-  2  usage error, a rule set could not be read, or OUTPUT could not be
+  2  invalid arguments, a rule set could not be read, or OUTPUT could not be
      written.
   3  OUTPUT exists and --force was not passed.
 """
@@ -59,7 +59,7 @@ def usage():
 
 
 def parse_args(argv):
-    """Return (output, flags, force), or None on a usage error."""
+    """Return (output, flags, force), or None for invalid arguments."""
     output, flags, force = None, set(), False
     for arg in argv[1:]:
         if arg.startswith('--') and arg[2:] in FLAGS:
@@ -124,7 +124,7 @@ def main(argv):
     out_path = Path(output).expanduser()
     existed = out_path.exists()
     if existed and not force:
-        print(f"error: {output} exists. Pass --force to replace it.", file=sys.stderr)
+        print(f"write_project_writing_rules: {output} exists. Pass --force to replace it.", file=sys.stderr)
         return 3
 
     bodies, names, seen = [], [], set()
@@ -134,7 +134,7 @@ def main(argv):
         try:
             text = (write_global_writing_rules.SHARED / name).read_text(encoding='utf-8')
         except OSError as exc:
-            print(f"error: cannot read rule set {name}: {exc}", file=sys.stderr)
+            print(f"write_project_writing_rules: cannot read rule set {name}: {exc}", file=sys.stderr)
             return 2
         body = write_global_writing_rules.from_first_h2(text)
         bodies.append(label_repeated_headings(body, label, seen))
@@ -145,7 +145,7 @@ def main(argv):
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(content, encoding='utf-8')
     except OSError as exc:
-        print(f"error: cannot write {output}: {exc}", file=sys.stderr)
+        print(f"write_project_writing_rules: cannot write {output}: {exc}", file=sys.stderr)
         return 2
     size = len(content.encode('utf-8'))
     print(f"{'replaced' if existed else 'created'} {out_path}: {', '.join(names)}; "

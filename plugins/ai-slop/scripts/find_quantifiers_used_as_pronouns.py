@@ -3,17 +3,17 @@
 
 Recall aid for **Attach the noun to a quantifier used as a pronoun**
 (`G.bare-quantifiers`). The review pass is an LLM reading prose, and a
-sentence-initial "Both work" reads as fluently as "This shows". This scan
+sentence-initial "Both work" reads as fluently as "This shows". This detector
 lists every quantifier that stands for a noun, so the reviewer applies the
-test of the rule to each one. It prints one row per quantifier, in the format
-of print_rows.py:
+criteria of the rule to each one. It prints one finding per quantifier, in the
+format of print_rows.py:
 
     <file>:<line>:<col>\\tquantifier-used-as-pronoun\\t<context>
 
 `<col>` is the 1-based column of the quantifier, and `<context>` is the whole
 line, whitespace collapsed and capped at 120 characters.
 
-The scan lists:
+The detector lists:
 
   - a sentence-initial quantifier (Both, Neither, Either, Each, None, All,
     Some, Most, Several, Many, Few) followed directly by a verb, under the
@@ -30,9 +30,10 @@ The scan lists:
     quantifier after and, or, but, or nor ("the scan, the review, or both.")
     is not listed.
 
-This scan lists WARNINGS, not verdicts. The caller must apply the test of the
-rule before reporting. It skips the lines that read_lines_outside_code.py
-skips: fenced code, LaTeX comments, and the LaTeX verbatim environments.
+This detector lists WARNINGS, not verdicts. The caller must apply the
+criteria of the rule before reporting. It skips the lines that
+read_lines_outside_code.py skips: fenced code, LaTeX comments, and the LaTeX
+verbatim environments.
 
 Known limitation: a quantifier at the end of a clause is found only before a
 punctuation mark, so one at the end of a hard-wrapped line without a mark is
@@ -63,7 +64,7 @@ CONJUNCTIONS = frozenset({'and', 'or', 'but', 'nor'})
 
 
 def find(path, text):
-    """Return the rows of the quantifiers used as pronouns."""
+    """Return the findings of the quantifiers used as pronouns."""
     rows = []
     for line_idx, line, prose in read_lines_outside_code(path, text):
         cols = [m.start('pron') for m in QUANTIFIER_RE.finditer(prose)

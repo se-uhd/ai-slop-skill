@@ -8,5 +8,5 @@ tools, books, and papers. When a term is not established and the argument for
 a coined term is weak, propose under author judgment that the files use the
 identifier or a description, and list the uses of the term.
 
-Then run the term-check scans that the step lists and correct each Source cell
+Then run the term-check detectors of the step and correct each Source cell
 that they list.

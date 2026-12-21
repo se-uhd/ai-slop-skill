@@ -53,8 +53,8 @@ Verdicts:
     year-mismatch      record found, but the year differs
     venue-mismatch     record found, but the venue differs
     not-found          no DOI, and neither DBLP nor CrossRef has the title
-    unchecked-offline  an online lookup failed (no network, an HTTP error
-                       other than 404 that persists after the retries, or an
+    unchecked-offline  an online lookup failed (no network, an HTTP status
+                       of 400 or above other than 404 after the retries, or an
                        unparseable response)
     unchecked          entry has no DOI and no title to look up, CrossRef does
                        not hold an entry without a DOI and there is no local
@@ -166,7 +166,8 @@ VENUE_ABBREVIATIONS = {
 
 class NetworkError(Exception):
     """A lookup failed because the network was unreachable, the server returned
-    an HTTP error other than 404, or the response was not valid JSON."""
+    an HTTP status of 400 or above other than 404, or the response was not
+    valid JSON."""
 
 
 # ---------- BibTeX entry projection ----------
@@ -294,8 +295,8 @@ def compare_entry(entry, record):
     return ('ok', '')
 
 
-def best_title_match(title, candidates):
-    for rec in candidates:
+def best_title_match(title, records):
+    for rec in records:
         if title_match(title, rec.get('title', '')):
             return rec
     return None
@@ -340,7 +341,8 @@ def _user_agent(mailto=None):
 
 def _body(resp):
     """The response body, decompressed when the server marks it as gzipped.
-    CrossRef compresses a large answer even when the client did not ask."""
+    CrossRef compresses a large response even without an Accept-Encoding
+    header in the request."""
     raw = resp.read()
     encoding = (getattr(resp, 'headers', None) or {}).get('Content-Encoding') or ''
     if 'gzip' in encoding.lower():
@@ -529,7 +531,7 @@ class LocalDblp:
             return []
 
     def by_title(self, title):
-        """DBLP records whose title matches `title`, best first. The title is
+        """DBLP records with a title that matches `title`, best first. The title is
         searched as a phrase, with a hyphen read as part of the word and as a
         space, and then as a set of words when no phrase matches. A published
         record comes before a CoRR preprint."""
@@ -707,8 +709,8 @@ def main(argv):
     print(summary, file=sys.stderr)
     if files_read == 0:
         print(
-            f"error: none of the {len(args.bibfiles)} bib file(s) given could be read; "
-            "nothing was checked",
+            f"verify_references: cannot read any of the {len(args.bibfiles)} bib file(s), "
+            "so the script checked nothing",
             file=sys.stderr,
         )
         return 2

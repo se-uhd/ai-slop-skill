@@ -3,13 +3,13 @@
 
 Recall aid for **Type arrows, quotes, and ellipses in ASCII**
 (`G.ascii-glyphs`). The review pass is an LLM reading prose, and it
-undercounts glyphs. This scan reads each file byte for byte and prints one row
-per glyph, in the format of print_rows.py:
+undercounts glyphs. This detector reads each file byte for byte and prints
+one finding per glyph, in the format of print_rows.py:
 
     <file>:<line>:<col>\\t<kind>\\t<context>
 
 `<col>` is the 1-based character column, so two glyphs on one line give two
-rows and the count is exact. `<context>` is the whole line, whitespace
+findings and the count is exact. `<context>` is the whole line, whitespace
 collapsed and capped at 120 characters.
 
 Kinds (the codepoint -> kind map in GLYPHS is the authoritative list):
@@ -23,12 +23,12 @@ Kinds (the codepoint -> kind map in GLYPHS is the authoritative list):
   - non-breaking-space: U+00A0, typed as a normal space, or as `~` in
                         LaTeX. A literal one is a paste artifact.
 
-This scan lists WARNINGS, not verdicts. The caller must clear a glyph inside
-quoted source material or a code string or identifier before reporting. A
-glyph in a *code comment* is still a tell, since the comment is prose. The
-scan reads every line, fenced code and quoted strings included, because
-telling a comment from a string in each language is the job of the comment
-extractor in extract_repo_text.py.
+This detector lists WARNINGS, not verdicts. The caller must clear a glyph
+inside quoted source material or a code string or identifier before reporting.
+A glyph in a *code comment* is still a tell, since the comment is prose. The
+scan reads every line, fenced code and quoted strings included, because telling
+a comment from a string in each language is the job of the comment extractor in
+extract_repo_text.py.
 
 Known limitation: splitlines() consumes the Unicode line separators U+2028,
 U+2029, and U+0085, so a glyph that is itself a line separator is not
@@ -54,7 +54,7 @@ KINDS = ('arrow', 'curly-quote', 'ellipsis', 'non-breaking-space')
 
 
 def find(path, text):
-    """Return the rows of the glyphs of GLYPHS in the text."""
+    """Return the findings of the glyphs of GLYPHS in the text."""
     rows = []
     for line_idx, line in enumerate(text.splitlines()):
         for col_idx, ch in enumerate(line):

@@ -4,8 +4,8 @@ r"""find_lowercase_cross_references.py <root.tex> [<root.tex> ...]
 Recall aid for **Capitalize cross-references**
 (`S.capitalize-cross-references`) of the scientific rule set. A review that
 reads a paper section by section overlooks one lowercase "section~\ref" among
-a few hundred references. This scan reads the sources of each root with
-read_latex_sources.py and prints one row per lowercase name (section, figure,
+a few hundred references. This detector reads the sources of each root with
+read_latex_sources.py and prints one finding per lowercase name (section, figure,
 fig., table, tab., chapter, appendix, equation, eq., listing, algorithm, and
 their plurals) directly before a reference that does not print a name, as in
 "section~\ref{...}", in the format of print_rows.py:
@@ -16,10 +16,10 @@ their plurals) directly before a reference that does not print a name, as in
 `<context>` is the source line with whitespace collapsed, capped at 120
 characters.
 
-This scan lists WARNINGS, not verdicts. A confirmed row is an issue with the
-capitalized name as its suggested change. The name that \autoref prints comes
-from the \...autorefname macros, which the scan does not read, so their
-capitalization is not checked.
+This detector lists WARNINGS, not verdicts. A confirmed finding is a violation with
+the capitalized name as its suggested change. The name that \autoref prints
+comes from the \...autorefname macros, which the detector does not read, so
+their capitalization is not checked.
 """
 import sys
 from pathlib import Path
@@ -32,7 +32,7 @@ KINDS = ('lowercase-cross-reference',)
 
 
 def find(src):
-    """Return the rows of the lowercase names before a reference in `src`."""
+    """Return the findings of the lowercase names before a reference in `src`."""
     rows = []
     for m in NAME_BEFORE_REF_RE.finditer(src.text):
         cmd = m.group('cmd')

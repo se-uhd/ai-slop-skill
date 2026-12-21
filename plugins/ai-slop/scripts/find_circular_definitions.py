@@ -2,29 +2,29 @@
 """find_circular_definitions.py <glossary>
 
 Recall aid for the form of a definition in shared/glossary-format.md, which
-follows ISO 704 (Terminology work: Principles and methods). This scan lists
-each circular definition (ISO 704:2009, 6.5.2):
+follows ISO 704 (Terminology work: Principles and methods). This detector
+lists each circular definition (ISO 704:2009, 6.5.2):
 
-  - a definition whose first sentence contains its term or a variant of it,
+  - a definition with its term or a variant of it in its first sentence,
     an inner circle, and
-  - two definitions whose first sentences each contain the term of the other,
+  - two definitions, each with the term of the other in its first sentence,
     an outer circle that the substitution test reveals (ISO 704:2009, 6.3.4).
-    The term column of such a row holds both terms.
+    The term column of such a finding contains both terms.
 
 A term inside a longer glossary term that contains it, such as "release" in
 "release tag", does not count.
 
 The definition is the Definition cell of a concept table, or the text after
 the term of a list entry `- **term**: ...` up to a line that starts with API:,
-Code:, Avoid:, or Source:. The scan reads the part of the definition before the
-first "Note:", without code spans. It prints one row per definition, in the
-format of print_rows.scan_glossary_tables:
+Code:, Avoid:, or Source:. The detector reads the part of the definition
+before the first "Note:", without code spans. It prints one finding per definition,
+in the format of print_rows.scan_glossary_tables:
 
     <glossary>:<line>\\tcircular-definition\\t<term>\\t<definition>
 
-This scan lists WARNINGS, not verdicts. Two definitions can name each other
-without a circle when each also states its own delimiting characteristics, so
-the caller must apply the substitution test to each row.
+This detector lists WARNINGS, not verdicts. Two definitions can name each
+other without a circle when each also states its own delimiting
+characteristics, so the caller must apply the substitution test to each finding.
 """
 import sys
 from pathlib import Path
@@ -37,7 +37,7 @@ KINDS = ('circular-definition',)
 
 
 def find(text):
-    """Return the rows of the definitions that contain their own term, and of
+    """Return the findings of the definitions that contain their own term, and of
     the pairs of definitions that contain the term of the other."""
     definitions = read_definitions(text)
     firsts = [(line, terms, statement(definition)[1], definition) for line, terms, definition in definitions]

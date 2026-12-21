@@ -11,7 +11,7 @@ release renames a skill. The workflow check-commit-messages.yml runs the
 script on the commits of a pull request and of a push to main.
 
 Exits 0 when every message follows the format, 1 with each violation on
-stderr when a message breaks it, and 2 on a usage error or a failed git
+stderr when a message breaks it, and 2 on invalid arguments or a failed git
 command.
 """
 import subprocess

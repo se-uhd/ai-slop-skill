@@ -3,10 +3,10 @@
 
 Recall aid for **Keep stand-in references clear** (`G.stand-ins`). The review
 pass is an LLM reading prose, and it reads past "the latter" without checking
-what the word stands for. This scan lists every word that stands in for a
-noun that the sentence could name: ones, the former, the latter,
+what the word stands for. This detector lists every word that stands in for
+a noun that the sentence could name: ones, the former, the latter,
 respectively, do / does / did / doing / done so, and "those" followed by of,
-that, which, or with. It prints one row per stand-in, in the format of
+that, which, or with. It prints one finding per stand-in, in the format of
 print_rows.py:
 
     <file>:<line>:<col>\\tstand-in\\t<context>
@@ -15,11 +15,11 @@ print_rows.py:
 line, whitespace collapsed and capped at 120 characters.
 
 "one" is not scanned, because the numeral and the generic "one" would
-outnumber the real stand-ins. This scan lists WARNINGS, not verdicts. The
-caller must apply the test of the rule before reporting. "the latter" as an
+outnumber the real stand-ins. This detector lists WARNINGS, not verdicts.
+The caller must apply the criteria of the rule before reporting. "the latter" as an
 adjective ("the latter half") is listed like the stand-in, and the reviewer
-clears it. The scan skips the lines that read_lines_outside_code.py skips:
-fenced code, LaTeX comments, and the LaTeX verbatim environments.
+clears it. The detector skips the lines that read_lines_outside_code.py
+skips: fenced code, LaTeX comments, and the LaTeX verbatim environments.
 """
 import re
 import sys
@@ -38,7 +38,7 @@ STAND_IN_RE = re.compile(
 
 
 def find(path, text):
-    """Return the rows of the stand-ins."""
+    """Return the findings of the stand-ins."""
     return [(line_idx + 1, m.start('standin') + 1, 'stand-in', truncate(line))
             for line_idx, line, prose in read_lines_outside_code(path, text)
             for m in STAND_IN_RE.finditer(prose)]

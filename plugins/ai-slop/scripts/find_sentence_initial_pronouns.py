@@ -5,9 +5,9 @@ Recall aid for **Anchor sentence-initial pronouns** (`G.anchor-pronouns`). The
 per-section review pass is an LLM reading prose, and it misses unanchored
 references the same way it undercounts Unicode glyphs. A sentence-initial
 "This shows that ..." reads fluently, so the reviewer does not stop on it.
-This scan lists every sentence-initial This, These, That, or It that a verb
-follows directly, so the reviewer applies the test of the rule to each one.
-It prints one row per pronoun, in the format of print_rows.py:
+This detector lists every sentence-initial This, These, That, or It that a
+verb follows directly, so the reviewer applies the criteria of the rule to
+each one. It prints one finding per pronoun, in the format of print_rows.py:
 
     <file>:<line>:<col>\\tsentence-initial-pronoun\\t<context>
 
@@ -24,9 +24,9 @@ NOUNS_ENDING_IN_S. After These the lists stay closed, because a plural noun
 ends in -s as well ("These tests"). A demonstrative followed by a noun
 ("These tests were") is anchored and is not listed.
 
-This scan lists WARNINGS, not verdicts. The caller must apply the test and the
-exceptions of the rule before reporting. Skipped up front, because they are
-never issues: the lines that read_lines_outside_code.py skips (fenced code,
+This detector lists WARNINGS, not verdicts. The caller must apply the
+criteria and the exceptions of the rule before reporting. Skipped up front,
+because they are never violations: the lines that read_lines_outside_code.py skips (fenced code,
 LaTeX comments, and the LaTeX verbatim, lstlisting, minted, and comment
 environments), the common dummy-it frames ("It is possible that", "It is
 unclear whether", "It follows that", "It turns out", "It remains to be seen",
@@ -37,8 +37,8 @@ Known limitations:
   - Matching is case-sensitive on the capitalized forms, and a sentence start is
     detected from punctuation on the same line (or the line start). A "This" at
     the start of a hard-wrapped LaTeX line mid-sentence is therefore listed. The
-    test applies to it either way, so the extra row costs the reviewer one
-    glance.
+    criteria apply to it either way, so the extra finding costs the reviewer
+    one glance.
   - A dummy "it" outside the cue list ("It seems odd that") is listed. The
     reviewer skips it.
   - A past participle used as an adjective after a demonstrative ("This limited
@@ -89,7 +89,7 @@ def is_connective(pron, verb, rest):
 
 
 def find(path, text):
-    """Return the rows of the sentence-initial pronouns before a verb."""
+    """Return the findings of the sentence-initial pronouns before a verb."""
     rows = []
     for line_idx, line, prose in read_lines_outside_code(path, text):
         for m in PRONOUN_RE.finditer(prose):

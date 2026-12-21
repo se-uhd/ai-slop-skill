@@ -1,8 +1,7 @@
 /**
- * Runs a Python script of this repository for the extensions of pi in .pi/extensions/, which call the runners of the
- * scans and scripts/lint_markdown_files.py as .claude/settings.json and .codex/hooks.json do for Claude Code and Codex.
- * Pi does not load this file as an extension, since it discovers only the files of .pi/extensions/ and the index.ts of
- * each directory there.
+ * Runs a Python script of this repository for the extensions of pi in .pi/extensions/, which call the runners and
+ * scripts/lint_markdown_files.py as .claude/settings.json and .codex/hooks.json do for Claude Code and Codex. Pi does not load this file as an extension, since it discovers only the files of .pi/extensions/ and the
+ * index.ts of each directory there.
  */
 import { spawn } from "node:child_process";
 import { homedir } from "node:os";
@@ -13,7 +12,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 // The limit of a run of a script, the same as the timeout of 120 seconds in .codex/hooks.json.
 const TIMEOUT_MS = 120_000;
 
-/** The path of a runner of the scans in plugins/ai-slop/scripts/. */
+/** The path of a runner in plugins/ai-slop/scripts/. */
 export function runner(name: string): string {
 	return join(ROOT, "plugins", "ai-slop", "scripts", name);
 }
@@ -53,7 +52,7 @@ export function run(args: string[], input: string, cwd: string, signal?: AbortSi
 	});
 }
 
-/** The output of a run that found an issue, or "". */
+/** The output of a run that ended with exit code 1, or "". */
 export function found(result: Run): string {
 	return result.code === 1 ? result.stderr.trim() : "";
 }

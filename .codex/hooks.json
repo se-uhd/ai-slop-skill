@@ -1,5 +1,5 @@
 {
-  "description": "Checks of the ai-slop repository. Each hook command reads the event with jq and calls a runner of the scans of the working tree, such as scan_text.py, or scripts/lint_markdown_files.py for the Markdown checks of the repository. On exit code 1 of a runner or a check, the hook command exits with 2, which blocks the action.",
+  "description": "Checks of the ai-slop repository. Each hook command reads the event with jq and calls a runner of the working tree, such as scan_text.py, or scripts/lint_markdown_files.py for the Markdown checks of the repository. On exit code 1 of a runner or a check, the hook command exits with 2, which blocks the action.",
   "hooks": {
     "PreToolUse": [
       {

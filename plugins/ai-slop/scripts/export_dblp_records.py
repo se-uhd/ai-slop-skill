@@ -53,7 +53,7 @@ Options:
                   more fields
 
 Exit codes: 0 when every requested record was written, 1 when a key or a
-title was not found or the dump cannot be read, 2 on a usage error.
+title was not found or the dump cannot be read, 2 on invalid arguments.
 """
 import argparse
 import gzip

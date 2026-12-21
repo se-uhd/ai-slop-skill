@@ -3,21 +3,21 @@
 
 Recall aid for the term check of shared/glossary-format.md. The Source cell of
 a coined term starts with "Coined:", and its verdict is "not established".
-This scan lists each Source cell that starts with "Coined:" and has another
-known verdict, and each cell with the verdict "not established" that does not
-start with "Coined:".
+This detector lists each Source cell that starts with "Coined:" and has
+another known verdict, and each cell with the verdict "not established" that
+does not start with "Coined:".
 
 The verdict of the term check follows the label "Term check:" in the Source
-cell of a row of a concept table, a table whose first header is Term
+cell of a row of a concept table, a table with Term as its first header
 (shared/glossary-format.md, section Term check), and ends at a comma, a
 period, a semicolon, or the end of the cell. A cell without the label counts
-as unchecked. The scan prints one row per cell, in the format of
+as unchecked. The detector prints one finding per cell, in the format of
 print_rows.scan_glossary_tables:
 
     <glossary>:<line>\\tcoined-label-mismatch\\t<term>\\t<source cell>
 
-This scan lists WARNINGS, not verdicts. The caller must correct the label or
-the verdict.
+This detector lists WARNINGS, not verdicts. The caller must correct the
+label or the verdict.
 """
 import re
 import sys
@@ -33,8 +33,8 @@ COINED_RE = re.compile(r'^Coined:', re.IGNORECASE)
 
 
 def find(text):
-    """Return the rows of the cells whose label "Coined:" does not match the
-    verdict."""
+    """Return the findings of the cells in which the label "Coined:" does not
+    match the verdict."""
     cells = source_cells(text)
     rows = [(line, KINDS[0], names[0] if names else '', truncate(cell, CONTEXT_CAP))
             for line, names, verdict, _, cell in cells

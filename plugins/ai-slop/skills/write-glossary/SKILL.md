@@ -16,15 +16,15 @@ document, and the terminology report records suggestions for revising the
 source. Preserve distinctions that matter to the argument of the author, and
 preserve their explanation in connected prose.
 
-## Client and paths
+## Agentic coding tools and paths
 
 Resolve `<skill-dir>` to the absolute directory containing this `SKILL.md`, using
-the path supplied by the client. Resolve bundled files relative to that directory,
+the path supplied by the agentic coding tool. Resolve the files of the plugin relative to that directory,
 while keeping the working directory at the user's project. Quote script paths
-and do not require a client-specific environment variable.
+and do not require an environment variable of one agentic coding tool.
 
 In Claude Code, invoke `/ai-slop:write-glossary`. In pi, invoke
-`/skill:write-glossary`. In other Agent Skills clients, select the
+`/skill:write-glossary`. In other agentic coding tools with Agent Skills, select the
 `ai-slop:write-glossary` skill. Sibling command names below refer to their
 skill entries as well.
 
@@ -60,7 +60,7 @@ comments, and messages of a whole repository, use
 
    Write the glossary in the format of `../../shared/glossary-format.md`.
    Leave out the Code column unless the document uses identifiers for
-   concepts, as the documentation of a library does. Each concept row must
+   concepts, as the documentation of a library does. Each entry must
    give a concise definition and a Source cell in the form of the format, with
    the verdict of the term check. Mark a definition as proposed ("Proposed,"
    at the start of the Source cell) unless the source explicitly supplies it,
@@ -84,19 +84,19 @@ comments, and messages of a whole repository, use
    `/ai-slop:convert-glossary`.
 
 4. **Run the term check.** Read `references/run-the-term-check.md` and follow
-   it for each term that the run writes or adds. Then run each term-check scan
-   as `python3 "<skill-dir>/../../scripts/<scan>.py" <glossary>`:
+   it for each term that the run writes or adds. Then run each term-check detector
+   as `python3 "<skill-dir>/../../scripts/<detector>.py" <glossary>`:
    `find_unknown_verdicts.py`, `find_verdicts_without_evidence.py`,
    `find_quotes_without_the_term.py`, and `find_coined_label_mismatches.py`.
 
 5. **Check the glossary.** Never list a term of the glossary as deprecated.
    Run `python3 "<skill-dir>/../../scripts/find_terms_listed_as_deprecated.py" <glossary>`.
-   Each row of the scan names a deprecated term that matches a term or a
+   Each finding of the detector names a deprecated term that matches a term or a
    variant of one. Remove each such term from the table of deprecated terms and
    state the distinction in a note of the term, as
    `../../shared/glossary-format.md` requires, in an existing glossary too.
-   Then run each definition scan as
-   `python3 "<skill-dir>/../../scripts/<scan>.py" <glossary>`:
+   Then run each definition detector as
+   `python3 "<skill-dir>/../../scripts/<detector>.py" <glossary>`:
    `find_leading_articles.py`, `find_definitions_with_several_sentences.py`,
    `find_circular_definitions.py`, and `find_negative_definitions.py`. They
    list the definitions that a pattern marks as deficient, such as a
@@ -113,7 +113,7 @@ comments, and messages of a whole repository, use
 7. **Write the report.** Read `references/write-the-report.md` and follow it,
    with the glossary status `created` or `updated`.
 
-## Bundled files
+## Files of the plugin
 
 - `../../shared/glossary-format.md` defines the format of the glossary and
   the term check.

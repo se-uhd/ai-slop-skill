@@ -2,7 +2,7 @@
 """mark_quotes_unverified.py <quotes.json> [--sources-dir DIR]
 
 Check each grounding quote of a quotes JSON against its source as
-check_quotes.py does, print the same rows, and rewrite each `not-in-source`
+check_quotes.py does, print the same lines, and rewrite each `not-in-source`
 key in place as {"todo": "unverified", "source": "<the same source>"}, so
 insert_grounding.py writes a TODO stub for it instead of the quote. The other
 keys stay as they are. `/ai-slop:ground-citations` runs the script before it

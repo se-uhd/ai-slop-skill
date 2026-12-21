@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""detect_verbs.py: the verb test of the scans of pronouns.
+"""detect_verbs.py: the verb test of the detectors of pronouns.
 
 find_sentence_initial_pronouns.py and find_quantifiers_used_as_pronouns.py
 list a pronoun at the start of a sentence that a verb follows directly, since

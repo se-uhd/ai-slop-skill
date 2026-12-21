@@ -3,8 +3,8 @@
 
 Recall aid for **Replace nominalizations with verbs** (`T.verbs-not-nouns`)
 of the STE rule set. The review pass is an LLM reading prose, and "make a
-decision" reads as smoothly as "decide". This scan splits each file into
-sentences with split_sentences.py and prints one row per light verb followed
+decision" reads as smoothly as "decide". This detector splits each file into
+sentences with split_sentences.py and prints one finding per light verb followed
 by an action noun ("make a decision", "perform an analysis", "carry out the
 validation"), in the format of print_rows.py:
 
@@ -14,9 +14,9 @@ validation"), in the format of print_rows.py:
 matched words, then ` | `, then the sentence with whitespace collapsed,
 capped at 120 characters.
 
-This scan lists WARNINGS, not verdicts. The caller must apply the test of the
-rule before reporting: a light verb before a noun that names a thing rather
-than an action is not a nominalization.
+This detector lists WARNINGS, not verdicts. The caller must apply the
+criteria of the rule before reporting: a light verb before a noun that names a thing
+rather than an action is not a nominalization.
 
 Known limitation: an action noun used as a sentence subject ("Validation of
 the input happens in the parser") is not scanned. Only the light-verb pattern
@@ -71,7 +71,7 @@ circumstance conference consequence intelligence independence existence
 
 
 def find(path, text):
-    """Return the rows of the nominalizations."""
+    """Return the findings of the nominalizations."""
     rows = []
     for p in read_paragraphs(path, text):
         for s, e, _ in p.sentences:

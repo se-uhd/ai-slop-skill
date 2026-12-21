@@ -5,7 +5,7 @@ Recall aid for **Reserve em-dashes for interruptions and appositives that need
 setting off** (`G.em-dashes`). The rule counts the dash, not the character, so
 rewriting an em-dash glyph as `--` is not a fix, and the dashes that this
 scan lists count toward the same density as the em-dash glyphs that
-find_em_dash_glyphs.py lists. It prints one row per dash, in the format of
+find_em_dash_glyphs.py lists. It prints one finding per dash, in the format of
 print_rows.py:
 
     <file>:<line>:<col>\\t<kind>\\t<context>
@@ -17,7 +17,7 @@ Kinds:
 
   - en-dash:          U+2013 on any line. It is a tell as a `term - gloss`
                       separator, but correct in a numeric or page range
-                      (`pp. 12-18` with an en-dash), so the caller must judge.
+                      (`pp. 12-18` with an en-dash), so the caller must decide.
   - hyphens-as-dash:  `--` and `---` in place of a dash: spaced (` -- `),
                       unspaced between letters (`word--word`), or the `---`
                       of LaTeX. Not matched: a command-line option
@@ -30,8 +30,8 @@ Kinds:
                       ` -- ` separator in the `% GROUNDING:` comments that the
                       plugin writes never counts.
 
-A lone hyphen or minus sign is never matched. This scan lists WARNINGS, not
-verdicts. The caller must judge each dash under the rule, and clear an
+A lone hyphen or minus sign is never matched. This detector lists WARNINGS,
+not verdicts. The caller must decide for each dash whether it breaks the rule, and clear an
 en-dash in a range and a dash inside quoted source material or code.
 """
 import re
@@ -58,7 +58,7 @@ CODE_SPAN = re.compile(r'`[^`]*`')
 
 
 def find(path, text):
-    """Return the rows of the en-dashes and of the hyphens in place of a dash
+    """Return the findings of the en-dashes and of the hyphens in place of a dash
     in the text."""
     lines = text.splitlines()
     rows = []

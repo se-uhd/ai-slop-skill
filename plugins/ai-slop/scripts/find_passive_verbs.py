@@ -3,8 +3,8 @@
 
 Recall aid for **Use active voice** (`T.active-voice`) of the STE rule set.
 The review pass is an LLM reading prose, and a passive such as "is generated"
-reads as smoothly as its active form. This scan splits each file into
-sentences with split_sentences.py and prints one row per form of "be"
+reads as smoothly as its active form. This detector splits each file into
+sentences with split_sentences.py and prints one finding per form of "be"
 followed by a past participle, with an adverb such as "also" or "not" allowed
 in between ("is generated", "was not found"), in the format of print_rows.py:
 
@@ -14,8 +14,8 @@ in between ("is generated", "was not found"), in the format of print_rows.py:
 the matched words, then ` | `, then the sentence with whitespace collapsed,
 capped at 120 characters.
 
-This scan lists WARNINGS, not verdicts. The caller must apply the test of the
-rule before reporting: a passive with an unknown actor stays.
+This detector lists WARNINGS, not verdicts. The caller must apply the
+criteria of the rule before reporting: a passive with an unknown actor stays.
 
 Known limitation: the list of irregular participles is closed, and an
 adjective ending in -ed after "be" ("is detailed") is listed as a passive. The
@@ -69,7 +69,7 @@ def is_participle(word):
 
 
 def find(path, text):
-    """Return the rows of the passive verbs."""
+    """Return the findings of the passive verbs."""
     rows = []
     for p in read_paragraphs(path, text):
         for s, e, _ in p.sentences:

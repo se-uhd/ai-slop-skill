@@ -4,6 +4,26 @@ Notable changes to the ai-slop plugin. The plugin uses CalVer and numbers the re
 
 ## [Unreleased]
 
+### Changed
+
+- `GLOSSARY.md` is now the glossary of ai-slop-skill and code-slop-skill, and each term has one meaning in the two repositories. The prose of ai-slop-skill does not use a deprecated term in any sense. The original of the file is in ai-slop-skill, and a later release of code-slop-skill copies it byte for byte.
+- In the prose, *agentic coding tool* replaces "agent client", *rule ID* replaces "rule key", and *detector* replaces "scan script". A *runner* runs scans. A *scan* is a check with a set of detectors, and its *findings* are *errors* or *warnings*. A review report lists *violations*.
+- `/ai-slop:copy-scans` and `/ai-slop:write-hook-commands` are now one skill, `/ai-slop:install-hooks`. The skill copies the runners and the detectors into `.ai-slop/hooks/` and then writes the hook commands for the agentic coding tools that the user names. A run after an update of the plugin replaces the copy and keeps the hook commands. Without a named agentic coding tool, the skill updates only the copy of a project that has hook commands.
+- `/ai-slop:remove-scans` is now `/ai-slop:remove-hooks`. The skill removes the hook commands that call `.ai-slop/hooks/` first and then the copy. Before this release, the skill removed only the copy, and the hook commands then called runners that did not exist.
+- `copy_scans.py` is now `copy_runners.py`, and `remove_scans.py` is now `remove_runners.py`. When Git ignores the copy, `copy_runners.py` prints a note. Before this release, the script printed a warning, but *warning* now names only a finding of a scan. Run `/ai-slop:install-hooks` again to replace the copy in a project.
+- The headings of the review report have "Violations" and "Violation" in place of "Issues" and "Issue", such as `## Violations by section` and `#### Violation <N>`. `/ai-slop:apply-review-report` and `check_schema.py` also accept the old headings.
+- The runners give the label `error` to a finding that fails the scan, and their summary has the form "N error(s) and M warning(s)". Before this release, the label was `issue`.
+- The summary line of a detector counts findings, such as `scanned 2 file(s); 3 finding(s) [em-dash-glyph=3]`. Before this release, the summary line counted "row(s)".
+- A message of a script starts with the name of the script and not with "error:". `check_bib_fields.py` counts the entries "with missing fields", and not "missing-field issue(s)".
+- The file that `/ai-slop:install-global-writing-rules` writes has the words "rule ID" and "criteria". Before this release, the file had "key" and "tests".
+- The self-check items of the rule sets start with "Look for" and not with "Scan for", because *scan* now has the meaning of the glossary.
+- In `shared/glossary-format.md`, a coined term is a term that authors outside the project do not use. The template of a Source cell for a coined term starts with "the sources read in the search". The scope paragraph of a glossary lists the genres that the glossary covers, and the check reads the exceptions from this paragraph.
+- An *entry* is now the part of a glossary that holds one term. The glossary skills, `shared/glossary-format.md`, and the glossary detectors use this word and not *row*. A *row* is now only a row of a table.
+- To meet a length limit, `AGENTS.md` and `scripts/check_markdown_limits.py` now tell the maintainer to condense the text. Its meaning must not change. The text must not get new AI slop, and only important but peripheral information can move to a separate file. Earlier, they said to move text instead of cutting it.
+- The table of restricted words in `shared/rules-general.md` shows each word in italics, because the table mentions the words and does not use them.
+- The docstrings, the comments, and the Markdown files do not have a *whose* clause on a thing. The smoke tests have new names, such as `test_rule_ids_unique_and_resolvable`.
+- The plugin has 15 skills, so 18 version strings must agree.
+
 ## [2026-12_rev16] - 2026-12-20
 
 ### Changed

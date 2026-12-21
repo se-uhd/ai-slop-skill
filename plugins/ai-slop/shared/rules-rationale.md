@@ -47,7 +47,7 @@ just because a more explicit alternative exists.
 
 The test still identifies real problems. If "its aspects" follows a discussion
 of both the method and the practice, and the paragraph does not establish which
-one is meant, the competing readings warrant an issue. If a generic summary
+one is meant, the competing readings warrant a finding. If a generic summary
 stands alone without its particulars, the missing referent matters.
 A contrast that corrects a competing claim carries argumentative content; a
 formulaic contrast with an alternative nobody raised may add only rhetoric.
@@ -64,8 +64,7 @@ page-equivalent of about 350 words or one-third passive sentences in a
 paragraph, are conventions of the plugin and not values from a study. A
 reviewer uses them in the same way as the counts above, to find the passages
 to judge. The hooks do not apply these thresholds. Each limit that the hooks
-or the Markdown checks of this repository apply without judgment has a
-stated reason: the entry for `T.short-sentences` explains the 35-word limit
+or the Markdown checks of this repository enforce has a stated reason: the entry for `T.short-sentences` explains the 35-word limit
 of the STE rule set, and `scripts/markdown_limits.toml` gives the `source` of
 each Markdown limit.
 
@@ -100,15 +99,16 @@ The rules draw on these bodies of evidence:
 The general rule set adapts the patterns of the AI trope catalog at tropes.fyi
 by Ossama Chaib (e.g., negative parallelism, magic adverbs, the "serves as"
 dodge), in the words of this plugin and with its exceptions. Up to 2026-12_rev9,
-the skills fetched the catalog at runtime and a rule settled the conflicts between
-the catalog and the rule sets. An adapted rule has one wording, one key, and the
-exceptions of the plugin, so a report cites it like any other rule. The skills do
+the skills fetched the trope catalog at runtime and a rule settled the conflicts
+between the trope catalog and the rule sets. An adapted rule has one wording, one
+rule ID, and the exceptions of the plugin, so a review report cites it like any
+other rule. The skills do
 not need the network for it, and text from a web page no longer enters the prompt
 of a review. `scripts/check_trope_catalog.py` keeps the adaptation current.
-Before each release, it compares the live catalog with a baseline of the hash
-of each entry and the keys of the rules that adapt it, and it reports each
+Before each release, it compares the live trope catalog with a baseline of the
+hash of each entry and the rule IDs of the rules that adapt it, and it reports each
 new, changed, or removed entry for a decision. The baseline does not contain text
-of the catalog.
+of the trope catalog.
 
 ## Language
 
@@ -137,11 +137,11 @@ statistical results.
 
 Several pressures converge on one connective (`G.consequence-connectives`). In general English corpora "so" outnumbers therefore, hence, and thus by a wide margin, and those three concentrate in academic, legal, and mathematical prose, a thin slice of the training text. Preference tuning adds to the base rate, because raters comparing two answers favor the one that reads as approachable and "therefore" reads as stiff. Post-training also narrows the variety of the choice, which means the top-ranked option is selected almost every time, where human writers use several for the same relation without deciding to. "So" is also the loosest in meaning, covering strict entailment, loose consequence, and a plain change of topic, where "therefore" asserts that the conclusion follows and can be shown wrong. Because "so" is rarely wrong in any one position, training leaves it with high probability in many. Sentence-initial "So," has a separate source, the spoken answer opener of the interview transcripts and question-and-answer text that instruction tuning is trained on.
 
-Which word the concentration lands on follows the register that the prompt sets. A chat answer or a blog draft gets "so", and a prompt for a paper gets "therefore" and "thus", because the same preference for the locally most likely option operates inside whichever register the model has adopted. A rule that replaced every "so" would therefore replace one monotony with another in an academic draft. That is why the rule counts the family together and makes substitution the last fix. Deletion helps only when the relation remains clear without extra effort. A consequence marker can distinguish an inference from a chronological sequence, and removing it can make the argument harder to follow. Sentence-initial position alone does not make a connective empty.
+Which word the concentration falls on follows the register that the prompt sets. A chat answer or a blog draft gets "so", and a prompt for a paper gets "therefore" and "thus", because the same preference for the locally most likely option operates inside whichever register the model has adopted. A rule that replaced every "so" would therefore replace one monotony with another in an academic draft. That is why the rule counts the family together and makes substitution the last fix. Deletion helps only when the relation remains clear without extra effort. A consequence marker can distinguish an inference from a chronological sequence, and removing it can make the argument harder to follow. Sentence-initial position alone does not make a connective empty.
 
-The **Use plain, literal language** (`G.plain-language`) rules extend the same logic from single listed words to classes that the table cannot enumerate: invented compounds and verb-to-noun coinages, colorful or insider synonyms for plain words, and figurative language. A closed list cannot catch these because the offenders are unbounded, so the rules define a test (keep the word only for precision that the plain form loses) and carry a short seed list for recall. The seed list also catches words that a reviewer with the writer's habit would miss. Three of the seeds, "surface", "gate", and "shepherd", are nouns used as verbs, the denominal verbs that Clark, Martin, and Mahowald (2026) find over-used relative to paraphrases of the same content, where a model takes "calendar it" over "put it on the calendar" because the conversion saves words. The coinage rule covers the conversion in both directions for that reason. A literal match identifies a warning that the reviewer might otherwise miss. The reviewer must still explain its effect in context under `G.context-first`; familiar wording is not a defect by itself. "Shape" is on the seed list although it is an everyday word. In prose about documents and rules, the noun and the verb stand for a property that is not named in the text, such as a format, an order, or a wording, and the plain word names that property. Statistics and array code use "shape" in a defined sense, which the rule keeps. "Cut" is on the seed list in the sense of creating or publishing, as in "cut a release", a common phrase in release engineering. Its first meaning is "remove", the sense of **Cut padding at the sentence level** (`G.sentence-padding`), so "cut a new reference" can mean that a reference was deleted.
+The **Use plain, literal language** (`G.plain-language`) rules extend the same logic from single listed words to classes that the table cannot enumerate: invented compounds and verb-to-noun coinages, colorful or insider synonyms for plain words, and figurative language. A closed list cannot catch these because the offenders are unbounded, so the rules define a criterion (keep the word only for precision that the plain form loses) and carry a short seed list for recall. The seed list also catches words that a reviewer with the writer's habit would miss. Three of the seeds, "surface", "gate", and "shepherd", are nouns used as verbs, the denominal verbs that Clark, Martin, and Mahowald (2026) find over-used relative to paraphrases of the same content, where a model takes "calendar it" over "put it on the calendar" because the conversion saves words. The coinage rule covers the conversion in both directions for that reason. A literal match identifies a warning that the reviewer might otherwise miss. The reviewer must still explain its effect in context under `G.context-first`; familiar wording is not a defect by itself. "Shape" is on the seed list although it is an everyday word. In prose about documents and rules, the noun and the verb stand for a property that is not named in the text, such as a format, an order, or a wording, and the plain word names that property. Statistics and array code use "shape" in a defined sense, which the rule allows. "Cut" is on the seed list in the sense of creating or publishing, as in "cut a release", a common phrase in release engineering. Its first meaning is "remove", the sense of **Cut padding at the sentence level** (`G.sentence-padding`), so "cut a new reference" can mean that a reference was deleted.
 
-"Gate" and "checkpoint" used vaguely for checks (`G.plain-words`) leave the reader to infer what must pass. A "green checkpoint" means only that some check passed at some point, and the reader cannot tell which build, test, or command ran. Naming the check or requirement makes the statement more informative. The examples illustrate this choice without prescribing a fixed replacement. Established technical senses, such as a logic gate or a model checkpoint that training resumes from, remain covered by the precision exception.
+"Gate" and "checkpoint" used vaguely for checks (`G.plain-words`) leave the reader to infer what must pass. A "green checkpoint" means only that some check passed at some point, and the reader cannot tell which build, test, or command ran. Naming the check or requirement makes the statement more informative. The examples illustrate this choice without prescribing a fixed replacement. Established technical senses, such as a *logic gate* or a model checkpoint that training resumes from, remain covered by the precision exception.
 
 Personification (`G.no-figurative-language`) comes from the conversational register. Talk about software gives tools motives ("git wants a commit message", "the compiler is complaining"), and a model tuned for chat carries that register into formal prose. A motive is also shorter than a mechanism. "The sentence wants a comma" leaves out the rule that requires the comma, and "the model wants to agree" leaves out that the training objective rewards agreement. A reader can check a mechanism or a behavior and cannot check a motive, which is why the fix names one of the two. In a paper about language models the pattern is also a claim: "the model believes" or "the model refuses" asserts an internal state that the study did not measure. The rule is stated on the predicate because a list of subjects leaves out most instances. The same verbs attach to sentences, sections, figures, rules, and methods as to code and models. A verb that names a defined behavior (a socket listens, a model learns) stays, because every reader resolves it to the operation. The author metonymy of academic prose (the paper argues, Section 3 shows) does not stay, although readers resolve it to the authors. It is the same construction, an inanimate subject with a verb of speech or thought, and it hides who makes a claim. A review or a related-work section has to keep apart what the authors claim and what their evidence shows, and "the paper shows" merges the two. Clark, Martin, and Mahowald (2026) measure the construction directly, as an inanimate subject with a verb that takes an animate one, and find it above the human baseline for all nine frontier models and above the paraphrase baseline for almost all of them in all three settings. Their account is the same compression. "The asymmetry bites" stands in for "the asymmetry causes an issue", and the shorter form costs the reader a violated selectional restriction and the reanalysis that follows. Their examples run through bodily actions, memory, and commitment ("eating its own tail", "forgot its sibling", "the docstring promises"), which is why the rule lists those classes beside desire, belief, duty, speech, and thought. A figure or table that shows or lists what it displays stays, because displaying is what it does.
 
@@ -161,9 +161,9 @@ definitions. ISO 704:2009 gives the reasons that the rule relies on. A
 definition provides "the minimum amount of information" that distinguishes a
 concept from related concepts (6.2), so an account of how the concept works is
 an explanation and not a definition (6.4.5). The substitution principle (6.3.4)
-gives a test that a reader can apply without knowledge of the field: a valid
+gives a criterion that a reader can apply without knowledge of the field: a valid
 definition "can replace a designation in discourse without loss of or change
-in meaning". The same test exposes a circular definition (6.5.2), and the
+in meaning". The same criterion exposes a circular definition (6.5.2), and the
 standard does not allow a negative definition except for opposite concepts (6.5.4).
 The glossary format (`shared/glossary-format.md`) applies these clauses to the
 entries of `GLOSSARY.md` and follows the conventions of a terminological entry
@@ -174,8 +174,8 @@ information goes into notes (6.4).
 
 Both rule sections target an asymmetry between language models and readers. Models resolve a pronoun, a
 summarizing noun, a definite article, a stand-in word, or a dropped *that*
-against the whole context, where every candidate antecedent and the intended
-category are equally present. Readers have the surface text and a window of one
+against the whole context, where every possible antecedent and the intended
+category are equally present. Readers have the written text and a window of one
 or two sentences. Function words and head nouns are redundancy for the benefit
 of readers, and generators tuned for fluency and concision strip redundancy.
 
@@ -217,10 +217,10 @@ of readers, and generators tuned for fluency and concision strip redundancy.
   unclear, because the determiner is the ordinary form of a quantifier in edited
   prose and the noun costs one word. The same ellipsis after a preposition or
   in object position ("write a comment for each") is common in edited prose,
-  and the reader resolves it at once when the quantifier has one candidate.
+  and the reader resolves it at once when the quantifier has one possible referent.
   The rule requires the noun there only when a nearer noun could also be the
   referent, because the reader then has to rule out the nearer noun first.
-  Agreement determines the candidates. *Each* takes a plural set, and the
+  Agreement determines the possible referents. *Each* takes a plural set, and the
   German *jedem* fits a masculine and a neuter noun in the dative, so "zu
   jedem" after "drei Fehler in Listing 1" can point at the listing as well as
   at the defects.
@@ -248,7 +248,7 @@ of readers, and generators tuned for fluency and concision strip redundancy.
   Specifications, standards, and legal prose, all common in the training data,
   use it the same way. Usage guides have accepted *whose* for things since
   Fowler, and the Longman Grammar's corpus counts (Biber et al.) show it as rare
-  in every register, academic prose included, so the rule is a test per instance and a
+  in every register, academic prose included, so the rule is a criterion per instance and a
   density signal rather than a ban. Human editors plan the sentence whole and
   make the property the subject or use a verb.
 - **Prefer an of-phrase to 's on things** (`G.possessive-on-things`). The 's genitive is two
@@ -274,7 +274,7 @@ of readers, and generators tuned for fluency and concision strip redundancy.
 
 - **Restate *no* + noun phrase as a negated clause** (`G.no-plus-noun`). Once the
   model has written "systems that have", a negation can enter the clause only
-  through the object, so *no* lands on the noun phrase and the predicate that the
+  through the object, so *no* falls on the noun phrase and the predicate that the
   author meant ("is not publicly available") is compressed into an adjective in
   front of the noun. The entries for *whose* and the stand-in word above are about
   the same mechanism. The choice between the two forms of negation also depends
@@ -294,8 +294,8 @@ of readers, and generators tuned for fluency and concision strip redundancy.
   is longer than "the quote cannot be verified". "There is no", "has no", "with
   no", and "no such" are also frames that the model can continue with any noun.
   For the reader, "no public code" leaves open whether the code exists, and
-  "there is no way to" leaves open who cannot. The tropes.fyi
-  catalog lists "a planning tool with no fixed unit" among its quotable
+  "there is no way to" leaves open who cannot. The trope catalog
+  of tropes.fyi lists "a planning tool with no fixed unit" among its quotable
   one-liners, where the compression lets a claim read as a definition. Usage
   guides allow *no* + noun, and "there is no evidence that" is the standard form
   of a negative result, so the rule tests the noun phrase for a lifted adjective,
@@ -415,7 +415,7 @@ adverb such as *always* makes an indefinite singular generic acceptable with
 an incidental property (Cohen 2001), so a condition on one instance keeps the
 singular. A definition and the behavior that a system implements are rules,
 and the singular states them accurately, as in the documentation of the
-scripts of this plugin ("A warning needs judgment"). A plural requirement can be
+scripts of this plugin ("A warning does not change the exit code"). A plural requirement can be
 read as one obligation of the whole group ("Reviewers must submit a report"),
 and the singular puts the obligation on each member.
 
@@ -439,7 +439,7 @@ to switch to the plural.
 Most punctuation rules exist because AI text uses
 mid-sentence pause marks (em-dashes, colons, semicolons) far more than human
 text, and restricting one mark merely displaces the load onto the others. The
-primary test is per mark, asking whether each pause is the right choice, and the
+primary criterion is per mark, asking whether each pause is the right choice, and the
 per-page counts are a secondary signal of over-reliance, since a raw count
 cannot tell a well-placed dash from a misplaced one.
 
@@ -453,9 +453,9 @@ cannot tell a well-placed dash from a misplaced one.
   Code editors do not, so a literal `—` in Markdown, source, or `.tex` (where the
   em-dash is `---`) rarely comes from a human and usually marks pasted or
   generated text. The rule explicitly excludes swapping the glyph as a fix
-  for the dash, because a reviewer can otherwise close the issue by rewriting
-  `—` as `--` while the sentence keeps the same mid-sentence break. The tropes.fyi
-  catalog now lists `--` as the substitute that AI text uses, so the density signal
+  for the dash, because a reviewer could otherwise resolve the finding by rewriting
+  `—` as `--` while the sentence keeps the same mid-sentence break. The trope catalog
+  of tropes.fyi now lists `--` as the substitute that AI text uses, so the density signal
   counts the dash rather than the character.
 - **Type arrows, quotes, and ellipses in ASCII** (`G.ascii-glyphs`). Curly
   quotes and the ellipsis character are typographically correct, and word
@@ -480,7 +480,7 @@ cannot tell a well-placed dash from a misplaced one.
   renders a single period, and a caption ending in a colon or a question mark
   renders as written. A period added in the source at the request of a review therefore
   changes nothing on the page, and an earlier review of an `acmart` paper had to
-  clear such issues by hand.
+  withdraw each violation that asked for this period by hand.
 - **Capitalize a complete sentence after a colon** (`G.colon-capitalization`). Because AI text reliably lowercases the
   first word after a colon regardless of whether a full sentence follows, the
   project convention to capitalize after a colon followed by a complete sentence
@@ -536,8 +536,8 @@ cannot tell a well-placed dash from a misplaced one.
   make them an argument. Each sentence opens with a new subject, and an
   additive transition such as *additionally* stands where a relation would be.
   Fragments for emphasis (`G.no-fragments`) and filler transitions such as "It
-  is worth noting" (`G.sentence-padding`) are surface forms of this habit, and
-  the tests in the rule find the gap under them. Gopen and Swan ("The Science of Scientific Writing",
+  is worth noting" (`G.sentence-padding`) are visible forms of this habit, and
+  the criteria of the rule expose the missing relation behind them. Gopen and Swan ("The Science of Scientific Writing",
   *American Scientist* 78(6), 1990) put the old information that links a
   sentence to the one before at its start and the new information at its end,
   which the repair in the rule adopts. The test of changing places follows from
@@ -549,7 +549,7 @@ cannot tell a well-placed dash from a misplaced one.
   In the README, the docs, `AGENTS.md`, and this file, it listed 69 runs, most
   of them numbered steps or connected argument, and it missed a constructed
   example of the habit because one of its sentences had *that* among its first
-  four words. The rule therefore relies on the tests that a reader applies.
+  four words. The rule therefore relies on the criteria that a reader applies.
 - **Formulaic openings and closings** (`G.no-formulaic-openings`, `G.no-formulaic-closings`). "In today's...", "In summary," and similar
   stock phrases appear often in AI text and do not add content. They are allowed
   only where they consolidate content.
@@ -630,7 +630,7 @@ cannot tell a well-placed dash from a misplaced one.
 - **Contrast a claim only with a claim that someone holds** (`G.negative-parallelism`).
   Contrast is a legitimate way to correct a claim, so the rule keeps a contrast
   with a claim that the text names or that the readers hold. It targets a
-  claim that the text introduces only to reject it. In the catalog at
+  claim that the text introduces only to reject it. In the trope catalog at
   tropes.fyi, Ossama Chaib calls this pattern the most commonly identified tell
   of AI text.
 - **Vary the openings of consecutive sentences** (`G.repeated-openings`).
@@ -645,7 +645,7 @@ cannot tell a well-placed dash from a misplaced one.
   recur as often as the text needs it.
 - **Write headings in sentence case, as the name of a topic or a task** (`G.headings`). A heading that opens
   with *What*, *Where*, or *Why* ("Where the time goes") is a clause that
-  withholds the name of the topic, and a reader who scans a table of contents
+  withholds the name of the topic, and a reader who skims a table of contents
   looks for the topic. In procedural documentation, the reader looks for a task, so the rule
   keeps an imperative heading such as "Install the hooks". The Google developer documentation style guide and the
   Microsoft Writing Style Guide recommend sentence case for headings. Some
@@ -690,8 +690,8 @@ hallucinated DOIs.
 The optional `rules-economist.md` distills the introduction and first five
 chapters of Lane Greene's *Writing with Style: The Economist Guide* (2023).
 It focuses on editorial decisions rather than the alphabetical rulings and
-house mechanics in the later chapters. The book is neither bundled nor needed
-at runtime. The rules and examples are written for this plugin.
+house mechanics in the later chapters. The plugin does not contain the book, and
+the skills do not need it at run time. The rules and examples are written for this plugin.
 
 - **Preserve project and research conventions** (`E.precedence`). The book
   distinguishes useful writing principles from choices made for consistency
@@ -780,9 +780,9 @@ rule set.
   approximate. A statistics parenthetical adds words that a reader skims, and a
   citation adds none, so a cutoff at 25 would pass or flag a sentence on a
   difference of one or two counted words. The count also stands in for the
-  test that matters, whether the reader must hold several clauses before the
-  point. A 28-word sentence can pass that test, and a 20-word sentence can fail
-  it. Between 26 and 35 words, a reviewer must apply the test, and above 35
+  criterion that matters, whether the reader must hold several clauses before
+  the point. A 28-word sentence can meet that criterion, and a 20-word sentence
+  can fail it. Between 26 and 35 words, a reviewer must apply the criterion, and above 35
   the sentence must be split. The upper bound is the top of the range for a long sentence in
   **Let sentence length follow the argument** (`G.sentence-length`), so the two rule sets agree on
   length. A quotation or a literal string counts as one word

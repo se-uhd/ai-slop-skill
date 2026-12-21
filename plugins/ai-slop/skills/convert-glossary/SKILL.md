@@ -15,15 +15,15 @@ This skill rewrites an existing glossary into the format of
 the converted glossary. The conversion keeps the concepts, the terms, and the
 content of the glossary, and the report lists where each sentence went.
 
-## Client and paths
+## Agentic coding tools and paths
 
 Resolve `<skill-dir>` to the absolute directory containing this `SKILL.md`, using
-the path supplied by the client. Resolve bundled files relative to that directory,
+the path supplied by the agentic coding tool. Resolve the files of the plugin relative to that directory,
 while keeping the working directory at the user's project. Quote script paths
-and do not require a client-specific environment variable.
+and do not require an environment variable of one agentic coding tool.
 
 In Claude Code, invoke `/ai-slop:convert-glossary`. In pi, invoke
-`/skill:convert-glossary`. In other Agent Skills clients, select the
+`/skill:convert-glossary`. In other agentic coding tools with Agent Skills, select the
 `ai-slop:convert-glossary` skill. Sibling command names below refer to their
 skill entries as well.
 
@@ -55,24 +55,24 @@ document stays unchanged. For the glossary of a whole repository, use
    the substitution test to each rewritten definition: put it in place of the
    term in a sentence of the document, and revise it when the meaning changes.
    With `--ste`, write the definitions, the notes, the scope paragraph, and the
-   reasons in the table of deprecated terms in STE. Record for each old entry its new row,
+   reasons in the table of deprecated terms in STE. Record for each old entry its new entry,
    and each sentence that moved into a note, into the documentation, or out of
    the glossary.
 
 4. **Run the term check.** Read
    `../write-glossary/references/run-the-term-check.md` and follow it for
-   every term of the glossary. Then run each term-check scan as
-   `python3 "<skill-dir>/../../scripts/<scan>.py" <glossary>`:
+   every term of the glossary. Then run each term-check detector as
+   `python3 "<skill-dir>/../../scripts/<detector>.py" <glossary>`:
    `find_unknown_verdicts.py`, `find_verdicts_without_evidence.py`,
    `find_quotes_without_the_term.py`, and `find_coined_label_mismatches.py`.
 
 5. **Check the glossary.** Run
    `python3 "<skill-dir>/../../scripts/find_terms_listed_as_deprecated.py" <glossary>`.
-   Each row of the scan names a deprecated term that matches a term or a
+   Each finding of the detector names a deprecated term that matches a term or a
    variant of one. Remove each such term from the table of deprecated terms and
    state the distinction in a note of the term, as `../../shared/glossary-format.md`
-   requires. Then run each definition scan as
-   `python3 "<skill-dir>/../../scripts/<scan>.py" <glossary>`:
+   requires. Then run each definition detector as
+   `python3 "<skill-dir>/../../scripts/<detector>.py" <glossary>`:
    `find_leading_articles.py`, `find_definitions_with_several_sentences.py`,
    `find_circular_definitions.py`, and `find_negative_definitions.py`. Revise
    each listed definition until only the exceptions of its kind remain.
@@ -88,7 +88,7 @@ document stays unchanged. For the glossary of a whole repository, use
    of step 3 under `Items requiring author judgment`, so that the author can
    check that no content was lost.
 
-## Bundled files
+## Files of the plugin
 
 - `../../shared/glossary-format.md` defines the format of the glossary, the
   conversion of an existing glossary, and the term check.

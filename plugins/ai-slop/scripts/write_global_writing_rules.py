@@ -2,10 +2,8 @@
 """write_global_writing_rules.py OUTPUT [--full] [--economist] [--ste] [--force]
 
 Write the writing rules to OUTPUT as one Markdown file for a coding agent to
-read. `/ai-slop:install-global-writing-rules` selects the client-specific
-output path and arranges loading through Claude Code rules or Codex global
-instructions. This helper
-only writes OUTPUT. The file opens with an instruction to apply the rules to the
+read. `/ai-slop:install-global-writing-rules` chooses OUTPUT for each agentic
+coding tool and sets up its loading. This script only writes OUTPUT. The file opens with an instruction to apply the rules to the
 text that the model writes, including its replies in chat, so its wording
 addresses the model, where WRITING.md from `/ai-slop:install-project-writing-rules` addresses the
 contributors of one project.
@@ -18,11 +16,11 @@ paper project. Each rule set goes under its own H2 heading with a sentence about
 where it applies.
 
 By default, OUTPUT holds the core of these rule sets, since every session that
-loads the file carries all of it in its context. The bold name of each rule
-states the rule, and the text after its key extends it with the tests, the
+loads the file has all of it in its context. The bold name of each rule
+states the rule, and the text after its rule ID adds the criteria, the
 thresholds, and the exceptions. The core therefore consists of the section
-headings of each rule set, one level down, and the name and key of each rule, as
-a list in which the sub-rules of a rule stay nested. The file ends with the
+headings of each rule set, one level down, and the name and rule ID of each
+rule, as a list in which the sub-rules of a rule stay nested. The file ends with the
 absolute paths of the full rule sets, which an agent reads when a case is
 unclear, and with the skills that apply them.
 
@@ -32,7 +30,7 @@ rule set move one level down. The H1 title of a rule set and its intro paragraph
 which are about the file and the skills that load it, are left out. So is its
 self-check section, a restatement of its rules item by item. The
 opening paragraph of the file has a request for the check instead, and the
-rules carry every test and threshold.
+rules have every criterion and threshold.
 
 An existing OUTPUT is replaced when it is an earlier export, which the
 generation sentence in its header marks. Any other file at OUTPUT stays, and
@@ -46,7 +44,7 @@ that loads it.
 Exit codes
 ----------
   0  OUTPUT written.
-  2  usage error, a rule set could not be read, or OUTPUT could not be
+  2  invalid arguments, a rule set could not be read, or OUTPUT could not be
      written.
   3  OUTPUT exists and was not written by /ai-slop:install-global-writing-rules, and --force was not
      passed.
@@ -74,7 +72,7 @@ LAYERS = (
 
 FENCE_RE = re.compile(r'^\s*(`{3,}|~{3,})')
 HEADING_RE = re.compile(r'^(#{1,5}) ')
-# The start of a rule: its bold name and its key, in a list item or at the
+# The start of a rule: its bold name and its rule ID, in a list item or at the
 # start of a paragraph. A name can contain italics, as in "Keep *that* ...".
 RULE_RE = re.compile(r'^(?P<indent>[ \t]*)(?:- )?\*\*(?P<name>(?:[^*\n]|\*(?!\*))+?)\*\* '
                      r'\(`(?P<key>[GSLTE]\.[a-z0-9-]+)`\)')
@@ -89,9 +87,9 @@ SKILLS = (
     ('review-repo', 'checks the prose of a whole repository. Run it only when the '
      'user asks for it.'),
     ('apply-review-report', 'applies the suggestions of a review report.'),
-    ('copy-scans', 'copies the scans into one project, where its hooks call them to check '
-     'the prose that an agent writes, such as edited files and commit messages. Run it '
-     'only when the user asks, since it writes files into the project.'),
+    ('install-hooks', 'copies the detectors into one project and writes the hooks that call them '
+     'to check the prose that an agent writes, such as edited files and commit messages. '
+     'Run it only when the user asks, since it writes files into the project.'),
 )
 
 
@@ -102,7 +100,7 @@ def usage():
 
 
 def parse_args(argv):
-    """Return (output, flags, force), or None on a usage error."""
+    """Return (output, flags, force), or None for invalid arguments."""
     output, flags, force = None, set(), False
     for arg in argv[1:]:
         if arg in ('--ste', '--economist', '--full'):
@@ -162,7 +160,7 @@ def drop_self_checks(text):
 def core_of(body):
     """The core of a rule set body without its self-check: each `## ` heading
     that has a rule, one level down, and each rule as a list item with its
-    bold name and key. A rule indented under another rule stays nested."""
+    bold name and rule ID. A rule indented under another rule stays nested."""
     out, heading = [], None
     for line, fenced in outside_fences(body):
         if fenced:
@@ -221,16 +219,16 @@ def header(today, version, kind):
     ]
 
 
-def build_core(layers, today, version):
+def build_core(rule_sets, today, version):
     """Assemble the core file from (heading, scope, body, path) tuples of the rule sets."""
     parts = header(today, version, 'the core')
-    for heading, scope, body, _ in layers:
+    for heading, scope, body, _ in rule_sets:
         parts += [f'## {heading}', scope, core_of(body)]
-    paths = ', '.join(f'`{path}`' for _, _, _, path in layers)
+    paths = ', '.join(f'`{path}`' for _, _, _, path in rule_sets)
     parts += [
         '## Full rules and review skills',
         'The name of each rule above states the rule. The full rule with the '
-        'same key adds the tests, the thresholds, and the exceptions. When a case '
+        'same rule ID adds the criteria, the thresholds, and the exceptions. When a case '
         f'is unclear, read the rule in {paths}. If a path no longer exists, run '
         '`/ai-slop:install-global-writing-rules` again.',
         'The skills of ai-slop apply the full rules. Their commands are '
@@ -241,10 +239,10 @@ def build_core(layers, today, version):
     return '\n\n'.join(parts) + '\n'
 
 
-def build_full(layers, today, version):
+def build_full(rule_sets, today, version):
     """Assemble the full file from (heading, scope, body, path) tuples of the rule sets."""
     parts = header(today, version, 'the full text')
-    for heading, scope, body, _ in layers:
+    for heading, scope, body, _ in rule_sets:
         parts += [f'## {heading}', scope, demote_headings(body).strip()]
     return '\n\n'.join(parts) + '\n'
 
@@ -257,31 +255,31 @@ def main(argv):
     out_path = Path(output).expanduser()
     existed = out_path.exists()
     if existed and not force and not is_export(out_path):
-        print(f"error: {output} exists and was not written by /ai-slop:install-global-writing-rules. Pass "
+        print(f"write_global_writing_rules: {output} exists and was not written by /ai-slop:install-global-writing-rules. Pass "
               "--force to replace it", file=sys.stderr)
         return 3
 
-    layers, names = [], []
+    rule_sets, names = [], []
     for flag, name, heading, scope in LAYERS:
         if flag is not None and flag not in flags:
             continue
         try:
             text = (SHARED / name).read_text(encoding='utf-8')
         except OSError as exc:
-            print(f"error: cannot read rule set {name}: {exc}", file=sys.stderr)
+            print(f"write_global_writing_rules: cannot read rule set {name}: {exc}", file=sys.stderr)
             return 2
-        layers.append((heading, scope, drop_self_checks(from_first_h2(text)),
+        rule_sets.append((heading, scope, drop_self_checks(from_first_h2(text)),
                        SHARED / name))
         names.append(name)
 
     today = datetime.date.today().isoformat()
     build = build_full if 'full' in flags else build_core
-    content = build(layers, today, skill_version())
+    content = build(rule_sets, today, skill_version())
     try:
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(content, encoding='utf-8')
     except OSError as exc:
-        print(f"error: cannot write {output}: {exc}", file=sys.stderr)
+        print(f"write_global_writing_rules: cannot write {output}: {exc}", file=sys.stderr)
         return 2
     size = len(content.encode('utf-8'))
     kind = 'full' if 'full' in flags else 'core of'

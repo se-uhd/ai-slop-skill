@@ -17,7 +17,7 @@ takes one to two minutes.
 
 Exit codes: 0 when every entry with a DBLP key was written or kept, 1 when a
 record is not in the dump or the dump or the BibTeX file cannot be read, 2
-on a usage error.
+on invalid arguments.
 """
 import argparse
 import sys

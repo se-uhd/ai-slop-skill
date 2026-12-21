@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """check_commit_format.py <message file>
 
-Check a commit message against the format that the section on commit messages
-in AGENTS.md requires:
+Check a commit message against the format in the section on commit messages
+in AGENTS.md:
 
     type(scope)!: description
 
@@ -24,8 +24,8 @@ adds below the scissors line, since git removes both. check_commit_range.py
 checks the commits of a revision range with the same functions.
 
 Exits 0 when the message follows the format, 1 with each violation on stderr
-when the message breaks it, and 2 on a usage error or a file that cannot be
-read.
+when the message breaks it, and 2 on invalid arguments or a file that cannot
+be read.
 """
 import re
 import sys
@@ -143,16 +143,16 @@ def check_message(text, scopes, strip_comments=False):
 
 
 def report(results):
-    """Print each violation of the (label, errors) pairs on stderr, with an
+    """Print each violation of the (label, violations) pairs on stderr, with an
     example of the format after them, and return the exit code."""
     failed = False
-    for label, errors in results:
-        for error in errors:
-            print(f'{label}: {error}', file=sys.stderr)
+    for label, violations in results:
+        for violation in violations:
+            print(f'{label}: {violation}', file=sys.stderr)
             failed = True
     if failed:
-        print('Write the message as the section on commit messages in AGENTS.md '
-              'describes, for example:', file=sys.stderr)
+        print('Write the message in the format of the section on commit messages '
+              'in AGENTS.md, for example:', file=sys.stderr)
         for line in EXAMPLE:
             print(f'  {line}'.rstrip(), file=sys.stderr)
         return 1

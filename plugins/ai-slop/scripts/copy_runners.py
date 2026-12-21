@@ -1,21 +1,23 @@
 #!/usr/bin/env python3
-"""copy_scans.py [<project>]
+"""copy_runners.py [<project>]
 
-Copies the runners of the scans of ai-slop and the modules that they import
-(MODULES) into `.ai-slop/hooks/` of one project, so that the hooks of the
-project can call them without installing ai-slop. `/ai-slop:copy-scans` runs
-it. The project is the given directory, else the root of the Git repository
-of the working directory, else the working directory.
+Copies the runners of ai-slop and the modules that they import (MODULES),
+such as the detectors, into `.ai-slop/hooks/` of one project, so that the
+hooks of the project can call them without installing ai-slop.
+`/ai-slop:install-hooks` runs it. The project is the given directory, else the
+root of the Git repository of the working directory, else the working
+directory.
 
-The copy contains the modules with the version of the plugin in `VERSION`. A
-run replaces the copy, so running the script again updates the scans. The
-script does not write a configuration of an agent client or of Git: the
-project calls the runners, such as `.ai-slop/hooks/scan_text.py`, from its
-own hooks, as docs/hooks.md describes. remove_scans.py removes the copy.
+The vendored copy contains the modules with the version of the plugin in
+`VERSION`. A run replaces the copy, so running the script again updates the
+runners and the detectors. The script does not write a configuration of an
+agentic coding tool or of Git: the project calls the runners, such as
+`.ai-slop/hooks/scan_text.py`, from its own hooks, as docs/hooks.md describes.
+remove_runners.py removes the copy.
 
-A copy that Git ignores is named on stderr, since another clone then does
-not get it. Exit codes: 0 on success, and 2 on a usage error, a project
-that is not a directory, or a file that the script cannot copy.
+When Git ignores the copy, the script names it on stderr, since another clone
+then does not get it. Exit codes: 0 on success, and 2 for invalid arguments, a
+project that is not a directory, or a file that the script cannot copy.
 """
 import json
 import shutil
@@ -59,7 +61,7 @@ def project_dir(argv):
     return root
 
 
-def copy_scans(root):
+def copy_runners(root):
     copy = root / COPY
     if copy.exists():
         shutil.rmtree(copy)
@@ -67,10 +69,10 @@ def copy_scans(root):
     for name in MODULES:
         shutil.copy2(SCRIPTS / name, copy / name)
     (copy / 'VERSION').write_text(version() + '\n', encoding='utf-8')
-    print(f'copied the scans of ai-slop {version()} to {COPY.as_posix()}/', file=sys.stderr)
+    print(f'copied the runners and the detectors of ai-slop {version()} to {COPY.as_posix()}/', file=sys.stderr)
     ignored = subprocess.run(['git', '-C', str(root), 'check-ignore', '-q', '--', f'{COPY.as_posix()}/scan_text.py'])
     if ignored.returncode == 0:
-        print(f'warning: Git ignores {COPY.as_posix()}/, so other clones do not get the scans', file=sys.stderr)
+        print(f'note: Git ignores {COPY.as_posix()}/, so other clones do not get the runners', file=sys.stderr)
 
 
 def main(argv):
@@ -78,9 +80,9 @@ def main(argv):
     if root is None:
         return 2
     try:
-        copy_scans(root)
+        copy_runners(root)
     except OSError as e:
-        print(f'copy_scans: {e}', file=sys.stderr)
+        print(f'copy_runners: {e}', file=sys.stderr)
         return 2
     return 0
 

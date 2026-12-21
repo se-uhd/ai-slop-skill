@@ -22,7 +22,7 @@ where <relpath> is relative to REPO_ROOT, <line> is 1-based, and <text> is the
 prose with its comment markers stripped. Lines are grouped by file and files are
 emitted in sorted order, so the output is stable across runs. Commit messages
 follow the files, newest first, under a `commit <short-sha>` pseudo-path (no real
-file is named that) so the reviewer can group and locate issues by commit. A
+file is named that) so the reviewer can group and locate violations by commit. A
 one-line summary is printed to stderr (files scanned, how many were prose vs
 comment-bearing, how many commit messages, and how many text lines were emitted).
 
@@ -33,14 +33,14 @@ Options:
                       range such as `main..HEAD` (the commits on a branch). Merge
                       commits and the standard trailer lines (Co-authored-by,
                       Signed-off-by, ...) are skipped either way. A spec that
-                      starts with a dash is a usage error, so no value reaches
+                      starts with a dash is an invalid argument, so no value reaches
                       git as an option, and a range git cannot resolve stops the
                       run with exit 2 and git's message instead of an empty
                       commit section.
     --no-commits      Do not scan commit messages at all.
     --no-strings      Do not extract string literals from source and config
                       files, only their comments.
-    --exclude=<glob>  Skip the files whose path relative to REPO_ROOT matches
+    --exclude=<glob>  Skip each file with a path relative to REPO_ROOT that matches
                       the shell pattern, such as `data/*` for collected data or
                       `CHANGELOG.md` for a record that keeps the terms of its
                       date. Repeatable.
@@ -72,10 +72,10 @@ What is scanned:
     leading decoration run (`*`, `/`, `!`) is stripped from each extracted line.
 
     String literals (unless --no-strings): a string literal on one line that
-    reads as prose (see prose_literal), such as an error message, a help text,
+    reads as prose (see prose_literal), such as a message, a help text,
     or a label that users see, is emitted with its quote characters, so a
     reader can tell it from a comment. Strings are not extracted from test
-    files (see is_test_path), whose strings are inputs and expected output
+    files (see is_test_path), since their strings are inputs and expected output
     rather than text that users read, or from CSS and Lisp files and other
     markup (NO_STRING_SPECS), where quotes delimit values or symbols.
 
@@ -99,7 +99,7 @@ What is scanned:
     A string literal under a key or named argument that names text, such as
     `label: 'Manage users'`, `title: '...'`, or `summary = "..."`, is
     emitted whatever its length. JSON is read in two cases: the values of a
-    translation catalog in a locale directory (JSON_TEXT_DIRS, such as
+    translation file in a locale directory (JSON_TEXT_DIRS, such as
     `i18n/` or `locales/`), and the name and description of a web app
     manifest (`.webmanifest`). Other JSON holds configuration or data and is
     skipped. Gherkin `.feature` files are read in full as prose.
@@ -121,10 +121,10 @@ What is scanned:
     tab after a blank line, outside a list) are skipped along with fenced code.
 
     Commit messages (unless --no-commits): the subject and body of each selected
-    commit, from `git log` (so this applies only in a git work tree). The standard
+    commit, from `git log` (so this applies only in a git working tree). The standard
     trailer lines (Co-authored-by, Signed-off-by, Reviewed-by, ...) and merge
     commits are skipped, since neither is hand-written prose. Pushed history is
-    rewritten only by a deliberate repair, so issues here are mostly advisory
+    rewritten only by a deliberate repair, so violations here are mostly advisory
     (a guide for future messages, or for rewording the commits on a branch before
     they are pushed) rather than something `/ai-slop:apply-review-report` can apply.
 
@@ -166,7 +166,7 @@ from pathlib import Path
 
 # Per-language comment syntax: (line_markers, block_pairs). A block pair is
 # (open, close). Order within line_markers/block_openers does not matter. The
-# scanner picks the earliest match on the line.
+# extraction picks the earliest match on the line.
 HASH = (('#',), ())
 SLASH = (('//',), (('/*', '*/'),))
 SLASH_HASH = (('//', '#'), (('/*', '*/'),))
@@ -197,8 +197,8 @@ COMMENT_SPECS = {
     # markup (block only)
     'html': HTML, 'htm': HTML, 'xml': HTML, 'xhtml': HTML, 'vue': HTML,
     'svelte': HTML,
-    # JSON without comments: a web app manifest, and a translation catalog in
-    # a locale directory (see JSON_TEXT_DIRS); other JSON is skipped
+    # JSON without comments: a web app manifest, and a translation file in a
+    # locale directory (see JSON_TEXT_DIRS); other JSON is skipped
     'webmanifest': JSON, 'json': JSON,
     # other line-comment families
     'sql': SQL, 'lua': LUA, 'el': SEMI, 'lisp': SEMI, 'clj': SEMI, 'cljs': SEMI,
@@ -222,7 +222,8 @@ SKIP_NAMES = {
 
 # Directories skipped in both modes: pruned from the walk of a non-git tree and
 # filtered out of the `git ls-files` list (see in_denylisted_dir). `.ai-slop`
-# holds the copy of the scans of ai-slop that copy_scans.py writes.
+# holds the vendored copy of the runners and the detectors of ai-slop that
+# copy_runners.py writes.
 DENY_DIRS = {
     '.git', 'node_modules', 'build', 'dist', 'out', 'target', '.gradle', '.idea',
     '.vscode', 'vendor', '__pycache__', '.venv', 'venv', '.next', '.angular',
@@ -261,10 +262,10 @@ LIST_ITEM_RE = re.compile(r'^\s*(?:[-*+]|\d+[.)])\s+')
 QUOTE_CHARS = ('"', "'", '`')
 DECORATION_RE = re.compile(r'^[*/!]+\s?')  # leading ` * `, `///`, `//!` decoration
 
-# Comment specs of files whose quotes do not delimit program text: attribute
+# Comment specs of files in which quotes do not delimit program text: attribute
 # values in markup, values in CSS, and quoted symbols in Lisp.
 NO_STRING_SPECS = (HTML, BLOCK_ONLY, SEMI)
-# Directories and file names of tests, whose strings are not read as prose.
+# Directories and file names of tests. The strings of a test are not read as prose.
 TEST_DIRS = {'test', 'tests', '__tests__', 'spec', 'specs', 'e2e'}
 TEST_NAME_RE = re.compile(
     r'^(?:test_[^/]*\.py|[^/]*_test\.(?:py|go|rb|exs?)'
@@ -272,10 +273,10 @@ TEST_NAME_RE = re.compile(
     r'|[^/]*Tests?\.(?:java|kt|kts|scala|cs|swift|groovy)|[^/]*_spec\.rb)$'
 )
 STRING_MIN_WORDS = 3  # a string literal with fewer words is not prose
-# Markup files whose text between the tags users read. XML is left out, since
+# Markup files, in which users read the text between the tags. XML is left out, since
 # its text is mostly configuration values.
 MARKUP_EXTS = {'html', 'htm', 'xhtml', 'vue', 'svelte'}
-# JavaScript and TypeScript, whose template literals can span lines.
+# JavaScript and TypeScript, in which template literals can span lines.
 TEMPLATE_EXTS = {'js', 'mjs', 'cjs', 'jsx', 'ts', 'tsx'}
 # The files that can hold JSX. A `.ts` file cannot, and its type assertions
 # (`<Type>value`) would read as elements.
@@ -287,7 +288,7 @@ JSX_CLOSE_RE = re.compile(r'</\s*([A-Za-z_$][\w$.:-]*)?\s*>')
 JSX_LEAD_CHARS = set('(,=?:&|{[!>')
 JSX_LEAD_WORD_RE = re.compile(r'(?:^|[^\w$])(?:return|yield|default)\s*$')
 JSX_DEPTH_LIMIT = 100
-# Attributes whose values users read or hear: `alt`, and any name that ends
+# Attributes with values that users read or hear: `alt`, and any name that ends
 # in one of the suffixes, such as `aria-label`, `matTooltip`, or the input
 # `toggleAriaLabel` of a component.
 TEXT_ATTR_SUFFIXES = ('label', 'tooltip', 'title', 'placeholder', 'hint',
@@ -295,9 +296,9 @@ TEXT_ATTR_SUFFIXES = ('label', 'tooltip', 'title', 'placeholder', 'hint',
 # The key or named argument before a string literal, as in `label: '...'`,
 # `"title": "..."`, or `summary = "..."`.
 KEY_BEFORE_RE = re.compile(r'["\']?([\w$-]+)["\']?\s*[:=]\s*$')
-# The directories of translation catalogs, whose JSON values users read.
+# The directories of translation files, with JSON values that users read.
 JSON_TEXT_DIRS = {'i18n', 'l10n', 'locale', 'locales', 'lang', 'langs', 'translations', 'messages'}
-# Elements whose content is code, an icon name, or graphics rather than text.
+# Elements with code, an icon name, or graphics as content, rather than text.
 SKIP_ELEMENTS = {'script', 'style', 'code', 'pre', 'kbd', 'samp', 'svg', 'math', 'mat-icon'}
 TAG_RE = re.compile(r'<(/?)([A-Za-z][\w:.-]*)((?:[^>"\']|"[^"]*"|\'[^\']*\')*)>')
 ATTR_RE = re.compile(r'([^\s=/>"\']+)\s*=\s*(?:"([^"]*)"|\'([^\']*)\')')
@@ -714,8 +715,8 @@ def _jsx_expr_end(text, j, events, owner, depth):
 def _jsx_element(text, i, events, depth=0):
     """Parse the JSX element or fragment that starts with the `<` at offset i.
     On success, append its events and return the offset after it. Return None
-    and append nothing when the text is not an element whose closing tag
-    matches its opening tag. The events are ('text', element, start, end) for
+    and append nothing when the text is not an element with a closing tag
+    that matches its opening tag. The events are ('text', element, start, end) for
     the text between tags, ('attr', name, start, end) for a quoted attribute
     value with its quotes, ('expr', owner, start, end) for an expression, and
     those of _jsx_expr_end."""
@@ -1007,8 +1008,8 @@ class CommitSpecError(Exception):
 def list_commits(root, spec):
     """Return [(short_sha, message)] for the selected commits, newest first.
     Returns [] when commit scanning is off (spec is None), when root is not a git
-    work tree or git is unavailable, or when there are no commits. Raises
-    CommitSpecError when the repository has commits but git rejects the
+    working tree or git is unavailable, or when the repository does not have a
+    commit. Raises CommitSpecError when the repository has commits but git rejects the
     selector, so a mistyped range does not pass as a clean "0 commits" run.
     Merge commits are excluded."""
     if spec is None:
@@ -1021,7 +1022,7 @@ def list_commits(root, spec):
     except FileNotFoundError:
         return []
     if head.returncode != 0:
-        return []  # not a work tree, or no commits yet
+        return []  # not a working tree, or no commits yet
     cmd = (['git', '-C', str(root), 'log', '--no-merges', '-z', '--format=%H%n%B']
            + commit_selector(spec))
     res = subprocess.run(cmd, capture_output=True, text=True)
@@ -1049,9 +1050,9 @@ def extract_commit_message(message):
 
 
 def extract_file(relpath, text, strings=True, kind=None, spec=None):
-    """Return the (lineno, text, source) triples that a scan emits for one file,
-    where source is 'prose', 'comment', or 'string'. `kind` and `spec` default
-    to classify(relpath), and a caller that reads a file that classify skips
+    """Return the (lineno, text, source) triples of one file, where source
+    is 'prose', 'comment', or 'string'. `kind` and `spec` default to
+    classify(relpath), and a caller that reads a file that classify skips
     passes kind='prose' to read it as plain text. Strings are extracted only
     when `strings` is true and the file is not a test (is_test_path): the
     string literals on one line where the comment syntax admits them
@@ -1093,8 +1094,8 @@ def scan(root, commit_spec=DEFAULT_COMMIT_LIMIT, strings=True, excludes=()):
     n_commits, generated). Each line is a formatted `relpath:lineno:text`
     string. Commit messages use a `commit <short-sha>` pseudo-path and follow
     the files, newest first. `n_strings` counts the extracted string literals,
-    and `generated` lists the relpaths skipped as generated files. A file whose
-    relpath matches a pattern in `excludes` is skipped."""
+    and `generated` lists the relpaths skipped as generated files. A file is
+    skipped when its relpath matches a pattern in `excludes`."""
     lines = []
     generated = []
     n_files = n_prose = n_comment = n_strings = 0
@@ -1135,7 +1136,7 @@ def parse_args(argv):
     argument is the repo root, --commits=<spec> and --no-commits control commit
     scanning, --no-strings turns off string literals, and each --exclude=<glob>
     adds a pattern of paths to skip. A bad --commits or --exclude value or an
-    extra positional argument returns None to signal an error. Other --flags
+    extra positional argument returns None to signal invalid arguments. Other --flags
     are left to the skill and ignored here."""
     root, commit_spec, strings, excludes = None, DEFAULT_COMMIT_LIMIT, True, []
     for arg in argv[1:]:

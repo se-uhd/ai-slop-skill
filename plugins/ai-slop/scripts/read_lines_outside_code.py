@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """read_lines_outside_code.py: the lines of a text outside code.
 
-`read_lines_outside_code(path, text)` yields the lines that a scan of prose
-reads. It skips fenced code blocks (nesting honored) and, in a `.tex` file,
-the verbatim, lstlisting, minted, and comment environments, the LaTeX
+`read_lines_outside_code(path, text)` yields the lines that a detector for
+prose reads. It skips fenced code blocks (nesting honored) and, in a `.tex`
+file, the verbatim, lstlisting, minted, and comment environments, the LaTeX
 comments, and the lines that hold only a comment.
 """
 import re

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """scan_files.py [--ste] [--glossary=<file>] [--changed] [--exclude=<pattern>] [--] <file> [<file> ...]
 
-Runs the scans of run_scans.py on files and prints their rows as issues and
-warnings on stderr. A file with a prose extension is scanned as a whole. In a
-source or configuration file that extract_repo_text.py reads, only the
-comments are scanned, each at its own line. A file of another kind is skipped
-with a note.
+Scans files with the detectors of run_scans.py and prints the findings as
+errors and warnings on stderr. The runner scans a file with a prose extension
+as a whole. In a source or configuration file that extract_repo_text.py reads,
+it scans only the comments, each at its own line. For a file of another kind,
+it prints a note and skips the file.
 
 The options besides those of run_scans.py:
 
-  - `--changed`: only the rows on the lines of a file that differ from HEAD
+  - `--changed`: only the findings on the lines of a file that differ from HEAD
     in Git, whoever changed them, as `git diff HEAD` shows them. Every line
     counts in a file that is not in HEAD and in a file outside Git, and no
     line counts in a file that Git ignores.
@@ -43,17 +43,17 @@ def main(argv):
         if excluded(path, options['exclude']):
             scanned += 1
             continue
-        rows = scan_file(path, options['ste'], options['glossary'])
-        if rows is None:
+        findings = scan_file(path, options['ste'], options['glossary'])
+        if findings is None:
             notes.append(f'scan_files: cannot scan {path}: not a prose or source file that can be read')
             continue
         scanned += 1
         if options['changed']:
             lines = changed_lines(Path(path))
             if lines is not None:
-                rows = [row for row in rows if row.line in lines]
-        results.append((path, rows))
-    code = report('scan_files', results, notes, 'Fix each issue in the file.')
+                findings = [f for f in findings if f.line in lines]
+        results.append((path, findings))
+    code = report('scan_files', results, notes, 'Fix each error in the file.')
     return code if scanned else 2
 
 

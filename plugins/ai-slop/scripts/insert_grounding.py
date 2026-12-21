@@ -26,7 +26,7 @@ The quotes JSON holds one entry per cited key, each with EITHER a quote OR a tod
       "jones2019": {"todo": "paywalled"}
     }
 
-A key absent from the quotes JSON is left untouched, so a run can ground a
+A key absent from the quotes JSON is left unchanged, so a run can ground a
 subset and later runs can fill the rest (resumable over the still-TODO keys).
 
 Behavior:
@@ -80,10 +80,10 @@ def load_json(path, label):
     try:
         return json.loads(Path(path).read_text(encoding='utf-8'))
     except OSError as e:
-        print(f"error: cannot read {label} {path!r}: {e.strerror or e}", file=sys.stderr)
+        print(f"insert_grounding: cannot read {label} {path!r}: {e.strerror or e}", file=sys.stderr)
         raise SystemExit(2)
     except ValueError as e:
-        print(f"error: {label} {path!r} is not valid JSON: {e}", file=sys.stderr)
+        print(f"insert_grounding: {label} {path!r} is not valid JSON: {e}", file=sys.stderr)
         raise SystemExit(2)
 
 
@@ -235,10 +235,10 @@ def main(argv):
     extract = load_json(args.extract, 'extract JSON')
     quotes = load_json(args.quotes, 'quotes JSON')
     if not isinstance(extract, dict):
-        print(f"error: extract JSON {args.extract!r} is not a JSON object", file=sys.stderr)
+        print(f"insert_grounding: extract JSON {args.extract!r} is not a JSON object", file=sys.stderr)
         return 2
     if not isinstance(quotes, dict):
-        print(f"error: quotes JSON {args.quotes!r} is not a JSON object", file=sys.stderr)
+        print(f"insert_grounding: quotes JSON {args.quotes!r} is not a JSON object", file=sys.stderr)
         return 2
     sites = extract.get('sites', [])
 

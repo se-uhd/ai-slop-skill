@@ -1,7 +1,7 @@
 /**
  * Runs scan_text.py of this repository before a call of pi that hands a brief to a subagent, with the brief on stdin,
- * as the hook before an Agent, Task, or SendMessage call in .claude/settings.json does. An issue in the brief blocks
- * the call. On exit code 1, the handler blocks the action of pi. On every other code, such as exit code 2 when the
+ * as the hook before an Agent, Task, or SendMessage call in .claude/settings.json does. On exit code 1, which marks an
+ * error in the brief, the handler blocks the call of pi. On every other code, such as exit code 2 when the
  * runner could not scan the text, the action proceeds. Pi loads this file from .pi/extensions/ when it starts at the
  * root of the repository and you trust the project.
  */

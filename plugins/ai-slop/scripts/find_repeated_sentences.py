@@ -5,9 +5,9 @@ Recall aid for **Refer back instead of repeating** (`G.refer-back`). The review
 pass is an LLM reading prose, and it misses a sentence that a writer pasted
 from one place of a document into another, such as the weaknesses of a review
 form copied into its detailed comments. The copy reads fluently where it
-stands, and the first occurrence may be pages away. This scan lists every
-sentence that repeats text from an earlier sentence of the same file. It prints
-one row per sentence, in the format of print_rows.py:
+stands, and the first occurrence may be pages away. This detector lists
+every sentence that repeats text from an earlier sentence of the same file. It
+prints one finding per sentence, in the format of print_rows.py:
 
     <file>:<line>:<col>\\trepeated-sentence\\t<context>
 
@@ -25,12 +25,12 @@ out, because a template or form label that every section repeats is not a
 paste, and a paste usually occurs twice. Text that such a sentence shares with a
 differently worded one is still listed. Each later sentence is listed once, at
 the earliest sentence it repeats. Repeats inside one sentence are not listed.
-On a set of 126 peer-review files, the scan listed about eight warnings per
-file, and about half of them were form labels that the review skips.
+On a set of 126 peer-review files, the detector listed about eight warnings
+per file, and about half of them were form labels that the review skips.
 
-This scan lists WARNINGS, not verdicts. The
-caller must apply the test in the rule before reporting: a brief reminder that the
-argument needs is acceptable, and a second copy is an issue. The paragraph and
+This detector lists WARNINGS, not verdicts. The
+caller must apply the criteria of the rule before reporting: a brief reminder that the
+argument needs is acceptable, and a second copy is a violation. The paragraph and
 sentence splitting come from split_sentences.py, so the same text is skipped:
 fenced code blocks, YAML front matter, Markdown headings, the header rows of
 tables, block quotes, and HTML comments, and in a `.tex` file the comments,
@@ -66,7 +66,7 @@ def keys(tokens):
 
 
 def find(path, text):
-    """Return the rows of the sentences that repeat text from an earlier
+    """Return the findings of the sentences that repeat text from an earlier
     sentence of the text."""
     found = [(*p.locate(s), p.text[s:e], TOKEN_RE.findall(p.norm[s:e].lower()))
              for p in read_paragraphs(path, text) for s, e, _ in p.sentences]

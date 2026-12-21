@@ -1,11 +1,13 @@
 """check_schema.py: the schema of the files of ai-slop, for lint_markdown.py.
 
-The kinds of rows for `ai-slop-report.md` and `WRITING.md`:
+The kinds of findings for `ai-slop-report.md` and `WRITING.md`:
 
-  issue-block-without-label     `ai-slop-report.md`: a `#### Issue N`
-                                block is missing one of the four labels
+  violation-block-without-label `ai-slop-report.md`: a `#### Violation N`
+                                block lacks one of the four labels
                                 (`**Rule:**`, `**Location:**`, `**Quote:**`,
-                                `**Suggested change:**`).
+                                `**Suggested change:**`). The heading
+                                `#### Issue N` of the review reports of
+                                releases up to 2026-12_rev16 counts as well.
   top-level-heading-after-title `WRITING.md`: a level-1 heading after the
                                 title. A WRITING.md is recognized by its
                                 title, which `/ai-slop:install-project-writing-rules`
@@ -20,16 +22,17 @@ SKILL_NAME = "ai-slop"
 
 REPORT_H1_BODY = "AI Slop Review"
 WRITING_H1_BODY = "Writing rules for this project"
-ISSUE_LABELS = ("**Rule:**", "**Location:**", "**Quote:**", "**Suggested change:**")
+VIOLATION_LABELS = ("**Rule:**", "**Location:**", "**Quote:**", "**Suggested change:**")
 
-ISSUE_HEADER_RE = re.compile(r'^####\s+Issue\s+\d+')
+# `Issue` is the heading of the review reports up to 2026-12_rev16.
+VIOLATION_HEADER_RE = re.compile(r'^####\s+(?:Violation|Issue)\s+\d+')
 HEADING_RE = re.compile(r'^(#{1,6})\s+(.*)$')
 FENCE_OPENER_RE = re.compile(r'^(`{3,})')
 FENCE_CLOSER_RE = re.compile(r'^(`{3,})\s*$')
 
 
 def check_schema(text, path):
-    issues = []
+    findings = []
     lines = text.split('\n')
     if lines and lines[-1] == '':
         lines = lines[:-1]
@@ -40,8 +43,8 @@ def check_schema(text, path):
     if lines and lines[0].strip() == '---':
         in_frontmatter = True
 
-    issue_blocks = []
-    current_issue = None
+    violation_blocks = []
+    current_violation = None
     is_report = False
     is_writing = False
 
@@ -70,37 +73,37 @@ def check_schema(text, path):
                     is_report = True
                 elif body == WRITING_H1_BODY:
                     is_writing = True
-            if ISSUE_HEADER_RE.match(line):
-                if current_issue is not None:
-                    issue_blocks.append(current_issue)
-                current_issue = (i, [])
+            if VIOLATION_HEADER_RE.match(line):
+                if current_violation is not None:
+                    violation_blocks.append(current_violation)
+                current_violation = (i, [])
             else:
-                if current_issue is not None:
-                    issue_blocks.append(current_issue)
-                    current_issue = None
+                if current_violation is not None:
+                    violation_blocks.append(current_violation)
+                    current_violation = None
             continue
 
-        if current_issue is not None:
-            current_issue[1].append(line)
+        if current_violation is not None:
+            current_violation[1].append(line)
 
-    if current_issue is not None:
-        issue_blocks.append(current_issue)
+    if current_violation is not None:
+        violation_blocks.append(current_violation)
 
     if is_report:
-        for header_line, content in issue_blocks:
+        for header_line, content in violation_blocks:
             joined = '\n'.join(content)
-            for label in ISSUE_LABELS:
+            for label in VIOLATION_LABELS:
                 if label not in joined:
-                    issues.append((
-                        header_line, 'issue-block-without-label',
-                        f'Issue block is missing {label}',
+                    findings.append((
+                        header_line, 'violation-block-without-label',
+                        f'Violation block is missing {label}',
                     ))
 
     if is_writing:
         for ln, _, _ in [h for h in headings if h[1] == 1][1:]:
-            issues.append((
+            findings.append((
                 ln, 'top-level-heading-after-title',
                 'a level-1 heading after the title of WRITING.md',
             ))
 
-    return issues
+    return findings

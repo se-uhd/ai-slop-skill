@@ -37,7 +37,7 @@ load.
 ## Text that stays as written
 
 - **Leave quotations as written** (`T.quotations`). Do not paraphrase, shorten, or simplify quoted text, whether a quotation in running text, a block quotation, the quote in a `% GROUNDING` comment, or quoted program output. The rules apply to the sentence around a quotation, and the quotation counts as one word toward the length of that sentence.
-- **Leave literal strings as written** (`T.literals`). Code, commands, file names, identifiers, configuration keys, URLs, and error messages must stay exactly as they are. Do not add an article inside a literal string or replace a noun in it with a verb. A literal string counts as one word toward the length of its sentence.
+- **Leave literal strings as written** (`T.literals`). Code, commands, file names, identifiers, configuration keys, URLs, and messages must stay exactly as they are. Do not add an article inside a literal string or replace a noun in it with a verb. A literal string counts as one word toward the length of its sentence.
 
 ## Editing existing text
 
@@ -51,7 +51,7 @@ Apply these in addition to the self-checks of the other rule sets in scope:
 2. **Length variation** (`T.vary-length`). Find each run of sentences with similar length, and check the sentences next to each long sentence.
 3. **Subject and verb first** (`T.short-sentences`). For each sentence that opens with a long phrase or clause, move the subject and the main verb forward.
 4. **Voice** (`T.active-voice`). Find each passive verb, and apply the rule to it.
-5. **Nominalizations** (`T.verbs-not-nouns`). Scan for a light verb followed by an action noun ("make a decision," "perform an analysis," "carry out a validation," "give an explanation") and for an action noun as the subject of a sentence. Replace each with the verb, unless the noun names a thing or is an established term.
+5. **Nominalizations** (`T.verbs-not-nouns`). Look for a light verb followed by an action noun ("make a decision," "perform an analysis," "carry out a validation," "give an explanation") and for an action noun as the subject of a sentence. Replace each with the verb, unless the noun names a thing or is an established term.
 6. **Articles** (`T.keep-articles`). Read list items, table cells, captions, code comments, and commit messages for a dropped "a," "an," or "the," and restore it.
 7. **Paragraph topics** (`T.one-topic`). Name the topic of each paragraph in a few words. Split a paragraph that needs two names.
 8. **Word meanings** (`T.one-meaning`). For each key word, check that it keeps one meaning through the text. Choose another word where it takes a second meaning.

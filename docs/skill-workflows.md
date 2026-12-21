@@ -5,7 +5,7 @@
 Without a path, the review skill looks for a LaTeX root or a PDF in the working directory, and a Markdown or plain-text draft needs an explicit path. Given a document (LaTeX, PDF, or plain text), the review skill:
 
 1. **Loads the rule sets** that the scope calls for, each carrying its own self-check: `shared/rules-general.md` (language, restricted vocabulary, terminology, active voice, punctuation, structure, rhetorical patterns, tone), `shared/rules-scientific.md` (the "significant" caveat, verb tense by section, citation style, statistical reporting per APA/IEEE/ACM, figures and tables, threats to validity), and `shared/rules-latex.md` (LaTeX quotes, caption punctuation, cross-reference and `\citeauthor` macros, `% GROUNDING`, BibTeX). The table under [Rule sets](rule-sets.md) shows which rule sets each input loads, and `--ste` adds `shared/rules-ste.md` to any row.
-2. **Walks the document section by section**, with deterministic scans for the patterns that a reader misses (Unicode glyphs, unanchored references, sentences pasted from one place into another, and, in LaTeX source, unreferenced figures and tables and lowercase, doubled, or hard-coded cross-references), recording each violation as an issue with `Rule`, `Location` (`file:line` for text source, `Section: <name>` for PDF), `Quote` (verbatim, unique within the document), and `Suggested change` (concrete replacement text).
+2. **Walks the document section by section**, with deterministic detectors for the patterns that a reader misses (Unicode glyphs, unanchored references, sentences pasted from one place into another, and, in LaTeX source, unreferenced figures and tables and lowercase, doubled, or hard-coded cross-references), recording each violation with `Rule`, `Location` (`file:line` for text source, `Section: <name>` for PDF), `Quote` (verbatim, unique within the document), and `Suggested change` (concrete replacement text).
 3. **Computes cross-cutting metrics** (dash density counting em-dashes and ASCII dashes, colon and semicolon density, the combined pause-mark count, restricted-word density per paragraph, sentence-length variance, verb-tense compliance, American-vs-British spelling, the "significant" audit, citation grounding, and, with `--ste`, the STE sentence metrics) and, for LaTeX, a grounding to-do list of ungrounded `\cite{}` calls plus a reference verification against CrossRef and DBLP for hallucinated or mismatched citations.
 4. **Writes `ai-slop-report.md`** in the working directory with a stable schema so that `/ai-slop:apply-review-report` can act on it.
 
@@ -18,8 +18,9 @@ directory and relevant subdirectories for the main document. The skill uses
 project instructions, the README, build configuration, and document content to
 identify the main LaTeX, PDF, Markdown, or plain-text work. It prefers editable
 source over a PDF of the same document and follows the files that a LaTeX root
-includes. A clear candidate is used directly, with a question only when
-discovery does not find a document or leaves genuine ambiguity.
+includes. When one document is clearly the main document, the skill uses it
+directly, and it asks a question only when the search does not find a
+document or finds several documents that could each be the main one.
 
 `/ai-slop:write-glossary` reads a paper or document, groups its terms by
 concept, and creates or maintains `GLOSSARY.md` in the format of
@@ -41,11 +42,12 @@ standards of the field of the document. A term is established only when a
 work by other authors uses the exact term for the concept. The glossary then
 cites the whole sentence of that source, copied from a page that the skill
 read, and the report records the date on which the skill read the page. The
-Source cell of each row ends with the verdict of this term check: established,
-narrower, broader, not established, or unchecked. A coined term, which no
-source uses for the concept, stays in the glossary only with an argument in
-its row. When the client cannot search the web or read a page, the skill marks
-each term as unchecked. The term-check scans, such as
+Source cell of each entry ends with the verdict of this term check: established,
+narrower, broader, not established, or unchecked. A coined term, which sources
+outside the project do not use for the concept, stays in the glossary only
+with an argument in its entry. When the agentic coding tool cannot search the
+web or read a page, the skill marks each term as unchecked. The term-check
+detectors, such as
 `scripts/find_unknown_verdicts.py`, list each Source cell that does not have
 the form of its verdict.
 
@@ -57,9 +59,9 @@ compares meanings in context, so a glossary does not have to enumerate every
 future coinage, and the ordinary sense of a word is not automatically
 forbidden. `scripts/find_deprecated_terms.py` lists each use of a deprecated
 term of the glossary, and the reviewer judges each use by the scope in its
-row. A term of the glossary is never also a deprecated term, and
+entry. A term of the glossary is never also a deprecated term, and
 `scripts/find_terms_listed_as_deprecated.py` lists each one that the glossary
-lists as deprecated, so that a note of the term contains the distinction. The definition scans, such as
+lists as deprecated, so that a note of the term contains the distinction. The definition detectors, such as
 `scripts/find_circular_definitions.py`, list the definitions that contain their
 own term, define each other, define a concept by what it is not, or hold more
 than one statement. The document stays unchanged, and
@@ -86,12 +88,12 @@ against the project glossary.
 
 `/ai-slop:check-glossary` checks the document against an existing glossary,
 and the glossary against the format, without changing either. It runs the
-scans of `/ai-slop:write-glossary` and lists the Source cells that the
-term-check scans report under author judgment, without a search.
+detectors of `/ai-slop:write-glossary` and lists the Source cells that the
+term-check detectors report under author judgment, without a search.
 `/ai-slop:convert-glossary` rewrites an existing glossary into the format and
 its definitions into the form of ISO 704, runs the term check on every term,
 and then checks the document. Its report lists each old entry with its new
-row, so that the author can check that no content was lost. Both skills take
+entry, so that the author can check that no content was lost. Both skills take
 the arguments of `/ai-slop:write-glossary` and stop when the glossary does not
 exist.
 
@@ -117,14 +119,14 @@ term too, with standards, specifications, the documentation of tools, books,
 and papers as the sources outside the repository.
 
 The check covers the whole repository and writes `ai-slop-report.md` with
-issues grouped by file. An issue on a string literal lists the tests and
-documents that contain the message. A defect of the glossary itself, such as a
+violations grouped by file. The entry for a violation in a string literal
+lists the tests and documents that contain the message. A defect of the glossary itself, such as a
 term that it also lists as deprecated or a deprecated term without the
-sense that the repository uses, is an issue on `GLOSSARY.md` with a suggested
+sense that the repository uses, is a violation in `GLOSSARY.md` with a suggested
 change. A proposed definition is written in full, so that the authors can
 confirm it as written. An identifier that uses another name is listed for
 author judgment rather than renamed. `/ai-slop:apply-review-report ai-slop-report.md <file>`
-applies the issues for one file.
+applies the suggested changes for one file.
 
 ```text
 /ai-slop:write-repo-glossary
@@ -155,27 +157,27 @@ not exist.
 
 `/ai-slop:review-diff` is a variant of `/ai-slop:review-document` for git-versioned documents. Instead of walking the full draft, it runs `git diff <base>` (default `HEAD`) and restricts the rule checks to the lines that you added or modified in `.tex`, `.md`, and `.txt` files. All three rule sets apply to the changed `.tex` files and the general rule set (plus the scientific rule set with `--scientific`) to the rest, so a code repository with one paper under a subdirectory still gets its Markdown changes reviewed. The output is the same `ai-slop-report.md` schema with one extra header line (`**Diff scope:** base=<ref>, files=<list>`), which lets `/ai-slop:apply-review-report` apply the suggestions unchanged.
 
-An issue is in scope only when at least one line of its quote falls on a changed line. Pre-existing issues on untouched lines are not reported. Cross-cutting metrics that need full-document context (e.g., em-dash *density* per page, sentence-length variance over runs of three sentences) are skipped, and only newly added or modified `\cite{}` calls are checked. `/ai-slop:review-diff` requires a git working tree. Outside one, fall back to `/ai-slop:review-document`.
+A violation is in scope only when at least one line of its quote falls on a changed line. Pre-existing violations on unchanged lines are not reported. Cross-cutting metrics over the full document (e.g., em-dash *density* per page, sentence-length variance over runs of three sentences) are skipped, and only newly added or modified `\cite{}` calls are checked. `/ai-slop:review-diff` requires a git working tree. Outside one, fall back to `/ai-slop:review-document`.
 
 ## `/ai-slop:review-repo`
 
-`/ai-slop:review-repo` is the whole-codebase counterpart to `/ai-slop:review-document` and `/ai-slop:review-diff`. Instead of one document, it runs `scripts/extract_repo_text.py` to extract the natural-language text of the repository: every Markdown, plain-text, and LaTeX file in full, the comments, doc-comments, and prose string literals of the source and config files, and the commit messages. The script reads comments in most common languages and config formats, such as Python, Java, Go, YAML, and Dockerfile, and the `COMMENT_SPECS`/`NAME_SPECS` tables in `extract_repo_text.py` list them all. It then scans that prose against the general rules and writes `ai-slop-report.md` with issues grouped by file (`### <relpath>`) and by commit (`### commit <short-sha>`), plus a `**Repo scope:**` header line. Comment detection is string-aware. A `//` or `#` inside a string literal is not mistaken for a comment. A string literal on one line that reads as prose, such as an error message or a help text, is extracted with its quote characters, except in test files, whose strings are inputs and expected output. The text of user interface templates is extracted too, from HTML, Vue, and Svelte files, from the multi-line template literals of JavaScript and TypeScript, such as an inline Angular template, and from the JSX of React components: the text between the tags and the values of the attributes that users read, such as `aria-label` and `title`. Text between tags appears as `>text<` in the extracted text, and a short string under a key that names text, such as `label: 'Manage users'`, is extracted whatever its length. Translation catalogs in JSON, the web app manifest, and Gherkin `.feature` files are read as well. `--no-strings` turns the extraction of strings and template text off, and `--exclude=<glob>` skips the files that match a shell pattern, such as a directory of collected data. In Markdown, a fenced block with a prose format (e.g., `markdown`, `text`) as its info string is read as prose, so a quoted template is content. Other fenced code is skipped.
+`/ai-slop:review-repo` is the whole-codebase counterpart to `/ai-slop:review-document` and `/ai-slop:review-diff`. Instead of one document, it runs `scripts/extract_repo_text.py` to extract the natural-language text of the repository: every Markdown, plain-text, and LaTeX file in full, the comments, doc-comments, and prose string literals of the source and config files, and the commit messages. The script reads comments in most common languages and config formats, such as Python, Java, Go, YAML, and Dockerfile, and the `COMMENT_SPECS`/`NAME_SPECS` tables in `extract_repo_text.py` list them all. It then checks that prose against the general rules and writes `ai-slop-report.md` with violations grouped by file (`### <relpath>`) and by commit (`### commit <short-sha>`), plus a `**Repo scope:**` header line. Comment detection is string-aware. A `//` or `#` inside a string literal is not mistaken for a comment. A string literal on one line that reads as prose, such as a message or a help text, is extracted with its quote characters, except in test files, where the strings are test inputs and expected output. The text of user interface templates is extracted too, from HTML, Vue, and Svelte files, from the multi-line template literals of JavaScript and TypeScript, such as an inline Angular template, and from the JSX of React components: the text between the tags and the values of the attributes that users read, such as `aria-label` and `title`. Text between tags appears as `>text<` in the extracted text, and a short string under a key for text, such as `label: 'Manage users'`, is extracted whatever its length. Translation files in JSON, the web app manifest, and Gherkin `.feature` files are read as well. `--no-strings` turns the extraction of strings and template text off, and `--exclude=<glob>` skips the files that match a shell pattern, such as a directory of collected data. In Markdown, a fenced block with a prose format (e.g., `markdown`, `text`) as its info string is read as prose, so a quoted template is content. Other fenced code is skipped.
 
 In a git repository the extraction covers the tracked files, so `.gitignore`d build output and dependencies are excluded automatically. Outside one it walks the whole tree. In both cases it skips a denylist of vendored, build, dependency, and test-fixture directories. Generated files (a `DO NOT EDIT` or `@generated` marker on a comment line in the first ten lines, each named on stderr), lockfiles, dependency pins, and binaries are skipped. LaTeX (`.tex`) files are reviewed as prose (body and `%` comments) against the general rules. `/ai-slop:review-document` remains the dedicated LaTeX tool for citations, BibTeX, and section-aware checks.
 
-Commit messages are scanned too: the subject and body of each commit, with merge commits and the standard trailer lines (`Co-authored-by`, `Signed-off-by`, ...) dropped. The default covers the most recent 200 commits. `--commits=<N>` sets another count, `--commits=all` the full history, `--commits=<range>` a git revision range (e.g., `main..HEAD` for one branch), and `--no-commits` turns it off. Pushed history is rewritten only by a deliberate repair, so issues on commit messages are advisory (a guide for future messages, or for rewording the unpushed commits on a branch) and are not something `/ai-slop:apply-review-report` applies. Because the report spans many files, `/ai-slop:apply-review-report` (a one-document-at-a-time tool) does not auto-apply it. Fix each file directly, or run `/ai-slop:apply-review-report ai-slop-report.md <file>` for one file, which applies the issues under the heading for that file. This skill catches the slop that a diff review never revisits: a British spelling, an em-dash, or a stock phrase that has been in a committed comment or a commit message for many commits.
+Commit messages are checked too: the subject and body of each commit, with merge commits and the standard trailer lines (`Co-authored-by`, `Signed-off-by`, ...) dropped. The default covers the most recent 200 commits. `--commits=<N>` sets another count, `--commits=all` the full history, `--commits=<range>` a git revision range (e.g., `main..HEAD` for one branch), and `--no-commits` turns it off. Pushed history is rewritten only by a deliberate repair, so violations in commit messages are advisory (a guide for future messages, or for rewording the unpushed commits on a branch) and are not something `/ai-slop:apply-review-report` applies. Because the review report covers many files, `/ai-slop:apply-review-report` (a skill for one document at a time) does not auto-apply it. Fix each file directly, or run `/ai-slop:apply-review-report ai-slop-report.md <file>` for one file, which applies the suggested changes under the heading for that file. This skill catches the slop that a diff review never revisits: a British spelling, an em-dash, or a stock phrase that has been in a committed comment or a commit message for many commits.
 
 ## `/ai-slop:apply-review-report`
 
 Given a previously generated report and the source of the document (LaTeX, Markdown, or plain text), the skill:
 
-1. **Parses the report**, extracting the per-section issues.
+1. **Parses the review report**, extracting the violations of each section.
 2. **Locates each `Quote` in the document** using the `Location` hint in the report to disambiguate.
-3. **Applies the `Suggested change`** with one edit per issue, so each change is one diff hunk.
-4. **Inserts `% GROUNDING: TODO verify <key>` stubs (LaTeX only)** after the ungrounded `\cite{}` calls listed in the grounding to-do of the report, for the author to fill, or for `/ai-slop:ground-citations` to replace with retrieved quotes.
-5. **Skips issues** with a `Quote` that cannot be located uniquely or a suggestion that would break the markup (e.g., LaTeX), with reasons logged in the summary.
-6. **Skips items in "Items requiring author judgment"** (they need manual decisions).
-7. **Prints a summary** of applied, skipped, and author-judgment-required issues.
+3. **Applies the `Suggested change`** with one edit per violation, so each change is one diff hunk.
+4. **Inserts the TODO stubs `% GROUNDING: TODO verify <key>` (LaTeX only)** after the ungrounded `\cite{}` calls listed in the grounding to-do of the review report, for the author to fill, or for `/ai-slop:ground-citations` to replace with retrieved quotes.
+5. **Skips violations** with a `Quote` that cannot be located uniquely or a suggestion that would break the markup (e.g., LaTeX), with reasons logged in the summary.
+6. **Skips items in "Items requiring author judgment"** (the author decides them).
+7. **Prints a summary** of the applied violations, the skipped violations, and the items for author judgment.
 
 `/ai-slop:apply-review-report` does not regenerate the report and does not commit. The user runs `git diff` to inspect and `git commit` to keep the changes.
 
@@ -185,14 +187,14 @@ Given a LaTeX root, the skill fills the grounding comments that the review flags
 
 1. **Extracts the citations** with `scripts/extract_cites.py`, which resolves the root, follows `\input` / `\include`, and emits, per cited key, the claims attributed to it in the surrounding sentences and the BibTeX metadata (title, author, year, DOI, URL) needed to find the source.
 2. **Fetches each source** with one agent per cited key, chunked into small slices to stay under rate limits. Each agent retrieves the source (online, or a user-supplied local file for a paywalled article or book) and copies a short verbatim quote that supports the claim.
-3. **Checks each quote against its source** with `scripts/mark_quotes_unverified.py`, which re-reads the file or page that the agent named and confirms that the quote occurs in it. A quote that it cannot find is downgraded to a `TODO verify -- unverified` stub, and a source that it cannot read as text (a PDF) is handed back for the skill to check by hand.
-4. **Writes the comments back** with `scripts/insert_grounding.py`, inserting `% GROUNDING: <key> -- "<quote>"` after each ungrounded `\cite{}` call and replacing any `TODO verify` stub left by `/ai-slop:apply-review-report` or an earlier run (idempotently, matching indentation).
+3. **Checks each quote against its source** with `scripts/mark_quotes_unverified.py`, which re-reads the file or page that the agent named and confirms that the quote occurs in it. A quote that it cannot find becomes the TODO stub `TODO verify -- unverified`, and a source that it cannot read as text (a PDF) is handed back for the skill to check by hand.
+4. **Writes the comments back** with `scripts/insert_grounding.py`, inserting `% GROUNDING: <key> -- "<quote>"` after each ungrounded `\cite{}` call and replacing any TODO stub left by `/ai-slop:apply-review-report` or an earlier run (idempotently, matching indentation).
 
-The anti-fabrication rule is mandatory. A quote is written only when the source was actually retrieved, and the check in step 3 enforces it wherever the source is text. Otherwise the comment is `% GROUNDING: <key> -- TODO verify -- <reason>` (`paywalled`, `abstract-only`, `book`, `not-found`, `source-does-not-support`, or `unverified`), never a quote from memory. A `source-does-not-support` result is reported as an issue rather than a gap, because it flags a likely miscitation. `/ai-slop:ground-citations` is LaTeX-only and does not commit. The user inspects the edits with `git diff`. The grounding agents search the web with the claim sentences, so text of an unpublished manuscript leaves the machine. For a draft that must stay on the machine, use local sources.
+The anti-fabrication rule is mandatory. A quote is written only when the source was actually retrieved, and the check in step 3 enforces it wherever the source is text. Otherwise the comment is `% GROUNDING: <key> -- TODO verify -- <reason>` (`paywalled`, `abstract-only`, `book`, `not-found`, `source-does-not-support`, or `unverified`), never a quote from memory. A `source-does-not-support` result is reported as a likely miscitation rather than as a gap, because it flags a likely miscitation. `/ai-slop:ground-citations` is LaTeX-only and does not commit. The user inspects the edits with `git diff`. The grounding agents search the web with the claim sentences, so text of an unpublished manuscript leaves the machine. For a draft that must stay on the machine, use local sources.
 
 ## `/ai-slop:install-project-writing-rules`
 
-The skill is a one-shot setup command for new (or existing) project repositories. With `scripts/write_project_writing_rules.py`, it builds a project-local `WRITING.md` from the bundled writing rules, then creates or updates `AGENTS.md` with an instruction to read `WRITING.md`. The rule sets follow the table under [Rule sets](rule-sets.md). `--general` keeps a code repository that contains a paper to the general rule set, and `--economist` and `--ste` add their rule sets. The skill also creates a `CLAUDE.md` import of `AGENTS.md`, or preserves an existing Claude reference to the rules. An existing `AGENTS.override.md` receives the reference too, because Codex and pi read it instead of `AGENTS.md`, even when it is empty. All three clients can use the generated rules without this plugin installed and when offline.
+The skill is a one-shot setup command for new (or existing) project repositories. With `scripts/write_project_writing_rules.py`, it builds a project-local `WRITING.md` from the writing rules of the plugin, then creates or updates `AGENTS.md` with an instruction to read `WRITING.md`. The rule sets follow the table under [Rule sets](rule-sets.md). `--general` keeps a code repository that contains a paper to the general rule set, and `--economist` and `--ste` add their rule sets. The skill also creates a `CLAUDE.md` import of `AGENTS.md`, or preserves an existing Claude reference to the rules. An existing `AGENTS.override.md` receives the reference too, because Codex and pi read it instead of `AGENTS.md`, even when it is empty. All three agentic coding tools can use the generated rules without this plugin installed and when offline.
 
 `WRITING.md` is a starting point that you can edit freely after generation, and the skill does not keep it in sync, so the skill confirms before it overwrites an existing `WRITING.md`. The updates of the instruction files are idempotent, that is, existing instructions are preserved, and a reference that is already present is not appended again. The skill does not modify your content and does not commit.
 
@@ -200,7 +202,7 @@ Conventions specific to one project, such as a venue's structural requirements (
 
 ## `/ai-slop:install-global-writing-rules`
 
-`/ai-slop:install-global-writing-rules` sets up the rules for the current client across projects, so that the assistant's replies in chat, the files it edits, its code comments, and its commit messages follow the rules without a review afterward. Every session that loads the file carries all of it in its context, so by default `scripts/write_global_writing_rules.py` writes the core of the rules, below an instruction to apply the rules to the text that the assistant writes or changes, and to let the writing conventions of the project itself take precedence. The core consists of the section headings of the general rule set and the name and key of each rule. The script extracts them from `shared/rules-general.md`, where the bold name of each rule states the rule and the text after its key adds the tests, the thresholds, and the exceptions. The core ends with the absolute paths of the full rule sets in the installed plugin, which an agent reads when a case is unclear, and with the review skills that apply the full rules, with the occasions on which an agent runs each one. The core comes to about 2,100 tokens, against about 15,900 for the complete general rule set (Qwen4 tokenizer, measured on 2026-12-18). `--economist` and `--ste` add the names of the rules of their rule sets, for a total of about 2,700 tokens with both flags.
+`/ai-slop:install-global-writing-rules` sets up the rules for the current agentic coding tool across projects, so that the assistant's replies in chat, the files it edits, its code comments, and its commit messages follow the rules without a review afterward. Every session that loads the file carries all of it in its context, so by default `scripts/write_global_writing_rules.py` writes the core of the rules, below an instruction to apply the rules to the text that the assistant writes or changes, and to let the writing conventions of the project itself take precedence. The core consists of the section headings of the general rule set and the name and the rule ID of each rule. The script extracts them from `shared/rules-general.md`, where the bold name of each rule states the rule and the text after its rule ID adds the criteria, the thresholds, and the exceptions. The core ends with the absolute paths of the full rule sets in the installed plugin, which an agent reads when a case is unclear, and with the review skills that apply the full rules, with the occasions on which an agent runs each one. The core comes to about 2,100 tokens, against about 15,900 for the complete general rule set (Qwen4 tokenizer, measured on 2026-12-18). `--economist` and `--ste` add the names of the rules of their rule sets, for a total of about 2,700 tokens with both flags.
 
 `--full` writes the complete general rule set instead, for a system prompt or a claude.ai Project, where the skills are not available. With `--full`, `--economist` and `--ste` add their complete rule sets. The full file leaves out the self-check of each rule set, a restatement of the rules item by item, and has a request for the check in its opening paragraph instead. Neither file carries rules for a single genre or file format. The scientific and LaTeX rule sets belong to a paper project and stay with `/ai-slop:install-project-writing-rules`.
 
@@ -210,10 +212,10 @@ In Codex, the default output is `<codex-home>/writing-rules.md`, with `CODEX_HOM
 
 In pi, the default output is `<pi-agent-dir>/writing-rules.md`, with `PI_CODING_AGENT_DIR` or `~/.pi/agent` determining the agent directory. After exporting successfully, the skill appends the same read instruction to the first global context file that pi loads from that directory: an existing `AGENTS.override.md`, which pi reads even when it is empty, then `AGENTS.md` (or `AGENTS.MD`), then `CLAUDE.md` (or `CLAUDE.MD`), and otherwise a new `AGENTS.md`. It preserves existing instructions and adds the reference only once. The rules stay in a separate file so the global context file stays small and a later run can replace them without touching your own instructions.
 
-An explicit output path exports the file without changing the global instructions of Codex or pi. Run the skill in each client to set it up there, or name the target client in the request. The skill does not change the global configuration of any other client.
+An explicit output path exports the file without changing the global instructions of Codex or pi. Run the skill in each agentic coding tool to set it up there, or name the target tool in the request. The skill does not change the global configuration of any other tool.
 
 `/ai-slop:install-project-writing-rules` writes a `WRITING.md` into one project, with the rule sets that the project calls for, for co-authors to read, edit, and commit. `/ai-slop:install-global-writing-rules` writes one file for every session and replaces it on each run.
 
-## `/ai-slop:copy-scans`, `/ai-slop:write-hook-commands`, and `/ai-slop:remove-scans`
+## `/ai-slop:install-hooks` and `/ai-slop:remove-hooks`
 
-`/ai-slop:copy-scans` copies the runners of the scans into `.ai-slop/hooks/` of a project, where its hooks call them. `scripts/copy_scans.py` copies the runners and the modules that they import, with the version of the plugin, and does not write a configuration of a client or of Git. The skill then names the runner for each kind of input. `/ai-slop:write-hook-commands` writes the hook commands of the clients that the user names and the Git hook `commit-msg`, modeled on the configurations of this repository. `/ai-slop:remove-scans` removes the copy with `scripts/remove_scans.py`. The hook commands stay, and they then let every action proceed. [Hooks](hooks.md) describes the runners, their inputs and exit codes, the issues and warnings, and the hook commands for each client.
+`/ai-slop:install-hooks` copies the runners and the detectors into `.ai-slop/hooks/` of a project, where its hooks call them. `scripts/copy_runners.py` copies the runners and the modules that they import, with the version of the plugin, and does not write a configuration of an agentic coding tool or of Git. The agent then writes the hook commands of the agentic coding tools that the user names and the Git hook `commit-msg`, modeled on the configurations of this repository, and keeps the hook commands that the project already has. When the user does not name an agentic coding tool, the agent updates only the copy of a project with hook commands, and for a project with calls of the runners elsewhere, such as in a CI job, the agent names the runner for each text that a hook passes. `/ai-slop:remove-hooks` removes the hook commands that call `.ai-slop/hooks/` and then the copy, with `scripts/remove_runners.py`. The runners, the texts that they read, their exit codes, the errors and warnings, and the hook commands for each agentic coding tool are in [Hooks](hooks.md).

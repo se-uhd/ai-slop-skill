@@ -3,10 +3,10 @@
 
 Recall aid for **Use one term for one concept** (`G.one-term`). It reads the
 deprecated terms of a glossary with parse_glossary.py and lists every use of
-a deprecated term in the text, so that the caller judges each use against the
-scope that the glossary defines. The glossary skills run it when they check a
+a deprecated term in the text, so that the caller can decide for each use
+whether it falls under the scope in the entry of the term. The glossary skills run it when they check a
 document or a repository against its glossary, and the review skills run it
-when a project glossary exists. It prints one tab-separated row per use to
+when a project glossary exists. It prints one tab-separated finding per use to
 stdout:
 
     <path>:<line>\\t<deprecated term>\\t<preferred term>\\t<context>
@@ -26,15 +26,15 @@ the script read from the glossary:
 
 A term that the glossary deprecates only in one sense, such as "run" for a
 session, can have hundreds of ordinary uses in a repository. The scope names
-that sense, and the counts show which terms to judge use by use and which to
-sample before listing the uses of a term with `grep -P '\t<term>\t'` over
-the full output.
+that sense. With the counts, the caller can see which terms to check use by
+use and which to sample before listing the uses of a term with
+`grep -P '\t<term>\t'` over the full output.
 
 Terms listed as deprecated:
     A term of the concept tables is never also a deprecated term, and
     find_terms_listed_as_deprecated.py lists each one that a glossary lists
-    as deprecated. This scan leaves such a term out, since its uses are uses
-    of the term, and names it on stderr.
+    as deprecated. This detector leaves such a term out, since its uses are
+    uses of the term, and names it on stderr.
 
 Input:
     With FILE arguments, each file is read the way extract_repo_text.py reads it:
@@ -71,7 +71,7 @@ Matching:
     Matching ignores the part of speech. "event store" also matches the verb
     in "a DELETE event stores its id", and "log in" matches the noun and the
     preposition in "replays the log in order". The caller must drop such a
-    row as it drops a use in another sense.
+    finding as it drops a use in another sense.
 
     A use of a glossary term that contains a deprecated term, such as "login
     name" for the deprecated "login", is not a use of the deprecated term.
@@ -80,15 +80,15 @@ Matching:
     a term, except the terms that the glossary itself lists as deprecated.
 
 Exit codes:
-    0  the scan ran, with or without rows, including a glossary that does not
-       list deprecated terms (noted on stderr)
-    2  usage error, the glossary cannot be read, or none of the FILE
-       arguments can be read
+    0  the detector ran, with or without findings, including a glossary that
+       does not list deprecated terms (noted on stderr)
+    2  invalid arguments, a glossary that cannot be read, or FILE arguments
+       of which none can be read
 
-This scan lists WARNINGS, not verdicts. A term deprecated in one sense can be
-correct in another, and quotations, identifiers, and records that keep the
-terms of their date must stay as written. The caller
-must read each warning in context and apply the scope column of its row.
+This detector lists WARNINGS, not verdicts. A term deprecated in one sense
+can be correct in another, and quotations, identifiers, and records that keep
+the terms of their date must stay as written. The caller must read each warning
+in context and apply the scope in the entry of its term.
 """
 import bisect
 import fnmatch
@@ -229,9 +229,9 @@ def deprecated_entries(glossary_text):
 
 
 def find(path, text, glossary_path):
-    """Return the (line, deprecated, preferred, context) rows of the uses of
-    the deprecated terms of the glossary in the text of a file, which is read
-    as extract_repo_text.py reads it. The glossary itself has no rows."""
+    """Return the (line, deprecated, preferred, context) findings of the uses
+    of the deprecated terms of the glossary in the text of a file, which is
+    read as extract_repo_text.py reads it, and none for the glossary itself."""
     glossary_text = read_glossary(glossary_path)
     if glossary_text is None or Path(path).resolve() == Path(glossary_path).resolve():
         return []
@@ -272,17 +272,17 @@ def main(argv):
     entries, terms, listed = deprecated_entries(glossary_text)
     for word in sorted(listed):
         print(f'find_deprecated_terms: {glossary_path} lists the term "{word}" as deprecated, '
-              'so the scan leaves it out. Run find_terms_listed_as_deprecated.py.', file=sys.stderr)
+              'so the detector leaves it out. Run find_terms_listed_as_deprecated.py.', file=sys.stderr)
     if not entries:
-        print(f"find_deprecated_terms: {glossary_path} does not list deprecated terms "
-              "(no table headed Deprecated term, Avoid, Do not use, or Retired, and no Avoid: line)",
+        print(f"find_deprecated_terms: {glossary_path} does not list deprecated terms: it has neither "
+              "a table headed Deprecated term, Avoid, Do not use, or Retired nor an Avoid: line",
               file=sys.stderr)
         return 0
     unreadable = []
     if files:
         records = file_records(files, glossary, excludes, strings, unreadable)
         if len(unreadable) == len(files):
-            print(f"error: none of the {len(files)} file(s) given could be read",
+            print(f"find_deprecated_terms: cannot read any of the {len(files)} file(s)",
                   file=sys.stderr)
             return 2
     else:
@@ -307,7 +307,7 @@ def main(argv):
             if word not in found_words:
                 print(f"0\t0\t{word}\t{truncate(use, PREFERRED_TERM_CAP)}\t{scopes[word]}")
     print(f"{len(entries)} deprecated term(s) from {glossary_path}; "
-          f"{n} row(s) in {len(paths)} file(s).", file=sys.stderr)
+          f"{n} finding(s) in {len(paths)} file(s).", file=sys.stderr)
     return 0
 
 

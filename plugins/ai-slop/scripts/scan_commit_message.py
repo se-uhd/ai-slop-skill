@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """scan_commit_message.py [--ste] [--glossary=<file>] <file>
 
-Runs the scans of run_scans.py on a commit message file, such as the one that
-Git passes to a `commit-msg` hook, and prints their rows as issues and
-warnings on stderr. The comment lines are not scanned, and neither are the
-lines from the scissors line on. A comment line starts with the comment
+Scans a commit message file with the detectors of run_scans.py, such as the
+file that Git passes to a `commit-msg` hook, and prints the findings as errors
+and warnings on stderr. The runner skips the comment lines and the lines from
+the scissors line on. A comment line starts with the comment
 character of Git, which is `#` unless `core.commentString` or
 `core.commentChar` sets another one. Git removes the comment lines from a
-message that it opens in the editor and keeps them in a message of
-`git commit -m`, but the script skips them in both cases.
+message that it opens in the editor and keeps them in a message of `git commit
+-m`, and the runner skips them in both cases.
 
 The options and the exit codes are those of run_scans.py.
 """
@@ -68,9 +68,9 @@ def main(argv):
         print(f'scan_commit_message: cannot scan {paths[0]}: not a commit message file that can be read',
               file=sys.stderr)
         return 2
-    rows = scan_text(message_text(text, comment_prefix(text)), '.txt', options['ste'], options['glossary'])
-    return report('scan_commit_message', [(paths[0], rows)], [],
-                  'Fix each issue in the commit message, and commit again.')
+    findings = scan_text(message_text(text, comment_prefix(text)), '.txt', options['ste'], options['glossary'])
+    return report('scan_commit_message', [(paths[0], findings)], [],
+                  'Fix each error in the commit message, and commit again.')
 
 
 if __name__ == '__main__':

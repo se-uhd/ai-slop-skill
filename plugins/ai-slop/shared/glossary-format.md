@@ -1,10 +1,10 @@
 # Glossary format
 
 The glossary skills, such as `/ai-slop:write-glossary` and
-`/ai-slop:write-repo-glossary`, write and check `GLOSSARY.md` in this format. A glossary gives one term for each concept that
-readers of a project have to tell apart, defines the term, and lists the words
-that the project does not use for it. It records decisions, their sources, and
-whether sources outside the project use each term for its concept. The uses of
+`/ai-slop:write-repo-glossary`, write and check `GLOSSARY.md` in this format. A glossary contains one term for each concept that
+readers of a project have to tell apart, the definition of the term, and the
+terms that the project forbids for it. It also contains decisions, their
+sources, and whether authors outside the project use each term for its concept. The uses of
 each term in the text are evidence for a check, so they belong in the
 terminology report (`ai-slop-report.md`), which a later check writes again.
 
@@ -30,7 +30,7 @@ terminology report (`ai-slop-report.md`), which a later check writes again.
    special meaning or uses it for two concepts.
 5. Use the terms of the field. A term should be one that sources outside the
    project use for the concept, and a coined term must have an argument in its
-   row (see Term check).
+   entry (see Term check).
 
 ## Structure
 
@@ -44,7 +44,7 @@ concepts, a table of deprecated terms, and a list of open questions:
 
 ## <Group of concepts>
 
-<Lead sentence, when the rows share a relation>
+<Lead sentence, when the entries share a relation>
 
 | Term | Definition | Code | Source |
 |---|---|---|---|
@@ -63,19 +63,19 @@ concepts, a table of deprecated terms, and a list of open questions:
 
 Do not add separate tables for accepted variants, abbreviations, identifiers,
 decisions, or the status of a definition, or a column of locations where a
-word is used. Each of these belongs in a cell of a concept row or in the
+word is used. Each of these belongs in a cell of an entry or in the
 report.
 
 ### Scope paragraph
 
 One paragraph under the title, without a heading, must contain the following:
 
-- The documents, directories, and kinds of text that the glossary covers, such
+- The documents, directories, and genres that the glossary covers, such
   as the documentation, the code comments, and the messages that users see.
 - The text that keeps its own wording: quotations, identifiers, and records
   that keep the terms of their date, such as a changelog, dated decision
   records, and logs. Name these records by path or pattern (`docs/adr/*`),
-  because the check reads its exemptions from this paragraph.
+  because the check reads its exceptions from this paragraph.
 - The source that takes precedence when sources disagree, such as a codebook, a
   standard, or the wording of the user interface.
 - That a Source cell that starts with "Proposed" marks a definition inferred
@@ -86,13 +86,13 @@ One paragraph under the title, without a heading, must contain the following:
 Each group of concepts must be a `##` section named with a noun phrase in
 sentence case, such as "Builds and releases", "Populations", or "Coding and
 checks".
-Order the sections, and the rows within a section, so that a term is defined
+Order the sections, and the entries within a section, so that a term is defined
 before an entry uses it and a superordinate concept comes before the concepts
-of its kind (ISO 704:2009, 6.3.5). When the rows of a section stand in one relation,
+of its kind (ISO 704:2009, 6.3.5). When the entries of a section stand in one relation,
 such as populations that are each drawn from the one above or the stages of a
-pipeline, order the rows by that relation and state it once in a lead sentence
+pipeline, order the entries by that relation and state it once in a lead sentence
 above the table. Divide a section into `###` subsections only when it covers
-two subsystems or holds more than about 15 rows.
+two subsystems or holds more than about 15 entries.
 
 ### Concept table
 
@@ -106,7 +106,7 @@ column when no code names the concepts, as in the glossary of a paper.
   in a note. An abbreviation and its full form both designate the concept, so
   the full form must be a variant in the Term cell and never the definition
   (ISO 704:2009, 6.1). Two terms that differ only in one qualifier, such as a
-  read lock and a write lock, can share a row.
+  read lock and a write lock, can share an entry.
 - **Definition.** The definition, followed by notes where readers need them.
   Write the definition as one statement that does not form a complete
   sentence. Begin it with the superordinate concept, without an article, and
@@ -116,7 +116,7 @@ column when no code names the concepts, as in the glossary of a paper.
   a phrase such as "having" or "of". The definition must be able to replace the
   term in a sentence of the sources without a loss or change of meaning, which
   is the substitution test (ISO 704:2009, 6.3.4). Its superordinate concept
-  must be a term defined in an earlier row or a word that a general dictionary
+  must be a term defined in an earlier entry or a word that a general dictionary
   defines (ISO 704:2009, 6.3.5). Begin each note with "Note:" and give
   supplementary information (ISO 704:2009, 6.4), such as the distinction from
   a concept that readers confuse with this one, a condition on a variant, or
@@ -140,8 +140,9 @@ column when no code names the concepts, as in the glossary of a paper.
 ### Deficient definitions
 
 A definition with one of these defects needs a revision.
-The definition scans, such as `find_circular_definitions.py`, list the
-candidates that a pattern can find, and the substitution test finds others:
+The definition detectors, such as `find_circular_definitions.py`, list the
+definitions with a defect that a pattern can find, and a reviewer finds others with the
+substitution test:
 
 - It contains its term, or two definitions each contain the term of the other,
   so that a reader who substitutes one for the other cannot finish either
@@ -150,7 +151,7 @@ candidates that a pattern can find, and the substitution test finds others:
   defined concept, as *nonconformity* is of *conformity* (ISO 704:2009, 6.5.4).
 - It defines a second concept on the way, repeats a characteristic of the
   superordinate concept, or lists the kinds of the concept (ISO 704:2009,
-  6.3.5). Give a second concept a row of its own.
+  6.3.5). Give a second concept an entry of its own.
 - It covers how the concept operates or how to use it instead of what it is,
   which makes it an explanation (ISO 704:2009, 6.4.5). That account belongs in
   the documentation that the Source cell lists.
@@ -165,12 +166,12 @@ A concept with a closed set of values, such as states, codes, roles, or
 levels, must get a table with the columns Value and Meaning directly below the
 concept table. A sentence with the name of the concept must introduce the table, and
 the values that the code or the data uses literally must be in code spans. The
-concept row must not list the values again.
+entry must not list the values again.
 
 ### Deprecated terms
 
-A deprecated term is a term that the project does not use, with the preferred
-term to use in its place. A term can be a word or a phrase. The value
+A deprecated term is a term that a project forbids in its texts, listed in its
+glossary with the preferred term to write in its place. A term can be a word or a phrase. The value
 "non-preferred" of the [JATS term status](https://jats.nlm.nih.gov/archiving/tag-library/1.3/attribute/term-status.html)
 reads "This term is deprecated in favor of a preferred term. Deprecated terms
 include obsolete and superseded terms."
@@ -189,8 +190,8 @@ One table for the whole glossary, sorted alphabetically by its first column.
   and the reason in one sentence. A term deprecated in one sense remains
   correct in its other senses, and the cell must contain the sense. For a term
   deprecated only in one spelling of capitals, the cell must contain this
-  restriction, as in "With a capital C", and the scan then matches that
-  spelling only. Do not repeat the exemptions in the scope paragraph.
+  restriction, as in "With a capital C", and the detector then matches that
+  spelling only. Do not repeat the exceptions of the scope paragraph in the cell.
 
 The table must never list a term of the concept tables or a variant of one,
 not even in one sense. When readers use a term for a neighboring concept, as
@@ -204,7 +205,7 @@ lists.
 A bulleted list of the distinctions and choices that the sources leave open.
 Each item must contain the terms, the competing readings with their
 locations, and what would settle the question. Remove a settled question
-from the list, and put the decision into the rows that it changes. Leave out
+from the list, and put the decision into the entries that it changes. Leave out
 the section when no question is open.
 
 ## Existing glossaries
@@ -219,13 +220,13 @@ verdict of the term check fits into the Source cell of any table that has a
 Source column, so an update can add it without a change of the structure.
 
 In a conversion, keep the content of every definition, variant, restriction,
-and decision. Give each old entry a concept row in the group of concepts that
+and decision. Give each old entry a new entry in the group of concepts that
 it belongs to, with the file or section that defines the concept in the
 Source cell. Rewrite each definition in the form of the Definition column, and
 move the other sentences of the old definition into notes, or into the
 documentation that the Source cell lists when a note would only repeat it.
 Move accepted variants and abbreviations into the Term cells, identifier lists
-into the Code cells, decisions into the definitions or the rows of the table
+into the Code cells, decisions into the definitions or the entries of the table
 of deprecated terms that they settle, and a status column into the
 "Proposed," marker. Move the deprecated terms of the old entries into the
 table of deprecated terms with the preferred term and the sense that the old
@@ -254,7 +255,7 @@ The Source cell ends with the verdict of the term check, after the label
 | `narrower` | A source uses the term for a narrower concept, such as one kind of the concept of the glossary. |
 | `broader` | A source uses the term for a broader concept, which includes the concept of the glossary. |
 | `not established` | None of the sources that the search found uses the term for the concept. |
-| `unchecked` | The term check did not run, for example because the client could not search the web or read a page. |
+| `unchecked` | The term check did not run, for example because the agent could not search the web or read a page. |
 
 A Source cell without the label counts as `unchecked`, so that a glossary
 written before the term check stays valid. The verdict determines what
@@ -268,19 +269,20 @@ follows it:
   the concept for which the source uses the term.
 - Nothing follows `not established` and `unchecked`. A term that is
   `not established` may stay only as a coined term. Otherwise, the authors
-  replace it with the term of a source or remove its row.
+  replace it with the term of a source or remove its entry.
 
 ### Coined terms
 
-A coined term is a term that no source outside the project uses for the
-concept. Avoid coined terms. For a concept without an established
+A coined term is a term of a glossary that authors outside the project do not
+use for its concept. Avoid coined terms. For a concept without an established
 term, the text should use its identifier, such as a command, a setting, or a
 class, or describe the concept, and the glossary should not list a term for
-it. A coined term may stay in the glossary or enter it only when no
-established term exists and its row contains a strong argument for it. Its
+it. A coined term may stay in the glossary or enter it only when the field
+does not have an established term for the concept and its entry contains a
+strong argument for it. Its
 Source cell must have this form:
 
-`Coined: <the sources that the search read, and why none of their terms fits>; <why the text needs a term instead of an identifier or a description>; <the defining source in the project, with its location and passage>. Term check: not established`
+`Coined: <the sources read in the search, and why none of their terms fits>; <why the authors need a term instead of an identifier or a description>; <the defining source in the project, with its location and passage>. Term check: not established`
 
 The argument contains a defining source, so the definition of a coined term is
 not inferred from use, and the cell does not start with "Proposed,". A
@@ -300,21 +302,21 @@ skill.
    source.
 2. **Evidence.** Read the page, and copy the evidence with the title, the
    section, and the URL of the source. Note the date on which you read the
-   page for the report of the skill, since the glossary row does not record
+   page for the report of the skill, since the glossary entry does not record
    it.
 3. **Verdict.** Compare the concept of the source with the concept of the
    glossary, and give one of the verdicts.
 4. **Other terms.** Where a source names the concept with another term,
    propose that term with its evidence and its verdict. Never propose a term
-   that no source uses word for word, such as an invented term or a term
+   that authors outside the project do not use word for word, such as an invented term or a term
    composed from the words of sources (`G.no-coinages`). Never propose a
    metaphor or a personification either (`G.no-figurative-language`), even
    when a source uses it as a name.
 5. **Record.** Write each verdict with its source into the Source cell, and
-   run the term-check scans, such as `find_unknown_verdicts.py`. They list
+   run the term-check detectors, such as `find_unknown_verdicts.py`. They list
    each Source cell that does not have the form of its verdict, such as a cell with a quoted
    sentence that does not contain the term. Ask the authors before you replace
-   the term of a row with the term of a source, and before you remove the row
+   the term of an entry with the term of a source, and before you remove the entry
    of a term that is `not established`. For each term of a source that the
    authors accept, change the Term cell, and move the old term into the table
    of deprecated terms, with the source in the reason.

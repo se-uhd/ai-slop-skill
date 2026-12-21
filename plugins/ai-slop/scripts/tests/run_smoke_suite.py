@@ -48,7 +48,8 @@ def test_skills_serve_the_slash_commands():
 
 
 def test_skill_commands_from_another_project():
-    """Installed helpers keep finding their plugin without a client env var,
+    """Installed helper scripts find their plugin without an environment
+    variable of an agentic coding tool,
     and document discovery stays in the user's project, even with spaces."""
     with tempfile.TemporaryDirectory() as d:
         bundle = Path(d) / 'installed plugin'
@@ -176,7 +177,7 @@ def test_find_latex_root_root_with_includes():
 
 # ---------- check_trope_catalog.py, update_trope_catalog_baseline.py ----------
 
-# A body structured like the catalog: an H1 first, then enough `## ` trope
+# A body structured like the trope catalog: an H1 first, then enough `## ` trope
 # headings for check_trope_catalog.looks_like_catalog. Each trope carries an
 # apostrophe so the HTML unwrapping is exercised.
 CATALOG = '# AI Writing Tropes to Avoid\n\nintro\n\n' + ''.join(
@@ -226,10 +227,10 @@ def _run_check(argv, fetched):
 
 def test_check_trope_catalog_reports_the_changes_of_the_catalog():
     """update_trope_catalog_baseline.py writes a baseline of hashes without
-    the text of the catalog. A catalog that matches it exits 0. A new, a
-    changed, and a removed entry and a changed status line are reported with
-    exit 1, the text of a new or changed entry follows its line, and the update
-    keeps the keys of the entries that remain."""
+    the text of the trope catalog. A trope catalog that matches it exits 0. A
+    new, a changed, and a removed entry and a changed status line are reported
+    with exit 1, the text of a new or changed entry follows its line, and the
+    update keeps the rule IDs of the entries that remain."""
     import json
     with tempfile.TemporaryDirectory() as d:
         baseline = Path(d) / 'baseline.json'
@@ -237,7 +238,7 @@ def test_check_trope_catalog_reports_the_changes_of_the_catalog():
         assert rc == 0 and out == '' and 'wrote' in err, f"update: rc={rc} err={err!r}"
         data = json.loads(baseline.read_text(encoding='utf-8'))
         assert [e['name'] for e in data['entries']] == [f'Trope {i}' for i in range(6)], data
-        assert "One's trope" not in baseline.read_text(encoding='utf-8'), "baseline holds catalog text"
+        assert "One's trope" not in baseline.read_text(encoding='utf-8'), "the baseline contains text of the trope catalog"
         assert all(e['status'] == '`new` · Cat' and e['keys'] == [] for e in data['entries']), data
         data['entries'][1]['keys'] = ['G.one-term']
         data['entries'][3]['keys'] = ['G.refer-back']
@@ -268,10 +269,11 @@ def test_check_trope_catalog_reports_the_changes_of_the_catalog():
 
 
 def test_tropes_baseline_maps_every_entry_to_rules():
-    """Each entry of scripts/trope-catalog-baseline.json names the rules that adapt
-    it, or has a note on why no rule adapts it, and each key names a rule of
-    the general rule set. The baseline holds the name, the status line, and the
-    hash of each entry, and no other text of the catalog."""
+    """Each entry of scripts/trope-catalog-baseline.json has the rule IDs of
+    the rules that adapt it, or a note on why the general rule set does not
+    adapt it, and each rule ID belongs to a rule of the general rule set. The
+    baseline contains the name, the status line, and the hash of each entry,
+    and no other text of the trope catalog."""
     import json
     data = json.loads((TROPES_CHECKER.parent / 'trope-catalog-baseline.json').read_text(encoding='utf-8'))
     text = (SCRIPTS.parent / 'shared' / 'rules-general.md').read_text(encoding='utf-8')
@@ -333,7 +335,7 @@ def test_check_trope_catalog_preserves_network_error_details():
         assert rc == 3 and out == '', f'{expected}: rc={rc}, stdout={out!r}'
         assert expected in err, f'{expected}: diagnostic lost: {err!r}'
         assert '--file <path>' in err, f'{expected}: local copy option missing'
-        assert 'no valid catalog' not in err, f'{expected}: transport failure called invalid content'
+        assert 'does not contain a valid trope catalog' not in err, f'{expected}: transport failure called invalid content'
 
 
 def test_check_trope_catalog_reports_response_failures():
@@ -342,7 +344,7 @@ def test_check_trope_catalog_reports_response_failures():
     for body, expected in [
         (b' \n\t', 'empty response'),
         (b'x' * (catalog.MAX_BYTES + 1), 'response exceeds'),
-        (b'<!doctype html><html>Not the catalog</html>', 'response has no valid catalog'),
+        (b'<!doctype html><html>Not the catalog</html>', 'the response does not contain a valid trope catalog'),
     ]:
         rc, out, err, _, _ = _run_check_response(response=body)
         assert rc == 3 and out == '', f'{expected}: rc={rc}, stdout={out!r}'
@@ -355,12 +357,12 @@ def test_check_trope_catalog_reports_response_failures():
 
 
 def test_check_trope_catalog_downloader_keeps_the_request_contract():
-    """The script requests the catalog from tropes.fyi with a timeout and
+    """The script requests the trope catalog from tropes.fyi with a timeout and
     with a User-Agent that names the plugin, since the site answers the
     default agent of urllib with HTTP 403."""
     rc, out, err, opened, _ = _run_check_response(response=RENDERED_PAGE.encode())
     assert rc == 1 and out.startswith('new: Trope 0\n'), f'download: rc={rc}, stdout={out!r}'
-    assert 'sha256' in err and 'error:' not in err, err
+    assert 'sha256' in err and 'failed' not in err, err
     request = opened.call_args.args[0]
     assert request.full_url == 'https://tropes.fyi/tropes-md', request.full_url
     agent = request.get_header('User-agent') or ''
@@ -370,10 +372,11 @@ def test_check_trope_catalog_downloader_keeps_the_request_contract():
 
 
 def test_check_trope_catalog_extracts_the_catalog():
-    """The site serves the catalog inside an HTML page, whose download link
-    carries the same bytes as its <pre> block in a percent-encoded or base64
-    data URI. A page without the link still renders the catalog in <pre>.
-    Each form gives the same report as the plain catalog."""
+    """The site serves the trope catalog inside an HTML page. The download
+    link of the page has the same bytes as its <pre> block in a
+    percent-encoded or base64 data URI, and a page without the link still has
+    the trope catalog in <pre>. Each form gives the same output as the plain
+    trope catalog."""
     import base64
     with tempfile.TemporaryDirectory() as d:
         base = f'--baseline={Path(d) / "b.json"}'
@@ -390,9 +393,9 @@ def test_check_trope_catalog_extracts_the_catalog():
 
 
 def test_check_trope_catalog_rejects_bodies_without_the_catalog_structure():
-    # An error page, a plain-text error, a JSON error body, and an error page
-    # that happens to carry a <pre> block must all be rejected. Only a body
-    # with an H1 and the trope headings is the catalog.
+    # An HTML page of an HTTP failure, a plain-text 503, a JSON failure body,
+    # and a failure page with a <pre> block must all be rejected. Only a body
+    # with an H1 and the trope headings is the trope catalog.
     bodies = {
         'error page': '<!DOCTYPE html><html><body><h1>502 Bad Gateway</h1></body></html>',
         'plain-text 503': 'Service Unavailable\n',
@@ -404,7 +407,7 @@ def test_check_trope_catalog_rejects_bodies_without_the_catalog_structure():
     with tempfile.TemporaryDirectory() as d:
         for name, body in bodies.items():
             rc, out, err = _run_check(['check_trope_catalog.py', f'--baseline={Path(d) / "b.json"}'], body)
-            assert rc == 3 and out == '' and 'no valid catalog' in err, (name, rc, err)
+            assert rc == 3 and out == '' and 'does not contain a valid trope catalog' in err, (name, rc, err)
 
 
 def test_check_trope_catalog_reads_a_local_copy_like_the_download():
@@ -425,7 +428,7 @@ def test_check_trope_catalog_reads_a_local_copy_like_the_download():
         got = _run_check(['check_trope_catalog.py', base, '--file', str(head), f'--file={tail}'], None)
         assert got == download, f"two files: {got!r}"
         rc, out, err = _run_check(['check_trope_catalog.py', base, '--file', str(tail), '--file', str(head)], None)
-        assert rc == 3 and out == '' and 'no valid catalog' in err, f"reversed order: rc={rc} err={err!r}"
+        assert rc == 3 and out == '' and 'does not contain a valid trope catalog' in err, f"reversed order: rc={rc} err={err!r}"
         result = subprocess.run([PYTHON, str(TROPES_CHECKER), base, '--file', str(whole)],
                                 capture_output=True, text=True)
         got = (result.returncode, result.stdout, result.stderr)
@@ -459,8 +462,8 @@ def test_check_trope_catalog_rejects_malformed_local_copies():
 
 
 def test_skills_do_not_load_the_catalog():
-    """The general rule set adapts the catalog, so no skill and no helper of the
-    plugin fetches it or takes a --tropes option."""
+    """The general rule set adapts the trope catalog, so no skill and no helper
+    script of the plugin fetches it or takes a --tropes option."""
     plugin = SCRIPTS.parent
     assert not (SCRIPTS / 'fetch_tropes.py').exists(), "fetch_tropes.py is back in the plugin"
     for path in sorted(plugin.rglob('*')):
@@ -468,7 +471,7 @@ def test_skills_do_not_load_the_catalog():
             continue
         text = path.read_text(encoding='utf-8')
         for marker in ('fetch_tropes', '--tropes', 'tropes.fyi/tropes-md', 'AI Writing Tropes to Avoid'):
-            assert marker not in text, f"{path.relative_to(plugin)}: loads the catalog ({marker})"
+            assert marker not in text, f"{path.relative_to(plugin)}: loads the trope catalog ({marker})"
 
 
 # ---------- check_bib_fields.py ----------
@@ -533,7 +536,7 @@ def test_check_bib_fields_flags_only_missing():
         assert 'biblatex-only' not in joined, f"bib: unknown @online was flagged: {lines!r}"
         # Fixture has 5 standard-BibTeX entries (article good/bad, inproceedings bad,
         # misc, book), and @online and @string are skipped. Of the 5, 2 are flagged.
-        assert 'checked 5 entries across 1 file(s), 2 missing-field issue(s)' in err, \
+        assert 'checked 5 entries across 1 file(s), 2 with missing fields' in err, \
             f"bib: stderr summary missing or wrong: {err!r}"
 
 
@@ -551,17 +554,17 @@ def test_check_bib_fields_summary_on_clean_input():
         rc, out, err = run('check_bib_fields.py', str(bib))
         assert rc == 0, f"clean bib: rc={rc} err={err!r}"
         assert out == '', f"clean bib: expected empty stdout, got {out!r}"
-        assert 'checked 1 entries across 1 file(s), 0 missing-field issue(s)' in err, \
+        assert 'checked 1 entries across 1 file(s), 0 with missing fields' in err, \
             f"clean bib: stderr summary missing or wrong: {err!r}"
 
 
 def test_check_bib_fields_all_unreadable_exits_2():
-    # No path can be read -> the run scanned nothing and must fail loudly (rc 2),
-    # not report a clean "0 issues" with rc 0.
+    # No path can be read -> the detector searched nothing and must fail loudly (rc 2),
+    # not report a clean "0 with missing fields" with rc 0.
     with tempfile.TemporaryDirectory() as d:
         rc, out, err = run('check_bib_fields.py', str(Path(d) / 'missing.bib'))
         assert rc == 2, f"unreadable bib: rc={rc} err={err!r}"
-        assert 'none of the 1 path(s)' in err, f"unreadable bib: no error line: {err!r}"
+        assert 'cannot read any of the 1 path(s)' in err, f"unreadable bib: message on the unreadable path missing: {err!r}"
 
 
 def test_check_bib_fields_partial_read_exits_0():
@@ -610,7 +613,8 @@ A non-cite command \\textbf{not, a, cite} must not flag.
 
 
 def citation_rows(*args):
-    """Run both citation scans and return their stdout lines and stderr."""
+    """Run both citation detectors and return their stdout lines and
+    stderr."""
     lines, errs = [], []
     for script in ('find_citations_of_three_or_more_works.py', 'find_ungrounded_citations.py'):
         rc, out, err = run(script, *args)
@@ -620,7 +624,7 @@ def citation_rows(*args):
     return lines, errs
 
 
-def test_citation_scans_basic():
+def test_citation_detectors_basic():
     with tempfile.TemporaryDirectory() as d:
         tex = Path(d) / 'paper.tex'
         write(tex, CITE_FIXTURE)
@@ -655,19 +659,19 @@ def test_citation_scans_basic():
         # Missing-grounding: every considered citation without a grounding comment.
         # (a,b), (x,y,z), (textcite-cluster,more,three), (bib1,bib2,bib3),
         # (cap1,cap2,cap3), (star1,star2,star3) = 6.
-        assert ('considered 10 cite call(s) across 1 file(s); 5 row(s) '
+        assert ('considered 10 cite call(s) across 1 file(s); 5 finding(s) '
                 '[citation-of-three-or-more-works=5]') in err, f"cite: stderr summary missing or wrong: {err!r}"
-        assert ('considered 10 cite call(s) across 1 file(s); 6 row(s) '
+        assert ('considered 10 cite call(s) across 1 file(s); 6 finding(s) '
                 '[ungrounded-citation=6]') in missing_err, f"cite: stderr summary missing or wrong: {missing_err!r}"
 
 
-def test_citation_scans_no_issues():
+def test_citation_detectors_clean_file():
     with tempfile.TemporaryDirectory() as d:
         tex = Path(d) / 'clean.tex'
         write(tex, 'A clean cite~\\cite{ok}. % GROUNDING: "ok says hi"\n')
         lines, errs = citation_rows(str(tex))
         assert lines == [], f"clean cite: expected empty stdout, got {lines!r}"
-        assert all('considered 1 cite call(s) across 1 file(s); 0 row(s)' in err for err in errs), \
+        assert all('considered 1 cite call(s) across 1 file(s); 0 finding(s)' in err for err in errs), \
             f"clean cite: stderr summary missing or wrong: {errs!r}"
 
 
@@ -694,7 +698,7 @@ def test_find_ungrounded_citations_per_key_grounding_not_flagged():
         rc, out, err = run('find_ungrounded_citations.py', str(tex))
         assert rc == 0, f"per-key grounding: rc={rc} err={err!r}"
         assert out == '', f"per-key grounding falsely flagged missing: {out!r}"
-        assert '0 row(s) [ungrounded-citation=0]' in err, f"per-key grounding: stderr summary: {err!r}"
+        assert '0 finding(s) [ungrounded-citation=0]' in err, f"per-key grounding: stderr summary: {err!r}"
 
 
 def test_find_citations_of_three_or_more_works_optional_args():
@@ -711,13 +715,13 @@ def test_find_citations_of_three_or_more_works_optional_args():
             f"optargs: cluster not detected: {lines!r}"
 
 
-def test_citation_scans_truncate_respects_120_chars():
+def test_citation_detectors_truncate_respects_120_chars():
     long_line = 'A long line with text ' * 20 + '\\cite{a, b, c}'
     with tempfile.TemporaryDirectory() as d:
         tex = Path(d) / 'paper.tex'
         write(tex, long_line + '\n')
         lines, _ = citation_rows(str(tex))
-        assert len(lines) == 2, f"truncate: expected a row of each scan: {lines!r}"
+        assert len(lines) == 2, f"truncate: expected a finding of each detector: {lines!r}"
         for line in lines:
             parts = line.split('\t')
             assert len(parts) == 4, f"truncate: bad TSV ({len(parts)} cols): {line!r}"
@@ -728,21 +732,21 @@ def test_citation_scans_truncate_respects_120_chars():
                 f"truncate: long line should end with ...: {context!r}"
 
 
-def test_citation_scans_all_unreadable_exits_2():
+def test_citation_detectors_all_unreadable_exits_2():
     # The original failure mode: a whole file list collapsed into one over-long,
     # unreadable argument. Nothing gets scanned, so the run must exit 2 (with a
-    # shell-quoting hint), not exit 0 with a misleading "0 issues" summary.
+    # shell-quoting hint), not exit 0 with a misleading "0 finding(s)" summary.
     joined = ' '.join(f'file{i}.tex' for i in range(60))
     for script in ('find_citations_of_three_or_more_works.py', 'find_ungrounded_citations.py'):
         rc, out, err = run(script, joined)
         assert rc == 2, f"unreadable cite arg: {script}: rc={rc} err={err!r}"
-        assert 'none of the 1 path(s)' in err, f"unreadable cite arg: {script}: no error line: {err!r}"
+        assert 'cannot read any of the 1 path(s)' in err, f"unreadable cite arg: {script}: message on the unreadable path missing: {err!r}"
         assert 'hint:' in err, f"unreadable cite arg: {script}: missing shell-quoting hint: {err!r}"
         rc, out, err = run(script)
         assert rc == 2 and f'usage: {script}' in err, f"no arguments: {script}: rc={rc} err={err!r}"
 
 
-def test_citation_scans_partial_read_exits_0():
+def test_citation_detectors_partial_read_exits_0():
     # One readable file plus one missing file is a partial success: the missing
     # path is warned about, but the run still exits 0 because something was read.
     with tempfile.TemporaryDirectory() as d:
@@ -811,11 +815,11 @@ def test_lint_markdown_multiple_h1():
 
 
 def test_check_baseline_passes_on_bundled_yaml():
-    # check_baseline.py is synced from the upstream pymarkdown-skill repo
-    # (alongside lint_markdown.py and refresh_vendored_code.py) and asserts that
-    # lint_markdown.yaml still carries the upstream baseline lint config.
-    # Run it here so the upstream-owned guard stays exercised and a yaml edit
-    # that drops the baseline fails the suite.
+    # check_baseline.py comes from the pymarkdown-skill repository, as
+    # lint_markdown.py and refresh_vendored_code.py do, and checks that
+    # lint_markdown.yaml still contains the lint configuration of that
+    # repository. The suite runs it, so that an edit of the YAML file that
+    # removes part of that configuration fails the suite.
     rc, out, err = run('check_baseline.py')
     assert rc == 0, f"check_baseline: rc={rc} out={out!r} err={err!r}"
     assert 'baseline ok' in err, f"check_baseline: unexpected output: {err!r}"
@@ -830,32 +834,42 @@ def test_lint_markdown_blanks_around_headings():
         assert 'md022' in out, f"md022: missing: {out!r}"
 
 
-def test_lint_markdown_issue_block_missing_label():
-    content = (b"# AI Slop Review\n\n## Issues by section\n\n"
-               b"### Abstract\n\n#### Issue 1\n"
-               b"- **Rule:** test\n- **Location:** foo.tex:1\n"
-               b"- **Quote:** bar\n")
-    with tempfile.TemporaryDirectory() as d:
-        p = _write_md(d, 'ai-slop-report.md', content)
-        rc, out, err = run('lint_markdown.py', str(p))
-        assert rc == 1, f"issue: rc={rc}"
-        assert 'issue-block-without-label' in out, \
-            f"issue: rule missing: {out!r}"
-        assert 'Suggested change' in out, \
-            f"issue: missing label name not mentioned: {out!r}"
+def test_lint_markdown_violation_block_missing_label():
+    """A violation block of a review report without one of the four labels
+    gives a finding, under the headings of this release and under the
+    headings `## Issues by section`, `## Issues by file`, and `#### Issue N`
+    of the review reports up to 2026-12_rev16."""
+    for section, block in (('Violations by section', 'Violation'), ('Violations by file', 'Violation'),
+                           ('Issues by section', 'Issue'), ('Issues by file', 'Issue')):
+        content = (f"# AI Slop Review\n\n## {section}\n\n"
+                   f"### Abstract\n\n#### {block} 1\n"
+                   "- **Rule:** test\n- **Location:** foo.tex:1\n"
+                   "- **Quote:** bar\n").encode()
+        with tempfile.TemporaryDirectory() as d:
+            p = _write_md(d, 'ai-slop-report.md', content)
+            rc, out, err = run('lint_markdown.py', str(p))
+            assert rc == 1, f"{block}: rc={rc}"
+            assert 'violation-block-without-label' in out, \
+                f"{block}: rule missing: {out!r}"
+            assert 'Suggested change' in out, \
+                f"{block}: missing label name not mentioned: {out!r}"
 
 
-def test_lint_markdown_issue_block_clean_passes():
+def test_lint_markdown_violation_block_clean_passes():
+    """A violation block with the four labels passes, under the new and the
+    old headings."""
     # Heading-to-list spacing satisfies MD022/MD032 (blank lines around
     # headings and lists), so only the schema check is under test here.
-    content = (b"# AI Slop Review\n\n## Issues by section\n\n"
-               b"### Abstract\n\n#### Issue 1\n\n"
-               b"- **Rule:** test\n- **Location:** foo.tex:1\n"
-               b"- **Quote:** bar\n- **Suggested change:** baz\n")
-    with tempfile.TemporaryDirectory() as d:
-        p = _write_md(d, 'ai-slop-report.md', content)
-        rc, out, err = run('lint_markdown.py', str(p))
-        assert rc == 0, f"clean issue: rc={rc} out={out!r}"
+    for section, block in (('Violations by section', 'Violation'), ('Violations by file', 'Violation'),
+                           ('Issues by section', 'Issue'), ('Issues by file', 'Issue')):
+        content = (f"# AI Slop Review\n\n## {section}\n\n"
+                   f"### Abstract\n\n#### {block} 1\n\n"
+                   "- **Rule:** test\n- **Location:** foo.tex:1\n"
+                   "- **Quote:** bar\n- **Suggested change:** baz\n").encode()
+        with tempfile.TemporaryDirectory() as d:
+            p = _write_md(d, 'ai-slop-report.md', content)
+            rc, out, err = run('lint_markdown.py', str(p))
+            assert rc == 0, f"clean {block}: rc={rc} out={out!r}"
 
 
 def test_lint_markdown_writing_md_second_h1():
@@ -899,7 +913,7 @@ def test_fix_markdown_normalizes():
             f"fix: still has >2 consecutive blank lines: {fixed!r}"
 
 
-def test_fix_markdown_preserves_structural_issues():
+def test_fix_markdown_keeps_structural_findings():
     # MD025 (multiple top-level headings) is not auto-fixable, so it
     # survives the fix and is still reported by the lint after it.
     content = b"# One\n\nbody\n\n# Two\n\nmore\n"
@@ -908,7 +922,7 @@ def test_fix_markdown_preserves_structural_issues():
         rc, out, err = run('fix_markdown.py', str(p))
         assert rc == 1, f"fix-structural: rc={rc}"
         assert 'md025' in out, \
-            f"fix-structural: structural issue lost: {out!r}"
+            f"fix-structural: structural finding lost: {out!r}"
 
 
 def test_lint_markdown_unreadable_exits_2():
@@ -917,7 +931,7 @@ def test_lint_markdown_unreadable_exits_2():
     with tempfile.TemporaryDirectory() as d:
         rc, out, err = run('lint_markdown.py', str(Path(d) / 'missing.md'))
         assert rc == 2, f"missing md: rc={rc} err={err!r}"
-        assert 'cannot read' in err, f"missing md: no error line: {err!r}"
+        assert 'cannot read' in err, f"missing md: message on the unreadable path missing: {err!r}"
 
 
 # ---------- version-string consistency ----------
@@ -929,8 +943,8 @@ def test_version_strings_in_sync():
     review-document/references/report-template.md. write_global_writing_rules.py
     and write_project_writing_rules.py read the version from plugin.json.
 
-    Guards against the drift seen at rev7, where SKILL.md files got bumped but the
-    two manifests were left behind. Rule 4 of the release protocol in AGENTS.md
+    Guards against a release in which the SKILL.md files got the new version
+    string but the two manifests did not. Rule 4 of the release protocol in AGENTS.md
     lists the files that this test enforces.
     """
     import json
@@ -971,7 +985,7 @@ def test_version_strings_in_sync():
           m.group(1) if m else None)
 
     assert not mismatches, (
-        "Version drift detected (see rule 4 of the release protocol in AGENTS.md):\n  "
+        "The version strings differ (see rule 4 of the release protocol in AGENTS.md):\n  "
         + "\n  ".join(mismatches)
     )
 
@@ -1105,7 +1119,7 @@ def test_detect_scope_commented_tex_is_not_latex():
 
 
 def test_detect_scope_ambiguous_roots_are_latex():
-    # Two candidate roots are still LaTeX source, so the scope is latex.
+    # Two possible roots are still LaTeX source, so the scope is latex.
     with tempfile.TemporaryDirectory() as d:
         write(Path(d) / 'a.tex', LATEX_BODY)
         write(Path(d) / 'b.tex', LATEX_BODY)
@@ -1214,7 +1228,7 @@ def test_extract_repo_text_skips_lockfile_and_binary():
 
 
 def test_extract_repo_text_walk_prunes_denylisted_dirs():
-    # A plain temp dir is not a git work tree, so list_files falls back to os.walk
+    # A plain temp dir is not a git working tree, so list_files falls back to os.walk
     # and must prune build/ and node_modules/.
     with tempfile.TemporaryDirectory() as d:
         write(Path(d) / 'keep.md', 'kept prose\n')
@@ -1669,7 +1683,7 @@ def test_find_deprecated_terms_matches_the_table_of_deprecated_terms():
                          ('4', 'dev build', 'test build'), ('7', 'VM', 'production server')}, \
             f"glossary: wrong warnings: {sorted(found)!r}"
         assert 'GLOSSARY.md:' not in out, f"glossary: the glossary itself was listed: {out!r}"
-        assert '4 row(s) in 1 file(s)' in err, f"glossary: summary wrong: {err!r}"
+        assert '4 finding(s) in 1 file(s)' in err, f"glossary: summary wrong: {err!r}"
 
 
 def test_find_deprecated_terms_reads_other_formats():
@@ -1713,7 +1727,7 @@ def test_find_deprecated_terms_reads_other_formats():
             ['0', '0', 'level', 'value', 'setting, level (for the value of a degree of freedom); One word.'],
             ['0', '0', 'log in', 'sign in', 'log in, login (for the act)'],
             ['0', '0', 'login', 'sign in', 'log in, login (for the act)'],
-            ['0', '0', 'ai', 'AI', '']], f"older formats: wrong rows: {out!r}"
+            ['0', '0', 'ai', 'AI', '']], f"older formats: wrong findings: {out!r}"
 
 
 def test_find_deprecated_terms_reads_extract_repo_text_output_from_stdin():
@@ -1727,7 +1741,7 @@ def test_find_deprecated_terms_reads_extract_repo_text_output_from_stdin():
                                   f'--root={d}', '--exclude=CHANGELOG.md')
         assert rc == 0, f"stdin: rc={rc} err={err!r}"
         paths = [row[0] for row in _glossary_rows(out)]
-        assert paths == ['docs/build.md:8', 'src/app.py:20'], f"stdin: wrong rows: {out!r}"
+        assert paths == ['docs/build.md:8', 'src/app.py:20'], f"stdin: wrong findings: {out!r}"
         rc, out, err = _run_stdin('find_deprecated_terms.py', scan, str(Path(d) / 'GLOSSARY.md'),
                                   f'--root={d}', '--counts')
         assert rc == 0, f"counts: rc={rc} err={err!r}"
@@ -1735,7 +1749,7 @@ def test_find_deprecated_terms_reads_extract_repo_text_output_from_stdin():
                                        ['1', '1', 'package', 'bundle', 'For the archive.'],
                                        ['0', '0', 'dev build', 'test build', 'One name for the build.'],
                                        ['0', '0', 'VM', 'production server', 'The machine.']], \
-            f"counts: wrong rows: {out!r}"
+            f"counts: wrong findings: {out!r}"
 
 
 def test_find_deprecated_terms_skips_terms_and_identifier_references():
@@ -1809,7 +1823,7 @@ def test_find_terms_listed_as_deprecated():
             rc, out, err = run('find_terms_listed_as_deprecated.py', str(Path(d) / 'GLOSSARY.md'))
             rows = [(row[0].rsplit(':', 1)[1], row[1], row[2]) for row in _glossary_rows(out)]
             assert rc == 0 and rows == [(line, 'term-listed-as-deprecated', 'rating')] \
-                and '1 row(s) [term-listed-as-deprecated=1]' in err, f"{name}: rc={rc} out={out!r} err={err!r}"
+                and '1 finding(s) [term-listed-as-deprecated=1]' in err, f"{name}: rc={rc} out={out!r} err={err!r}"
         write(Path(d) / 'GLOSSARY.md', table)
         rc, out, err = run('find_deprecated_terms.py', str(Path(d) / 'GLOSSARY.md'), str(Path(d) / 'doc.md'))
         system = [row[0] for row in _glossary_rows(out) if row[1] == 'system']
@@ -1817,7 +1831,7 @@ def test_find_terms_listed_as_deprecated():
             f"lowercase: system matched SYSTEM or conflicted with it: {out!r} {err!r}"
         write(Path(d) / 'GLOSSARY.md', GLOSSARY_FORMAT)
         rc, out, err = run('find_terms_listed_as_deprecated.py', str(Path(d) / 'GLOSSARY.md'))
-        assert rc == 0 and not out and '0 row(s)' in err, f"format example: rc={rc} err={err!r}"
+        assert rc == 0 and not out and '0 finding(s)' in err, f"format example: rc={rc} err={err!r}"
         rc, out, err = run('find_terms_listed_as_deprecated.py', str(Path(d) / 'GLOSSARY.md'), '--counts')
         assert rc == 2 and 'usage: find_terms_listed_as_deprecated.py' in err, f"usage: rc={rc} err={err!r}"
     for name in GLOSSARY_SKILLS:
@@ -1836,7 +1850,7 @@ def test_find_terms_listed_as_deprecated():
 
 
 def definition_rows(glossary, scripts):
-    """Return the (term, kind) pairs of the rows that the scripts list for a
+    """Return the (term, kind) pairs of the findings of the scripts for a
     glossary, and the stderr of the first script."""
     found, first = set(), None
     for script in scripts:
@@ -1847,14 +1861,14 @@ def definition_rows(glossary, scripts):
     return found, first
 
 
-DEFINITION_SCANS = ('find_leading_articles.py', 'find_definitions_with_several_sentences.py',
+DEFINITION_DETECTORS = ('find_leading_articles.py', 'find_definitions_with_several_sentences.py',
                     'find_circular_definitions.py', 'find_negative_definitions.py')
-TERM_CHECK_SCANS = ('find_unknown_verdicts.py', 'find_verdicts_without_evidence.py',
+TERM_CHECK_DETECTORS = ('find_unknown_verdicts.py', 'find_verdicts_without_evidence.py',
                     'find_quotes_without_the_term.py', 'find_coined_label_mismatches.py')
 
 
-def test_definition_scans_list_deficient_definitions():
-    """The definition scans list the definitions that a pattern marks as
+def test_definition_detectors_list_deficient_definitions():
+    """The definition detectors list the definitions that a pattern marks as
     deficient under ISO 704, in the format and in the older list format,
     ignore a term inside a longer term and the text after "Note:", and pass the
     example of the format. The glossary skills that write or convert a
@@ -1873,24 +1887,24 @@ def test_definition_scans_list_deficient_definitions():
                '  Avoid: cancel.\n')
     with tempfile.TemporaryDirectory() as d:
         write(Path(d) / 'GLOSSARY.md', table)
-        found, err = definition_rows(Path(d) / 'GLOSSARY.md', DEFINITION_SCANS)
+        found, err = definition_rows(Path(d) / 'GLOSSARY.md', DEFINITION_DETECTORS)
         assert found == {
             ('release tag / release', 'circular-definition'), ('undo', 'circular-definition'),
             ('deciduous tree', 'negative-definition'),
             ('test build', 'leading-article'), ('test build', 'definition-with-several-sentences'),
             ('guest', 'leading-article'), ('guest', 'negative-definition')}, f"table: {found!r} {err!r}"
-        assert '7 definition(s); 2 row(s) [leading-article=2]' in err, f"table: summary: {err!r}"
+        assert '7 definition(s); 2 finding(s) [leading-article=2]' in err, f"table: summary: {err!r}"
         write(Path(d) / 'GLOSSARY.md', entries)
-        found, err = definition_rows(Path(d) / 'GLOSSARY.md', DEFINITION_SCANS)
+        found, err = definition_rows(Path(d) / 'GLOSSARY.md', DEFINITION_DETECTORS)
         assert found == {('undo', 'leading-article'), ('undo', 'circular-definition')}, f"entries: {found!r} {err!r}"
         fmt = (SCRIPTS.parent / 'shared' / 'glossary-format.md').read_text(encoding='utf-8')
         example = fmt[fmt.index('## Example'):]
         write(Path(d) / 'GLOSSARY.md', example[example.index('```markdown\n') + len('```markdown\n'):example.rindex('```')])
-        found, err = definition_rows(Path(d) / 'GLOSSARY.md', DEFINITION_SCANS)
+        found, err = definition_rows(Path(d) / 'GLOSSARY.md', DEFINITION_DETECTORS)
         assert not found, f"format example: {found!r}"
     for name in GLOSSARY_SKILLS:
         text = (SCRIPTS.parent / 'skills' / name / 'SKILL.md').read_text(encoding='utf-8')
-        assert all(s.removesuffix('.py') in text for s in DEFINITION_SCANS) and 'G.definition-form' in text, \
+        assert all(s.removesuffix('.py') in text for s in DEFINITION_DETECTORS) and 'G.definition-form' in text, \
             f"{name}: does not check the definitions"
 
 
@@ -1900,11 +1914,12 @@ def _format_example():
     return example[example.index('```markdown\n') + len('```markdown\n'):example.rindex('```')]
 
 
-def test_term_check_scans_check_the_source_cells():
-    """The term check scans read the verdict after "Term check:" in the Source
-    cell of each concept row, count a cell without the label as unchecked, and
-    list each cell that does not have the form of its verdict. The example of
-    the format passes, and every glossary skill runs the scans."""
+def test_term_check_detectors_check_the_source_cells():
+    """The term check detectors read the verdict after "Term check:" in the
+    Source cell of each entry, count a cell without the label as
+    unchecked, and list each cell that does not have the form of its verdict.
+    The example of the format passes, and every glossary skill runs the
+    detectors."""
     link = '[Guide, section 2](https://example.org/guide#s2)'
     rows = [
         ('bundle', f'`a.md:1`, "the archive". Term check: established, {link}, "Two bundles are archives."'),
@@ -1926,7 +1941,7 @@ def test_term_check_scans_check_the_source_cells():
     with tempfile.TemporaryDirectory() as d:
         write(Path(d) / 'GLOSSARY.md', table)
         rows = set()
-        for script in TERM_CHECK_SCANS:
+        for script in TERM_CHECK_DETECTORS:
             rc, out, err = run(script, str(Path(d) / 'GLOSSARY.md'))
             assert rc == 0, f"{script}: rc={rc} err={err!r}"
             rows |= {(row[2], row[1], row[0].rsplit(':', 1)[1]) for row in _glossary_rows(out)}
@@ -1937,13 +1952,13 @@ def test_term_check_scans_check_the_source_cells():
             ('preview', 'coined-label-mismatch', '15')}, f"table: {sorted(rows)!r}"
         rc, out, err = run('find_unknown_verdicts.py', str(Path(d) / 'GLOSSARY.md'))
         assert ('11 term(s) with a Source cell (established 3, narrower 1, broader 1, '
-                'not established 3, unchecked 2); 1 row(s) [unknown-verdict=1]' in err), f"table: summary: {err!r}"
+                'not established 3, unchecked 2); 1 finding(s) [unknown-verdict=1]' in err), f"table: summary: {err!r}"
         write(Path(d) / 'GLOSSARY.md', _format_example())
         rc, out, err = run('find_unknown_verdicts.py', str(Path(d) / 'GLOSSARY.md'))
         assert rc == 0 and not out and ('6 term(s) with a Source cell (established 3, narrower 0, '
                                         'broader 1, not established 0, unchecked 2)' in err), \
             f"format example: rc={rc} {out!r} {err!r}"
-        for script in TERM_CHECK_SCANS[1:]:
+        for script in TERM_CHECK_DETECTORS[1:]:
             rc, out, err = run(script, str(Path(d) / 'GLOSSARY.md'))
             assert rc == 0 and not out, f"format example: {script}: rc={rc} {out!r} {err!r}"
         assert 'example.org' not in _format_example(), "format example: cites a made-up source"
@@ -1954,7 +1969,7 @@ def test_term_check_scans_check_the_source_cells():
     assert '\n## Term check\n' in fmt and '`Term check:`' in fmt, "glossary-format.md: no section Term check"
     for name in GLOSSARY_SKILLS:
         text = (SCRIPTS.parent / 'skills' / name / 'SKILL.md').read_text(encoding='utf-8')
-        assert all(s.removesuffix('.py') in text for s in TERM_CHECK_SCANS), \
+        assert all(s.removesuffix('.py') in text for s in TERM_CHECK_DETECTORS), \
             f"{name}: does not run the term check"
 
 
@@ -1968,10 +1983,10 @@ def test_glossary_scripts_exit_codes():
         assert rc == 2, f"missing glossary: rc={rc} err={err!r}"
         write(Path(d) / 'GLOSSARY.md', GLOSSARY_FORMAT)
         rc, out, err = run('find_deprecated_terms.py', str(Path(d) / 'GLOSSARY.md'), str(Path(d) / 'missing.md'))
-        assert rc == 2 and 'could be read' in err, f"unreadable files: rc={rc} err={err!r}"
+        assert rc == 2 and 'cannot read any of the 1 file(s)' in err, f"unreadable files: rc={rc} err={err!r}"
         rc, out, err = run('find_deprecated_terms.py')
         assert rc == 2 and 'usage' in err, f"no arguments: rc={rc} err={err!r}"
-        for script in ('find_terms_listed_as_deprecated.py',) + DEFINITION_SCANS + TERM_CHECK_SCANS:
+        for script in ('find_terms_listed_as_deprecated.py',) + DEFINITION_DETECTORS + TERM_CHECK_DETECTORS:
             rc, out, err = run(script)
             assert rc == 2 and f'usage: {script}' in err, f"{script}: no arguments: rc={rc} err={err!r}"
             rc, out, err = run(script, str(Path(d) / 'missing.md'))
@@ -2083,7 +2098,7 @@ def _verify(bib, web, *args, dblp=None, sleeps=None):
 
 
 def test_verify_references_compares_an_entry_with_the_record_of_its_doi():
-    # An entry whose DOI resolves is compared with the record: its title, its
+    # An entry with a DOI that resolves is compared with the record: its title, its
     # year, and its venue, where ICSE matches the name of the conference. An
     # entry that matches is not printed. A DOI that neither CrossRef nor
     # doi.org resolves is reported.
@@ -2183,7 +2198,7 @@ def test_verify_references_all_unreadable_exits_2():
     with tempfile.TemporaryDirectory() as d:
         rc, out, err = run('verify_references.py', str(Path(d) / 'missing.bib'))
         assert rc == 2, f"unreadable refs: rc={rc} err={err!r}"
-        assert 'none of the 1 bib file(s)' in err, f"unreadable refs: no error line: {err!r}"
+        assert 'cannot read any of the 1 bib file(s)' in err, f"unreadable refs: message on the unreadable path missing: {err!r}"
 
 
 def test_verify_references_partial_read_exits_0():
@@ -2199,24 +2214,24 @@ def test_verify_references_partial_read_exits_0():
 
 # ---------- structure of the rule sets ----------
 
-RULE_LAYERS = ('rules-general.md', 'rules-scientific.md', 'rules-latex.md',
+RULE_SETS = ('rules-general.md', 'rules-scientific.md', 'rules-latex.md',
                'rules-economist.md', 'rules-ste.md')
 
 
-def test_rule_layers_exist():
+def test_rule_sets_exist():
     """The rules ship as five rule sets plus a rationale doc. The old
     monolithic rules.md must be gone so nothing loads a stale path."""
     shared = SCRIPTS.parent / 'shared'
-    for name in RULE_LAYERS + ('rules-rationale.md',):
+    for name in RULE_SETS + ('rules-rationale.md',):
         assert (shared / name).is_file(), f"missing rule set: {name}"
     assert not (shared / 'rules.md').exists(), \
         "rules.md still present; it was split into the files of the rule sets"
 
 
-def test_rule_layers_lint_clean():
+def test_rule_sets_lint_clean():
     """Each rule set and the rationale doc must pass the Markdown linter."""
     shared = SCRIPTS.parent / 'shared'
-    for name in RULE_LAYERS + ('rules-rationale.md',):
+    for name in RULE_SETS + ('rules-rationale.md',):
         rc, out, err = run('lint_markdown.py', str(shared / name))
         assert rc == 0, f"{name}: lint rc={rc} out={out!r} err={err!r}"
 
@@ -2446,9 +2461,9 @@ def test_extract_cites_claim_stops_at_paragraph_break():
 
 
 def test_extract_cites_multiline_cite():
-    # A \cite with keys spanning lines is caught by the joined-text scan that
-    # extract_cites shares with find_ungrounded_citations. The reported line is the
-    # line the macro starts on.
+    # A \cite with keys spanning lines is caught by the joined-text parser
+    # that extract_cites shares with find_ungrounded_citations. The reported
+    # line is the line the macro starts on.
     import json
     with tempfile.TemporaryDirectory() as d:
         write(Path(d) / 'main.tex',
@@ -2497,7 +2512,7 @@ def test_extract_cites_ambiguous_roots_exits_2():
         write(Path(d) / 'bb.tex', body)
         rc, out, err = run('extract_cites.py', d)
         assert rc == 2, f"ambiguous: rc={rc} out={out!r}"
-        assert 'multiple candidate roots' in err, f"ambiguous: err={err!r}"
+        assert 'several possible roots' in err, f"ambiguous: err={err!r}"
 
 
 # ---------- insert_grounding.py ----------
@@ -2676,7 +2691,7 @@ def test_insert_grounding_cluster_one_comment_per_key_preserves_indent():
 
 
 def test_insert_grounding_resumable_over_absent_keys():
-    # A key absent from quotes is left untouched (counted as 'no result'), so a
+    # A key absent from quotes is left unchanged (counted as 'no result'), so a
     # later run fills it, i.e., the documented resumability over still-ungrounded sites.
     import json
     with tempfile.TemporaryDirectory() as d:
@@ -2688,7 +2703,7 @@ def test_insert_grounding_resumable_over_absent_keys():
         write(Path(d) / 'empty.json', '{}')
         rc, out, err = run('insert_grounding.py', str(extract), str(Path(d) / 'empty.json'))
         assert rc == 0 and 'inserted 0' in err and '1 key(s) with no result' in err, f"resume/1: {err!r}"
-        assert 'GROUNDING' not in tex.read_text(encoding='utf-8'), "resume/1: file should be untouched"
+        assert 'GROUNDING' not in tex.read_text(encoding='utf-8'), "resume/1: file should be unchanged"
         rc, out, err = run('extract_cites.py', d)
         write(extract, out)
         write(Path(d) / 'q.json', json.dumps({'r1': {'quote': 'later'}}))
@@ -2807,10 +2822,10 @@ def test_grounding_comment_block_read_write_agree():
         tex = Path(d) / 'paper.tex'
         write(tex, fixture)
         rc, out, err = run('find_ungrounded_citations.py', str(tex))
-        assert rc == 0, f"block/issues: rc={rc} err={err!r}"
+        assert rc == 0, f"block/findings: rc={rc} err={err!r}"
         missing = [l for l in out.strip().split('\n') if l and '\tungrounded-citation\t' in l]
         assert len(missing) == 1 and '\tmk\t' in missing[0], \
-            f"block/issues: expected exactly mk missing: {missing!r}"
+            f"block/findings: expected exactly mk missing: {missing!r}"
         rc, out, err = run('extract_cites.py', str(tex))
         assert rc == 0, f"block/extract: rc={rc} err={err!r}"
         grounded = {s['keys'][0]: s['grounded'] for s in json.loads(out)['sites']}
@@ -2845,25 +2860,26 @@ GLYPH_FIXTURE = (
 )
 
 
-def test_glyph_scans_count_every_occurrence():
-    # The LLM review pass undercounts em-dashes, so this scan recounts them. All
-    # three (two on a prose line, one in a code comment) must be reported.
+def test_glyph_detectors_count_every_occurrence():
+    # The LLM review pass undercounts em-dashes, so this detector recounts
+    # them. All three (two on a prose line, one in a code comment) must be
+    # reported.
     with tempfile.TemporaryDirectory() as d:
         p = Path(d) / 'doc.md'
         write(p, GLYPH_FIXTURE)
         rc, out, err = run('find_em_dash_glyphs.py', str(p))
         assert rc == 0, f"glyphs: rc={rc} err={err!r}"
         em = [l for l in out.split('\n') if '\tem-dash-glyph\t' in l]
-        assert len(em) == 3, f"glyphs: expected 3 em-dash rows, got {len(em)}: {em!r}"
+        assert len(em) == 3, f"glyphs: expected 3 em-dash findings, got {len(em)}: {em!r}"
         assert any('code comment' in l for l in em), f"glyphs: comment em-dash missed: {em!r}"
-        assert '3 row(s) [em-dash-glyph=3]' in err, f"glyphs: summary wrong: {err!r}"
+        assert '3 finding(s) [em-dash-glyph=3]' in err, f"glyphs: summary wrong: {err!r}"
         rc, out, err = run('find_non_ascii_glyphs.py', str(p))
         assert rc == 0, f"glyphs: rc={rc} err={err!r}"
-        assert '8 row(s) [arrow=2 curly-quote=4 ellipsis=1 non-breaking-space=1]' in err, \
+        assert '8 finding(s) [arrow=2 curly-quote=4 ellipsis=1 non-breaking-space=1]' in err, \
             f"glyphs: summary wrong: {err!r}"
         rc, out, err = run('find_em_dashes.py', str(p))
         assert rc == 0, f"glyphs: rc={rc} err={err!r}"
-        assert '1 row(s) [en-dash=1 hyphens-as-dash=0]' in err, f"glyphs: summary wrong: {err!r}"
+        assert '1 finding(s) [en-dash=1 hyphens-as-dash=0]' in err, f"glyphs: summary wrong: {err!r}"
 
 
 def test_find_em_dash_glyphs_two_on_one_line_distinct_columns():
@@ -2876,7 +2892,7 @@ def test_find_em_dash_glyphs_two_on_one_line_distinct_columns():
         assert locs == [f'{p}:1:3', f'{p}:1:7'], f"cols: wrong locations: {locs!r}"
 
 
-def test_glyph_scans_clean_ascii_file():
+def test_glyph_detectors_clean_ascii_file():
     # `->` is not a tell, and neither is a hyphen on its own.
     with tempfile.TemporaryDirectory() as d:
         p = Path(d) / 'clean.md'
@@ -2885,7 +2901,7 @@ def test_glyph_scans_clean_ascii_file():
             rc, out, err = run(script, str(p))
             assert rc == 0, f"clean: {script}: rc={rc} err={err!r}"
             assert out == '', f"clean: {script}: expected empty stdout, got {out!r}"
-            assert '0 row(s)' in err, f"clean: {script}: summary wrong: {err!r}"
+            assert '0 finding(s)' in err, f"clean: {script}: summary wrong: {err!r}"
 
 
 def test_find_em_dashes_counts_hyphens_as_a_dash():
@@ -2897,7 +2913,7 @@ def test_find_em_dashes_counts_hyphens_as_a_dash():
         rc, out, err = run('find_em_dashes.py', str(p))
         assert rc == 0, f"hyphens: rc={rc} err={err!r}"
         rows = [l for l in out.split('\n') if '\thyphens-as-dash\t' in l]
-        assert len(rows) == 3, f"hyphens: expected 3 rows, got {rows!r}"
+        assert len(rows) == 3, f"hyphens: expected 3 findings, got {rows!r}"
         assert 'hyphens-as-dash=3' in err, f"hyphens: summary wrong: {err!r}"
 
 
@@ -2914,17 +2930,17 @@ def test_find_em_dashes_skips_options_ranges_and_code():
         assert out == '', f"skips: expected empty stdout, got {out!r}"
 
 
-def test_glyph_scans_all_unreadable_exits_2():
+def test_glyph_detectors_all_unreadable_exits_2():
     with tempfile.TemporaryDirectory() as d:
         for script in ('find_em_dash_glyphs.py', 'find_non_ascii_glyphs.py', 'find_em_dashes.py'):
             rc, out, err = run(script, str(Path(d) / 'missing.md'))
             assert rc == 2, f"unreadable: {script}: rc={rc} err={err!r}"
-            assert 'none of the 1 path(s)' in err, f"unreadable: {script}: no error line: {err!r}"
+            assert 'cannot read any of the 1 path(s)' in err, f"unreadable: {script}: message on the unreadable path missing: {err!r}"
         rc, out, err = run('find_em_dash_glyphs.py')
         assert rc == 2 and 'usage: find_em_dash_glyphs.py' in err, f"usage: rc={rc} err={err!r}"
 
 
-def test_glyph_scans_partial_read_exits_0():
+def test_glyph_detectors_partial_read_exits_0():
     with tempfile.TemporaryDirectory() as d:
         p = Path(d) / 'doc.md'
         write(p, 'an em-dash \u2014 here\n')
@@ -2933,7 +2949,8 @@ def test_glyph_scans_partial_read_exits_0():
         assert 'scanned 1 file(s)' in err, f"partial: file count wrong: {err!r}"
 
 
-# ---------- the scans of the Reference rules and of G.no-plus-noun ----------
+# ---------- the detectors of the Reference rules and of G.no-plus-noun
+# ----------
 
 REFERENCE_FIXTURE = (
     'The parser accepts unterminated strings. This causes silent data loss.\n'   # bare This
@@ -2952,16 +2969,16 @@ def test_find_sentence_initial_pronouns_lists_unanchored_pronouns_only():
         rc, out, err = run('find_sentence_initial_pronouns.py', str(p))
         assert rc == 0, f"reference: rc={rc} err={err!r}"
         rows = [l for l in out.split('\n') if '\tsentence-initial-pronoun\t' in l]
-        assert len(rows) == 4, f"reference: expected 4 bare rows, got {len(rows)}: {rows!r}"
+        assert len(rows) == 4, f"reference: expected 4 bare findings, got {len(rows)}: {rows!r}"
         lines = sorted(int(r.split('\t')[0].split(':')[-2]) for r in rows)
-        assert lines == [1, 2, 3, 5], f"reference: rows on wrong lines: {lines!r}"
+        assert lines == [1, 2, 3, 5], f"reference: findings on wrong lines: {lines!r}"
         # anchored demonstratives ("These tests", "These results") are not listed
         assert not any(':3:1\t' in r or ':3:25\t' in r for r in rows), f"reference: anchored listed: {rows!r}"
-        assert '4 row(s) [sentence-initial-pronoun=4]' in err, f"reference: summary wrong: {err!r}"
+        assert '4 finding(s) [sentence-initial-pronoun=4]' in err, f"reference: summary wrong: {err!r}"
         rc, out, err = run('find_summarizing_nouns.py', str(p))
         such = [l for l in out.split('\n') if '\tsummarizing-noun\t' in l]
-        assert len(such) == 1, f"reference: expected 1 summarizing-noun row, got {such!r}"
-        assert '1 row(s) [summarizing-noun=1]' in err, f"reference: summary wrong: {err!r}"
+        assert len(such) == 1, f"reference: expected 1 summarizing-noun finding, got {such!r}"
+        assert '1 finding(s) [summarizing-noun=1]' in err, f"reference: summary wrong: {err!r}"
 
 
 def test_find_sentence_initial_pronouns_skips_dummy_it_and_connectives():
@@ -2984,8 +3001,8 @@ def test_find_sentence_initial_pronouns_skips_latex_comments_and_verbatim():
         rc, out, err = run('find_sentence_initial_pronouns.py', str(p))
         assert rc == 0, f"tex: rc={rc} err={err!r}"
         rows = [l for l in out.split('\n') if l]
-        assert len(rows) == 2, f"tex: expected 2 rows, got {rows!r}"
-        assert rows[0].startswith(f"{p}:2:") and rows[1].startswith(f"{p}:6:"), f"tex: wrong rows: {rows!r}"
+        assert len(rows) == 2, f"tex: expected 2 findings, got {rows!r}"
+        assert rows[0].startswith(f"{p}:2:") and rows[1].startswith(f"{p}:6:"), f"tex: wrong findings: {rows!r}"
 
 
 def test_find_sentence_initial_pronouns_reads_any_s_verb_after_a_singular_demonstrative():
@@ -3004,30 +3021,30 @@ def test_find_sentence_initial_pronouns_reads_any_s_verb_after_a_singular_demons
         assert rows == [['1', '4'], ['1', '27'], ['1', '53']], out
 
 
-REFERENCE_SCANS = ('find_sentence_initial_pronouns.py', 'find_quantifiers_used_as_pronouns.py',
+REFERENCE_DETECTORS = ('find_sentence_initial_pronouns.py', 'find_quantifiers_used_as_pronouns.py',
                    'find_summarizing_nouns.py', 'find_stand_ins.py', 'find_no_plus_noun_phrases.py')
 
 
-def test_reference_scans_clean_file():
+def test_reference_detectors_clean_file():
     with tempfile.TemporaryDirectory() as d:
         p = Path(d) / 'clean.md'
         write(p, 'The warning is disabled by default. These tests were flaky.\n')
-        for script in REFERENCE_SCANS:
+        for script in REFERENCE_DETECTORS:
             rc, out, err = run(script, str(p))
             assert rc == 0, f"clean: {script}: rc={rc} err={err!r}"
             assert out == '', f"clean: {script}: expected empty stdout, got {out!r}"
-            assert '0 row(s)' in err, f"clean: {script}: summary wrong: {err!r}"
+            assert '0 finding(s)' in err, f"clean: {script}: summary wrong: {err!r}"
 
 
-def test_reference_scans_all_unreadable_exits_2():
+def test_reference_detectors_all_unreadable_exits_2():
     with tempfile.TemporaryDirectory() as d:
-        for script in REFERENCE_SCANS:
+        for script in REFERENCE_DETECTORS:
             rc, out, err = run(script, str(Path(d) / 'missing.md'))
             assert rc == 2, f"unreadable: {script}: rc={rc} err={err!r}"
-            assert 'none of the 1 path(s)' in err, f"unreadable: {script}: no error line: {err!r}"
+            assert 'cannot read any of the 1 path(s)' in err, f"unreadable: {script}: message on the unreadable path missing: {err!r}"
 
 
-def test_reference_scans_partial_read_exits_0():
+def test_reference_detectors_partial_read_exits_0():
     with tempfile.TemporaryDirectory() as d:
         p = Path(d) / 'doc.md'
         write(p, 'This shows X.\n')
@@ -3045,7 +3062,7 @@ def test_find_stand_ins_lists_stand_ins():
         rc, out, err = run('find_stand_ins.py', str(p))
         assert rc == 0, f"stand-in: rc={rc} err={err!r}"
         rows = [l for l in out.split('\n') if '\tstand-in\t' in l]
-        assert len(rows) == 6, f"stand-in: expected 6 rows, got {len(rows)}: {rows!r}"
+        assert len(rows) == 6, f"stand-in: expected 6 findings, got {len(rows)}: {rows!r}"
         assert not any(l.startswith(f"{p}:3:") for l in rows), f"stand-in: false positive on line 3: {rows!r}"
         assert 'stand-in=6' in err, f"stand-in: summary wrong: {err!r}"
 
@@ -3064,15 +3081,15 @@ def test_find_quantifiers_used_as_pronouns_lists_sentence_initial_quantifiers():
         assert rc == 0, f"quantifier: rc={rc} err={err!r}"
         rows = [l for l in out.split('\n') if '\tquantifier-used-as-pronoun\t' in l]
         lines = sorted(int(r.split('\t')[0].split(':')[-2]) for r in rows)
-        assert lines == [1, 1, 2, 2, 2, 2], f"quantifier: rows on wrong lines: {rows!r}"
+        assert lines == [1, 1, 2, 2, 2, 2], f"quantifier: findings on wrong lines: {rows!r}"
         assert 'quantifier-used-as-pronoun=6' in err, f"quantifier: summary wrong: {err!r}"
         rc, out, err = run('find_sentence_initial_pronouns.py', str(p))
-        assert rc == 0 and out == '', f"quantifier: pronoun row: {out!r}"
+        assert rc == 0 and out == '', f"quantifier: pronoun finding: {out!r}"
 
 
 def test_find_quantifiers_used_as_pronouns_lists_clause_final_quantifiers():
     # each, both, either, or neither at the end of a clause is a
-    # quantifier-used-as-pronoun row at the column of the quantifier. Either and neither after a word that
+    # quantifier-used-as-pronoun finding at the column of the quantifier. Either and neither after a word that
     # is not a preposition are adverbs, a quantifier after a conjunction is not
     # listed, and a quantifier before its noun is anchored.
     with tempfile.TemporaryDirectory() as d:
@@ -3084,20 +3101,20 @@ def test_find_quantifiers_used_as_pronouns_lists_clause_final_quantifiers():
         assert rc == 0, f"clause-final quantifier: rc={rc} err={err!r}"
         rows = [l.split('\t')[0] for l in out.split('\n') if '\tquantifier-used-as-pronoun\t' in l]
         cols = [tuple(int(x) for x in r.split(':')[-2:]) for r in rows]
-        assert cols == [(1, 64), (1, 81), (2, 9), (3, 13)], f"clause-final quantifier: rows wrong: {rows!r}"
+        assert cols == [(1, 64), (1, 81), (2, 9), (3, 13)], f"clause-final quantifier: findings wrong: {rows!r}"
         assert 'quantifier-used-as-pronoun=4' in err, f"clause-final quantifier: summary wrong: {err!r}"
         rc, _, out = run('scan_files.py', str(p))
         assert out.count('warning: Attach the noun to a quantifier used as a pronoun (G.bare-quantifiers)') == 4, \
-            f"clause-final quantifier: scan_files rows wrong: {out!r}"
+            f"clause-final quantifier: scan_files findings wrong: {out!r}"
 
 
 def test_find_no_plus_noun_phrases_lists_no_before_a_noun_phrase():
     # "no" + noun after have, need, require, a light verb, "there" and a form
-    # of be, or "with" is a no-plus-noun-phrase row at the column of "no". A
+    # of be, or "with" is a no-plus-noun-phrase finding at the column of "no". A
     # word that is not a noun after "no", the forms that G.no-plus-noun keeps,
     # and a sentence-initial "No" are not listed. A listed "no such" is not a
-    # summarizing-noun row as well, and scan_files.py gives each row as a
-    # warning.
+    # summarizing-noun finding as well, and scan_files.py gives each finding as
+    # a warning.
     with tempfile.TemporaryDirectory() as d:
         p = Path(d) / 'doc.md'
         write(p, 'The fix has no effect on the results. The repository needs no change.\n'
@@ -3121,7 +3138,7 @@ def test_find_no_plus_noun_phrases_lists_no_before_a_noun_phrase():
 
 
 def test_find_no_plus_noun_phrases_lists_no_on_the_object_of_a_verb():
-    # "no" + noun after any verb is a no-plus-noun-phrase row, since G.no-plus-noun
+    # "no" + noun after any verb is a no-plus-noun-phrase finding, since G.no-plus-noun
     # negates the verb on the object. "no" after a form of be, a modal, a
     # preposition other than "with", or a word that starts a clause (the
     # subject of a claim about a set) is not listed.
@@ -3137,7 +3154,7 @@ def test_find_no_plus_noun_phrases_lists_no_on_the_object_of_a_verb():
         assert where == [(1, 20), (1, 46)], f"object no-noun: {rows!r}"
 
 
-# ---------- the scans of the STE rule set ----------
+# ---------- the detectors of the STE rule set ----------
 
 SENTENCE_LENGTH_FIXTURE = (
     'The reviewer reads each changed paragraph in the new file and checks every sentence '
@@ -3157,22 +3174,22 @@ SENTENCE_LENGTH_FIXTURE = (
 )
 
 
-STE_SCANS = ('find_long_sentences.py', 'find_consecutive_sentences_of_similar_length.py',
+STE_DETECTORS = ('find_long_sentences.py', 'find_consecutive_sentences_of_similar_length.py',
              'find_passive_verbs.py', 'find_nominalizations.py')
 
 
 def ste_rows(path):
-    """Return the (location, kind) pairs of the rows of the four STE scans on
-    a file, sorted by line and column."""
+    """Return the (location, kind) pairs of the findings of the four STE
+    detectors on a file, sorted by line and column."""
     rows = []
-    for script in STE_SCANS:
+    for script in STE_DETECTORS:
         rc, out, err = run(script, str(path))
         assert rc == 0, f"{script}: rc={rc} err={err!r}"
         rows += [tuple(l.split('\t')[:2]) for l in out.split('\n') if l]
     return sorted(rows, key=lambda r: tuple(int(x) for x in r[0].rsplit(':', 2)[1:]))
 
 
-def test_sentence_scans_count_long_sentences_and_similar_lengths():
+def test_sentence_detectors_count_long_sentences_and_similar_lengths():
     with tempfile.TemporaryDirectory() as d:
         p = Path(d) / 'doc.md'
         write(p, SENTENCE_LENGTH_FIXTURE)
@@ -3181,15 +3198,15 @@ def test_sentence_scans_count_long_sentences_and_similar_lengths():
         rows = [l.split('\t') for l in out.split('\n') if l]
         long_rows = [(r[0], r[2].split(' | ')[0]) for r in rows if r[1] == 'long-sentence']
         assert long_rows == [(f"{p}:1:1", '27 words'), (f"{p}:9:1", '29 words')], \
-            f"sentences: long rows (an abbreviation must not split the last sentence): {long_rows!r}"
-        assert '2 row(s) [long-sentence=2]' in err, f"sentences: summary wrong: {err!r}"
+            f"sentences: long-sentence findings (an abbreviation must not split the last sentence): {long_rows!r}"
+        assert '2 finding(s) [long-sentence=2]' in err, f"sentences: summary wrong: {err!r}"
         rc, out, err = run('find_consecutive_sentences_of_similar_length.py', str(p))
         assert rc == 0, f"sentences: rc={rc} err={err!r}"
         rows = [l.split('\t') for l in out.split('\n') if l]
         stretches = [(r[0], r[2].split(' | ')[0]) for r in rows
                      if r[1] == 'consecutive-sentences-of-similar-length']
         assert stretches == [(f"{p}:3:1", '6/7/8 words')], f"sentences: similar lengths {stretches!r}"
-        assert '1 row(s) [consecutive-sentences-of-similar-length=1]' in err, f"sentences: summary wrong: {err!r}"
+        assert '1 finding(s) [consecutive-sentences-of-similar-length=1]' in err, f"sentences: summary wrong: {err!r}"
 
 
 def test_find_passive_verbs_and_find_nominalizations_list_their_patterns():
@@ -3219,7 +3236,7 @@ def test_find_passive_verbs_and_find_nominalizations_list_their_patterns():
             f"patterns: false positive on line 5: {rows!r}"
 
 
-def test_sentence_scans_skip_non_prose():
+def test_sentence_detectors_skip_non_prose():
     md = ('---\ntitle: The title is generated by the tool\n---\n\n'
           '# A heading is written here and is never counted as a sentence by the scan at all today\n\n'
           'Intro text with `a long inline code span that has many words inside it and keeps on going '
@@ -3255,7 +3272,7 @@ def test_sentence_scans_skip_non_prose():
         assert not any(kind == 'passive-verb' for _, kind in rows), f"skips tex: passive listed: {rows!r}"
 
 
-def test_sentence_scans_read_table_cells():
+def test_sentence_detectors_read_table_cells():
     """The STE rule set covers table cells, so each body cell is a paragraph of
     its own. The header row is skipped, a sentence does not run across cells,
     and rows are not compared for uniform runs."""
@@ -3289,22 +3306,21 @@ def test_sentence_scans_read_table_cells():
             f"tex table: {rows!r}"
 
 
-def test_sentence_scans_usage_and_unreadable_paths():
-    for script in STE_SCANS:
+def test_sentence_detectors_usage_and_unreadable_paths():
+    for script in STE_DETECTORS:
         rc, out, err = run(script)
         assert rc == 2 and 'usage' in err, f"no args: {script}: rc={rc} err={err!r}"
         with tempfile.TemporaryDirectory() as d:
             rc, out, err = run(script, str(Path(d) / 'missing.md'))
-            assert rc == 2 and 'none of the 1 path(s)' in err, f"unreadable: {script}: rc={rc} err={err!r}"
+            assert rc == 2 and 'cannot read any of the 1 path(s)' in err, f"unreadable: {script}: rc={rc} err={err!r}"
             p = Path(d) / 'doc.md'
             write(p, 'One sentence.\n')
             rc, out, err = run(script, str(p), str(Path(d) / 'gone.md'))
             assert rc == 0 and 'scanned 1 file(s)' in err, f"partial: {script}: rc={rc} err={err!r}"
 
 
-# ---------- rule keys ----------
+# ---------- rule IDs ----------
 
-LAYERS = RULE_LAYERS
 LAYER_PREFIX = {'rules-general.md': 'G', 'rules-scientific.md': 'S',
                 'rules-latex.md': 'L', 'rules-economist.md': 'E', 'rules-ste.md': 'T'}
 KEY_DEF_RE = re.compile(r'^[ \t]*(?:- |\d+\. )?\*\*(?P<name>(?:[^*\n]|\*(?!\*))+?)\*\* \(`(?P<key>[GSLTE]\.[a-z0-9-]+)`\)', re.M)
@@ -3313,14 +3329,14 @@ RULE_BULLET_RE = re.compile(r'^[ \t]*- \*\*(?P<bold>[^"*](?:[^*\n]|\*(?!\*))*)\*
 SELF_CHECK_HEADING_RE = re.compile(r'^## Self-check', re.I | re.M)
 
 
-def test_rule_keys_unique_and_resolvable():
+def test_rule_ids_unique_and_resolvable():
     """Every rule bullet in the five rule sets defines one key with the prefix
     of its rule set, and keys are unique across the rule sets. Every self-check item contains
     a key, and every key cited in the rule sets, the rationale, or a SKILL.md is
     defined. Keys are the stable handle that survives renames and insertions."""
     shared = SCRIPTS.parent / 'shared'
     defined = {}
-    for name in LAYERS:
+    for name in RULE_SETS:
         text = (shared / name).read_text(encoding='utf-8')
         heading = SELF_CHECK_HEADING_RE.search(text)
         rules, checks = (text[:heading.start()], text[heading.end():]) if heading else (text, '')
@@ -3336,7 +3352,7 @@ def test_rule_keys_unique_and_resolvable():
         for item in re.finditer(r'^\d+\. \*\*.*$', checks, re.M):
             assert KEY_REF_RE.search(item.group(0)), f"keys: self-check item without a key in {name}: {item.group(0)[:70]!r}"
     assert len(defined) > 80, f"keys: only {len(defined)} keys defined"
-    referencing = ([shared / n for n in LAYERS] + [shared / 'rules-rationale.md',
+    referencing = ([shared / n for n in RULE_SETS] + [shared / 'rules-rationale.md',
                                                   shared / 'glossary-format.md']
                    + sorted((SCRIPTS.parent / 'skills').glob('*/SKILL.md')))
     for path in referencing:
@@ -3349,11 +3365,11 @@ def test_rule_keys_unique_and_resolvable():
 SELF_CHECK_EXEMPT = {'G.plain-language', 'G.reformulate', 'T.scope', 'T.precedence'}
 
 
-def test_every_rule_key_in_a_self_check_item():
-    """Every rule key appears in the self-check section of its rule set, except the
-    keys in SELF_CHECK_EXEMPT."""
+def test_every_rule_id_in_a_self_check_item():
+    """Every rule ID appears in the self-check section of its rule set, except
+    the rule IDs in SELF_CHECK_EXEMPT."""
     shared = SCRIPTS.parent / 'shared'
-    for name in LAYERS:
+    for name in RULE_SETS:
         text = (shared / name).read_text(encoding='utf-8')
         heading = SELF_CHECK_HEADING_RE.search(text)
         rules, checks = text[:heading.start()], text[heading.end():]
@@ -3500,7 +3516,7 @@ def build_dblp_fixture(d):
 def test_build_dblp_database_builds_the_database_from_a_dump():
     # Entities are resolved, a homepage record is skipped, an edited volume
     # lists its editors, and the title index answers a phrase query. A second
-    # run leaves the database alone, and a missing dump is a usage error.
+    # run leaves the database alone, and a missing dump is an invalid argument.
     import sqlite3
     with tempfile.TemporaryDirectory() as d:
         db = build_dblp_fixture(d)
@@ -3762,8 +3778,8 @@ def test_export_dblp_records_lean_entries():
 def test_update_bib_entries_rewrites_a_bibliography():
     # update_bib_entries.py rewrites the entries with a DBLP key in place. It keeps the
     # text between the entries, the entries without a DBLP key, the entries
-    # with the field manualupdate, and an entry whose record is not in the
-    # dump, and a second run changes nothing.
+    # with the field manualupdate, and an entry with a record that is not in
+    # the dump, and a second run changes nothing.
     with tempfile.TemporaryDirectory() as d:
         dump = str(_export_dblp_records_dump(d))
         rc, lean, err = run('export_dblp_records.py', '--dump', dump, '--lean', 'conf/iwpc/LanghoutA21')
@@ -4144,19 +4160,16 @@ def test_first_party_prose_avoids_the_plain_words_seeds():
 
 
 def test_first_party_prose_follows_the_glossary():
-    """GLOSSARY.md lists the deprecated terms of the prose of this repository,
-    and each row of that table applies in every sense, so that the test can
-    apply it without judgment. The Markdown, docstrings, comments, and
-    messages of the repository must not use such a term outside double
-    quotes, code spans, italic mentions, and the code blocks of Markdown,
-    which hold quotations and examples. The scan skips the YAML front matter
-    of Markdown and the JSON files, so the test adds the front matter, such as
-    the description of each skill, and the descriptions in the manifests. It
-    splits the words that a hyphen joins, as in "general-layer", since the
-    table matches only whole words. The test reads the table with
-    find_deprecated_terms.py, which also matches the plural and a phrase
-    across a line break. CHANGELOG.md, which keeps the terms of its date, and the
-    upstream-owned files are skipped."""
+    """Each deprecated term in GLOSSARY.md is forbidden in every sense in the
+    Markdown, docstrings, comments, and messages of this repository, outside
+    double quotes, code spans, italic mentions, and the code blocks of
+    Markdown. The test reads the table with find_deprecated_terms.py, which
+    matches whole words, the plural, and a phrase across a line break, so the
+    test splits the words that a hyphen joins, as in "rule-set". Since
+    extract_repo_text.py skips YAML front matter and JSON files, the test adds
+    the front matter of each skill and the descriptions in the manifests. The
+    test skips CHANGELOG.md, since each of its entries has the terms of its
+    date, and the upstream-owned files."""
     repo_root = SCRIPTS.parent.parent.parent
     rc, out, err = run('extract_repo_text.py', str(repo_root), '--no-commits')
     assert rc == 0, f"self-scan: rc={rc} err={err!r}"
@@ -4263,20 +4276,21 @@ def test_find_repeated_sentences_lists_pasted_and_partial_copies():
         where = [(r[0].rsplit(':', 2)[1], r[2].split(' | ')[0]) for r in rows]
         assert where == [('13', 'line 3'), ('15', 'line 3'), ('17', 'line 5')], out
         assert all(r[1] == 'repeated-sentence' for r in rows), out
-        assert '3 row(s) [repeated-sentence=3]' in err, err
+        assert '3 finding(s) [repeated-sentence=3]' in err, err
 
 
 def test_find_repeated_sentences_usage_and_unreadable_paths():
     rc, out, err = run('find_repeated_sentences.py')
     assert rc == 2 and 'usage' in err, (rc, err)
     rc, out, err = run('find_repeated_sentences.py', '/nonexistent/file.md')
-    assert rc == 2 and 'none of the 1 path(s)' in err, (rc, err)
+    assert rc == 2 and 'cannot read any of the 1 path(s)' in err, (rc, err)
 
 
-# ---------- the cross-reference scans ----------
+# ---------- the cross-reference detectors ----------
 
 def crossref_rows(out):
-    """Map the stdout of a cross-reference scan to (file name, line, col, kind)."""
+    """Map the stdout of a cross-reference detector to (file name, line,
+    col, kind)."""
     rows = []
     for row in out.splitlines():
         where, kind, _ = row.split('\t')
@@ -4316,10 +4330,10 @@ def test_find_unreferenced_figures_and_tables_resolves_labels_across_files():
         assert crossref_rows(out) == [('main.tex', 9, 1, 'unreferenced-figure-or-table'),
                                       ('main.tex', 10, 1, 'unreferenced-figure-or-table')], out
         assert 'tab:unused | Unused.' in out and 'no label | No label.' in out, out
-        assert 'scanned 3 file(s); 2 row(s) [unreferenced-figure-or-table=2]' in err, err
+        assert 'scanned 3 file(s); 2 finding(s) [unreferenced-figure-or-table=2]' in err, err
 
 
-def test_cross_reference_scans_list_reference_wording():
+def test_cross_reference_detectors_list_reference_wording():
     # A lowercase name before \ref, a name before a command that prints the
     # name itself, and a typed number are listed at the name, also when the
     # reference is on the next line. A capitalized name before \ref, a bare
@@ -4350,20 +4364,20 @@ def test_cross_reference_scans_list_reference_wording():
         assert rc == 0 and out == '', (rc, out, err)
 
 
-CROSS_REFERENCE_SCANS = ('find_unreferenced_figures_and_tables.py', 'find_lowercase_cross_references.py',
+CROSS_REFERENCE_DETECTORS = ('find_unreferenced_figures_and_tables.py', 'find_lowercase_cross_references.py',
                          'find_hard_coded_cross_references.py')
 
 
-def test_cross_reference_scans_usage_and_unreadable_root():
-    for script in CROSS_REFERENCE_SCANS:
+def test_cross_reference_detectors_usage_and_unreadable_root():
+    for script in CROSS_REFERENCE_DETECTORS:
         rc, out, err = run(script)
         assert rc == 2 and f'usage: {script} <root.tex>' in err, (script, rc, err)
         rc, out, err = run(script, '/nonexistent/paper.tex')
-        assert rc == 2 and 'none of the 1 root(s)' in err, (script, rc, err)
+        assert rc == 2 and 'cannot read any of the 1 root(s)' in err, (script, rc, err)
         with tempfile.TemporaryDirectory() as d:
             write(Path(d) / 'p.tex', LATEX_BODY)
             rc, out, err = run(script, str(Path(d) / 'p.tex'))
-            assert rc == 0 and out == '' and '0 row(s)' in err, (script, rc, out, err)
+            assert rc == 0 and out == '' and '0 finding(s)' in err, (script, rc, out, err)
 
 
 # ---------- write_global_writing_rules.py ----------
@@ -4388,7 +4402,7 @@ def _rules_of(name):
 
 
 def test_write_global_writing_rules_writes_the_core_by_default():
-    """Without --full, the export is the core: the bold name and the key of
+    """Without --full, the export is the core: the bold name and the rule ID of
     each rule of the selected rule sets, in the order of the rule sets and under the
     headings of their sections, and a section with the absolute paths of the
     full rule sets and the skills that apply them. The core holds every rule and
@@ -4404,7 +4418,7 @@ def test_write_global_writing_rules_writes_the_core_by_default():
                                         'Simplified Technical English rules'],
                                        ['rules-general.md', 'rules-economist.md', 'rules-ste.md']),
         }
-        for index, (flags, (headings, layers)) in enumerate(expected.items()):
+        for index, (flags, (headings, rule_sets)) in enumerate(expected.items()):
             out = Path(d) / f'core-{index}.md'
             rc, _, err = run('write_global_writing_rules.py', str(out), *flags)
             assert rc == 0 and err.startswith('created ') and 'core of' in err, (flags, rc, err)
@@ -4417,11 +4431,11 @@ def test_write_global_writing_rules_writes_the_core_by_default():
                 'Full rules and review skills'], (flags, text[:200])
             body, pointers = text.split('## Full rules and review skills')
             rules = re.findall(r'^ *- \*\*(.+?)\*\* \(`([GSLTE]\.[a-z0-9-]+)`\)$', body, re.M)
-            assert rules == [rule for name in layers for rule in _rules_of(name)], \
+            assert rules == [rule for name in rule_sets for rule in _rules_of(name)], \
                 f"core {flags}: rules differ from the rule sets"
             for name in ('rules-general.md', 'rules-economist.md', 'rules-ste.md'):
-                assert (f'`{shared / name}`' in pointers) == (name in layers), (flags, name, pointers)
-            for skill in ('review-document', 'review-diff', 'review-repo', 'apply-review-report', 'copy-scans'):
+                assert (f'`{shared / name}`' in pointers) == (name in rule_sets), (flags, name, pointers)
+            for skill in ('review-document', 'review-diff', 'review-repo', 'apply-review-report', 'install-hooks'):
                 assert f'- `{skill}` ' in pointers, (skill, pointers)
                 assert (SCRIPTS.parent / 'skills' / skill / 'SKILL.md').is_file(), skill
             tokens = math.ceil(len(text) / CHARS_PER_TOKEN)
@@ -4432,8 +4446,8 @@ def test_write_global_writing_rules_writes_the_core_by_default():
 
 
 def _export_with_extra_rules(d, *flags):
-    """Run a copy of write_global_writing_rules.py whose general rule set ends with a section
-    without a rule, a section with a nested rule, and a fenced block that
+    """Run a copy of write_global_writing_rules.py with a general rule set that ends with a
+    section without a rule, a section with a nested rule, and a fenced block that
     shows a rule and a self-check heading, after its self-check. Return the
     exit code, the export, and stderr."""
     plugin = Path(d) / 'plugin'
@@ -4441,8 +4455,8 @@ def _export_with_extra_rules(d, *flags):
     (plugin / 'scripts').mkdir()
     shutil.copy(SCRIPTS / 'write_global_writing_rules.py', plugin / 'scripts')
     shutil.copytree(SCRIPTS.parent / '.claude-plugin', plugin / '.claude-plugin')
-    layer = plugin / 'shared' / 'rules-general.md'
-    layer.write_text(layer.read_text(encoding='utf-8') + (
+    rule_set = plugin / 'shared' / 'rules-general.md'
+    rule_set.write_text(rule_set.read_text(encoding='utf-8') + (
         '\n## Section without a rule\n\nText.\n\n## Test rules\n\n'
         '- **Do one thing** (`G.test-one`). Details.\n'
         '  - **Do a nested thing** (`G.test-two`). More.\n\n'
@@ -4913,7 +4927,7 @@ def _hook_lines(project, client, event):
 
 
 def _run_hook_lines(project, client, event, cwd=None):
-    """Run each hook command of a client for an event, with the event as
+    """Run each hook command of an agentic coding tool for an event, with the event as
     JSON on stdin, in the directory cwd (the project by default), and return
     the (exit code, stderr) of each command."""
     import json
@@ -4924,17 +4938,17 @@ def _run_hook_lines(project, client, event, cwd=None):
         for command in _hook_lines(project, client, event))]
 
 
-def test_client_hooks_of_the_repository_call_the_commands():
+def test_hooks_of_the_repository_call_the_commands():
     """Each hook command of .claude/settings.json and .codex/hooks.json
-    blocks with exit code 2 when a runner of the scans finds an issue: before
-    a post or a brief, after an edit that inserts a text with an issue or
-    breaks a Markdown limit, and at the end of a turn or of a subagent, once.
-    Every other result lets the action proceed: a clean text, an older line of
-    a person next to the inserted text, and a file that the runner cannot
-    read. The commands also work from a subdirectory. The test skips without
-    jq except in CI."""
+    blocks with exit code 2 when a runner finds an error: before a post or a
+    brief, after an edit that inserts a text with an error or breaks a
+    Markdown limit, and at the end of a turn or of a subagent,
+    once. Every other result lets the action proceed: a clean text, an older
+    line of a person next to the inserted text, and a file that the runner
+    cannot read. The commands also work from a subdirectory. The test skips
+    without jq except in CI."""
     if shutil.which('jq') is None:
-        assert not os.environ.get('CI'), 'CI needs jq for the test of the client hooks'
+        assert not os.environ.get('CI'), 'CI needs jq for the test of the hooks of the agentic coding tools'
         print('  (skipped: no jq)')
         return
     glyph = 'A → B.'
@@ -4993,7 +5007,7 @@ def test_client_hooks_of_the_repository_call_the_commands():
 
         for tool in ('Edit', 'Write', 'MultiEdit'):
             found = _run_hook_lines(project, 'claude', post(tool, project / 'new.md', glyph))
-            assert [c for c, _ in found] == [2, 0] and 'new.md:3:3: issue' in found[0][1], (tool, found)
+            assert [c for c, _ in found] == [2, 0] and 'new.md:3:3: error' in found[0][1], (tool, found)
             assert codes('claude', post(tool, project / 'old.md', 'New text.')) == [0, 0], tool
             found = _run_hook_lines(project, 'claude', post(tool, project / 'bad.md', '# B'))
             assert [c for c, _ in found] == [0, 2] and 'md025' in found[1][1], (tool, found)
@@ -5006,7 +5020,7 @@ def test_client_hooks_of_the_repository_call_the_commands():
 
         for end in ('\n', '\r\n'):
             found = _run_hook_lines(project, 'codex', patch(f'*** Add File: new.md\n+# New\n+\n+{glyph}\n', end))
-            assert [c for c, _ in found] == [2, 0] and 'new.md:3:3: issue' in found[0][1], (end, found)
+            assert [c for c, _ in found] == [2, 0] and 'new.md:3:3: error' in found[0][1], (end, found)
         assert codes('codex', patch('*** Update File: old.md\n@@\n A person — wrote this.\n+\n+New text.\n')) \
             == [0, 0]
         assert codes('codex', patch(f'*** Add File: n.md\n+# N\n+\n+{glyph}\n'), project / 'docs') == [2, 0]
@@ -5017,12 +5031,12 @@ def test_client_hooks_of_the_repository_call_the_commands():
 
 def test_pi_extensions_of_the_repository_call_the_commands():
     """The extensions in .pi/extensions/ block a post and a brief with an
-    issue. After an edit or a write, they append the issues of the inserted
-    text and the violations of the Markdown checks to the tool result, with
-    a note that the file is saved, and mark the result as an error. An
-    older line next to a clean insertion and a clean write do not give a note.
-    Before the end of a run, scan-replies.ts continues the run once with the
-    issues of the last reply. The test loads the extensions with Node.js in
+    error. After an edit or a write, they append the findings of the inserted
+    text and of the Markdown checks to the tool result, with a note that the
+    file is saved, and set `isError` on the result. An older line next to a
+    clean insertion and a clean write do not give a note. Before the end of a
+    run, scan-replies.ts continues the run once with the findings of the last
+    reply. The test loads the extensions with Node.js in
     the order of their names and skips without Node.js except in CI."""
     import json
 
@@ -5083,14 +5097,14 @@ def test_pi_extensions_of_the_repository_call_the_commands():
         (post, status, brief, agent, read, lint, clean_edit, glyph_write, clean_write, home_write,
          _, _, first, _, second, _, _, third, _, _, aborted, stale) = json.loads(ran.stdout)
         assert post['block'] and 'G.ascii-glyphs' in post['reason'], post
-        assert brief['block'] and 'text:1:9: issue' in brief['reason'], brief
-        assert agent['block'] and 'text:1:3: issue' in agent['reason'], agent
+        assert brief['block'] and 'text:1:9: error' in brief['reason'], brief
+        assert agent['block'] and 'text:1:3: error' in agent['reason'], agent
         assert status is None and read is None and clean_edit is None and clean_write is None, \
             (status, read, clean_edit, clean_write)
         assert lint['isError'] and lint['content'][0] == output[0] and 'saved' in lint['content'][1]['text'] \
             and 'md025' in lint['content'][2]['text'], lint
-        assert glyph_write['isError'] and 'glyph.md:3:3: issue' in glyph_write['content'][2]['text'], glyph_write
-        assert home_write['isError'] and 'notes.md:3:3: issue' in home_write['content'][2]['text'], home_write
+        assert glyph_write['isError'] and 'glyph.md:3:3: error' in glyph_write['content'][2]['text'], glyph_write
+        assert home_write['isError'] and 'notes.md:3:3: error' in home_write['content'][2]['text'], home_write
         for continued in (first, third):
             assert continued['continue'] is True and 'text:1:' in continued['entries'][0]['content'], continued
         assert second is None and aborted is None and stale is None, (second, aborted, stale)
@@ -5113,38 +5127,39 @@ This shows the plan.
 '''
 
 
-def _rows(out):
-    """Return (line, label, key, kind) for each row that a runner of the scans
+def _findings(out):
+    """Return (line, label, rule ID, kind) for each finding that a runner
     prints."""
     rows = []
     for line in out.splitlines():
-        m = re.match(r'^.*?:(\d+):\d+: (issue|warning): .*? \(([^()]+)\): ([\w-]+)', line)
+        m = re.match(r'^.*?:(\d+):\d+: (error|warning): .*? \(([^()]+)\): ([\w-]+)', line)
         if m:
             rows.append((int(m.group(1)), m.group(2), m.group(3), m.group(4)))
     return rows
 
 
-def test_scan_files_sorts_rows_into_issues_and_warnings():
-    """A glyph in prose is an issue, a glyph in a quotation or a block quote
+def test_scan_files_sorts_findings_into_errors_and_warnings():
+    """A glyph in prose is an error, a glyph in a quotation or a block quote
     is a warning, and a glyph in code or an en-dash in a range does not give
-    a row. An ASCII dash, another en-dash, and the rows of the reference scan
-    are warnings. The exit code is 1 with an issue and 0 without."""
+    a finding. An ASCII dash, another en-dash, and the findings of the
+    reference detector are warnings. The exit code is 1 with an error and 0
+    without."""
     with tempfile.TemporaryDirectory() as d:
         doc = Path(d) / 'notes.md'
         write(doc, PROSE_TEXT)
         rc, _, err = run('scan_files.py', str(doc))
-        rows = _rows(err)
-        assert rc == 1 and 'issue(s)' in err, (rc, err)
-        assert (3, 'issue', 'G.em-dash-glyphs', 'em-dash-glyph') in rows, rows
+        rows = _findings(err)
+        assert rc == 1 and 'error(s)' in err, (rc, err)
+        assert (3, 'error', 'G.em-dash-glyphs', 'em-dash-glyph') in rows, rows
         assert (4, 'warning', 'G.em-dash-glyphs', 'em-dash-glyph') in rows, rows
         assert (6, 'warning', 'G.em-dash-glyphs', 'em-dash-glyph') in rows, rows
-        assert not [r for r in rows if r[0] in (9,)], 'a glyph in fenced code gives no row'
-        assert len([r for r in rows if r[0] == 4]) == 1, 'a glyph in a code span gives no row'
+        assert not [r for r in rows if r[0] in (9,)], 'a glyph in fenced code gave a finding'
+        assert len([r for r in rows if r[0] == 4]) == 1, 'a glyph in a code span gave a finding'
         assert [r[3] for r in rows if r[0] == 12] == ['en-dash', 'hyphens-as-dash'], rows
         assert all(r[1] == 'warning' and r[2] == 'G.em-dashes' for r in rows if r[0] == 12), rows
         assert sorted(r[3] for r in rows if r[0] == 13) == ['arrow', 'curly-quote', 'curly-quote',
                                                            'ellipsis', 'non-breaking-space'], rows
-        assert all(r[1] == 'issue' and r[2] == 'G.ascii-glyphs' for r in rows if r[0] == 13), rows
+        assert all(r[1] == 'error' and r[2] == 'G.ascii-glyphs' for r in rows if r[0] == 13), rows
         assert (14, 'warning', 'G.anchor-pronouns', 'sentence-initial-pronoun') in rows, rows
 
         clean = Path(d) / 'clean.md'
@@ -5163,7 +5178,7 @@ def test_scan_commit_message_skips_the_comments_and_the_diff():
     lines and without the lines from the scissors line on, and the line
     numbers stay those of the file. The comment character comes
     from core.commentChar, and with `auto`, from the scissors line. A
-    `commit-msg` hook can therefore stop a commit with an issue in its
+    `commit-msg` hook can therefore stop a commit with an error in its
     message."""
     with tempfile.TemporaryDirectory() as d:
         _git(d, 'init', '-q')
@@ -5178,7 +5193,7 @@ def test_scan_commit_message_skips_the_comments_and_the_diff():
                    '# ------------------------ >8 ------------------------\n'
                    '+ a line of the diff — with a dash\n')
         rc, out, err = check(str(msg))
-        assert rc == 1 and _rows(err) == [(4, 'issue', 'G.em-dash-glyphs', 'em-dash-glyph')], (rc, err)
+        assert rc == 1 and _findings(err) == [(4, 'error', 'G.em-dash-glyphs', 'em-dash-glyph')], (rc, err)
         assert 'commit again' in err, err
         assert check(str(msg), script='scan_files.py')[0] == 2, 'a commit message file is not a prose file'
         write(msg, 'fix: drop the cache\n# A comment — with a dash.\n')
@@ -5191,35 +5206,35 @@ def test_scan_commit_message_skips_the_comments_and_the_diff():
         write(msg, semicolon)
         _git(d, 'config', 'core.commentChar', ';')
         rc, out, err = check(str(msg))
-        assert rc == 1 and [r[0] for r in _rows(err)] == [3], err
+        assert rc == 1 and [r[0] for r in _findings(err)] == [3], err
         _git(d, 'config', 'core.commentChar', 'auto')
         rc, out, err = check(str(msg))
-        assert rc == 1 and [r[0] for r in _rows(err)] == [3], err
+        assert rc == 1 and [r[0] for r in _findings(err)] == [3], err
 
 
 def test_scan_text_and_scan_posted_texts_read_stdin():
     """scan_text.py scans a text on stdin as Markdown, and
     scan_posted_texts.py scans the texts that a shell command on stdin posts,
-    with the escapes of an ANSI-C quote decoded. Both print the rows on stderr, exit with 1 on an
-    issue, and name the next step. A command that posts nothing, an empty
+    with the escapes of an ANSI-C quote decoded. Both print the findings on stderr, exit with 1 on an
+    error, and name the next step. A command that posts nothing, an empty
     text, and a text with only warnings exit with 0. A text that is unknown
-    before the command runs gives a note without an issue."""
+    before the command runs gives a note and exit code 0."""
     def check(script, *args, stdin):
         result = subprocess.run([PYTHON, str(SCRIPTS / script), *args], input=stdin,
                                 capture_output=True, text=True)
         return result.returncode, result.stdout, result.stderr
 
     rc, out, err = check('scan_text.py', stdin='A reply — here.\n\nThis shows it.\n')
-    assert rc == 1 and not out and _rows(err) == [(1, 'issue', 'G.em-dash-glyphs', 'em-dash-glyph'),
+    assert rc == 1 and not out and _findings(err) == [(1, 'error', 'G.em-dash-glyphs', 'em-dash-glyph'),
                                                   (3, 'warning', 'G.anchor-pronouns', 'sentence-initial-pronoun')], err
-    assert err.splitlines()[0].startswith('text:1:9: issue') and 'send the text again' in err, err
+    assert err.splitlines()[0].startswith('text:1:9: error') and 'send the text again' in err, err
     assert check('scan_text.py', stdin='')[0] == 0
     rc, out, err = check('scan_text.py', stdin='This shows it.\n')
-    assert rc == 0 and 'warning(s), which need judgment' in err, err
+    assert rc == 0 and 'warning(s), which leave the exit code at 0' in err, err
     rc, out, err = check('scan_posted_texts.py', stdin='gh pr create --title "Fix it" --body "A → B"\n')
-    assert rc == 1 and err.startswith('gh pr create --body:1:3: issue') and 'run the command again' in err, err
+    assert rc == 1 and err.startswith('gh pr create --body:1:3: error') and 'run the command again' in err, err
     rc, out, err = check('scan_posted_texts.py', stdin="gh pr comment 1 --body $'A \\u2192 B'\n")
-    assert rc == 1 and _rows(err) == [(1, 'issue', 'G.ascii-glyphs', 'arrow')], err
+    assert rc == 1 and _findings(err) == [(1, 'error', 'G.ascii-glyphs', 'arrow')], err
     assert check('scan_posted_texts.py', stdin='ls -la\n') == (0, '', '')
     rc, out, err = check('scan_posted_texts.py', stdin='gh pr create --body "$BODY"\n')
     assert rc == 0 and 'not scanned: gh pr create --body' in err and 'cannot read the' not in err, err
@@ -5230,7 +5245,7 @@ def test_scan_text_and_scan_posted_texts_read_stdin():
 
 
 def test_scan_files_scans_only_the_changed_lines():
-    """With --changed, scan_files.py keeps the rows on the lines that differ from HEAD, also
+    """With --changed, scan_files.py keeps the findings on the lines that differ from HEAD, also
     across a hunk of several lines, with diff.interHunkContext set, and for
     a link to a tracked file. Every line counts in a file that is not in
     HEAD and outside Git, and no line in a file that Git ignores. --exclude
@@ -5255,7 +5270,7 @@ def test_scan_files_scans_only_the_changed_lines():
         def rows(*args):
             result = subprocess.run([PYTHON, str(SCRIPTS / 'scan_files.py'), *args], cwd=repo,
                                     capture_output=True, text=True, env=HOOK_ENV)
-            return result.returncode, [(r[0], r[3]) for r in _rows(result.stderr)]
+            return result.returncode, [(r[0], r[3]) for r in _findings(result.stderr)]
 
         a = str(repo / 'docs' / 'a.md')
         assert rows(a) == (1, [(3, 'em-dash-glyph'), (5, 'arrow'), (6, 'ellipsis')])
@@ -5276,10 +5291,10 @@ def test_scan_files_scans_only_the_changed_lines():
 
 def test_scan_inserted_text_scans_only_the_inserted_text():
     """scan_inserted_text.py reads the parts that an edit inserted into a
-    file on stdin, separated by NUL. It keeps an issue only at a position inside a
+    file on stdin, separated by NUL. The runner keeps an error only at a position inside a
     part, so that an older glyph on the same line or elsewhere in the file
     does not count, and a warning on a line that a part touches. A deletion
-    and a part that the file does not contain do not give a row, and a CRLF file
+    and a part that the file does not contain do not give a finding, and a CRLF file
     and a source comment work as well."""
     with tempfile.TemporaryDirectory() as d:
         doc = Path(d) / 'a.md'
@@ -5288,30 +5303,30 @@ def test_scan_inserted_text_scans_only_the_inserted_text():
         def rows(path, stdin, *args):
             result = subprocess.run([PYTHON, str(SCRIPTS / 'scan_inserted_text.py'), *args, str(path)],
                                     input=stdin, capture_output=True, text=True)
-            return result.returncode, [(r[0], r[1], r[3]) for r in _rows(result.stderr)]
+            return result.returncode, [(r[0], r[1], r[3]) for r in _findings(result.stderr)]
 
-        assert rows(doc, 'New → arrow') == (1, [(5, 'issue', 'arrow')])
+        assert rows(doc, 'New → arrow') == (1, [(5, 'error', 'arrow')])
         assert rows(doc, 'the') == (0, []), 'a short part leaves out the glyphs around it'
-        assert rows(doc, 'Old — the\0This shows it.') == (1, [(3, 'issue', 'em-dash-glyph'),
+        assert rows(doc, 'Old — the\0This shows it.') == (1, [(3, 'error', 'em-dash-glyph'),
                                                               (6, 'warning', 'sentence-initial-pronoun')])
         assert rows(doc, '') == (0, [])
         assert rows(doc, 'not in the file') == (0, [])
         crlf = Path(d) / 'crlf.md'
         crlf.write_bytes('# C\r\n\r\nOld — one.\r\nNew … two.\r\nNext.\r\n'.encode())
-        assert rows(crlf, 'New … two.\nNext.') == (1, [(4, 'issue', 'ellipsis')])
+        assert rows(crlf, 'New … two.\nNext.') == (1, [(4, 'error', 'ellipsis')])
         source = Path(d) / 'tool.py'
         write(source, '# Old — comment.\nx = 1  # New → comment.\n')
-        assert rows(source, 'x = 1  # New → comment.') == (1, [(2, 'issue', 'arrow')])
+        assert rows(source, 'x = 1  # New → comment.') == (1, [(2, 'error', 'arrow')])
         assert rows(doc, 'x', '--changed')[0] == 2
         assert subprocess.run([PYTHON, str(SCRIPTS / 'scan_inserted_text.py'), str(doc), str(source)],
                               input='x', capture_output=True, text=True).returncode == 2
 
 
-def test_scan_files_reads_latex_source_comments_and_the_optional_scans():
+def test_scan_files_reads_latex_source_comments_and_the_optional_detectors():
     """In LaTeX, a glyph in a verbatim environment or in \\verb does not give
-    a row, and a glyph in a quotation or a grounding comment is a warning. In
+    a finding, and a glyph in a quotation or a grounding comment is a warning. In
     a source file, only the comments count, at their column in the source.
-    --ste makes a sentence of more than 35 words an issue, and --glossary
+    --ste makes a sentence of more than 35 words an error, and --glossary
     lists each use of a deprecated term of the glossary as a warning."""
     with tempfile.TemporaryDirectory() as d:
         tex = Path(d) / 'paper.tex'
@@ -5321,8 +5336,8 @@ def test_scan_files_reads_latex_source_comments_and_the_optional_scans():
                    '% GROUNDING: key -- "quote \u2014 here"\n'
                    '\\begin{verbatim}\nx \u2014 y\n\\end{verbatim}\n\\end{document}\n')
         rc, _, out = run('scan_files.py', str(tex))
-        rows = _rows(out)
-        assert rc == 1 and (3, 'issue', 'G.em-dash-glyphs', 'em-dash-glyph') in rows, rows
+        rows = _findings(out)
+        assert rc == 1 and (3, 'error', 'G.em-dash-glyphs', 'em-dash-glyph') in rows, rows
         assert [r[1] for r in rows if r[0] == 4] == ['warning'], rows
         assert [r[1] for r in rows if r[0] == 5] == ['warning'], rows
         assert not [r for r in rows if r[0] == 7], rows
@@ -5331,7 +5346,7 @@ def test_scan_files_reads_latex_source_comments_and_the_optional_scans():
         write(source, '# A comment \u2014 here.\nx = "a string \u2014 here"\n')
         rc, _, out = run('scan_files.py', str(source))
         rows = [line for line in out.splitlines() if not line.startswith('scan_files:')]
-        assert rc == 1 and rows[0].startswith(f'{source}:1:13: issue'), out
+        assert rc == 1 and rows[0].startswith(f'{source}:1:13: error'), out
         assert len(rows) == 1, 'a string literal is not scanned'
 
         long = Path(d) / 'brief.md'
@@ -5339,9 +5354,9 @@ def test_scan_files_reads_latex_source_comments_and_the_optional_scans():
         write(long, f'# Brief\n\nThe {words} end.\n\nThe {" ".join(["word"] * 28)} end.\n')
         assert run('scan_files.py', str(long))[0] == 0
         rc, _, out = run('scan_files.py', '--ste', str(long))
-        rows = _rows(out)
+        rows = _findings(out)
         assert rc == 1 and [r for r in rows if r[2] == 'T.short-sentences'] == [
-            (3, 'issue', 'T.short-sentences', 'long-sentence'),
+            (3, 'error', 'T.short-sentences', 'long-sentence'),
             (5, 'warning', 'T.short-sentences', 'long-sentence')], rows
 
         glossary = Path(d) / 'GLOSSARY.md'
@@ -5352,13 +5367,13 @@ def test_scan_files_reads_latex_source_comments_and_the_optional_scans():
         assert rc == 0 and f'{notes}:3:1: warning: Use one term for one concept (G.one-term): deprecated-term: "widget"' in out, out
 
 
-def test_runner_rows_name_the_rules_of_the_layers():
-    """Each row that a runner of the scans prints names its rule by the bold name
-    and the key of a rule in the rule sets, as a review does, for the rows of
-    the glyph, reference, sentence, and glossary scans."""
+def test_runner_findings_name_the_rules_of_the_rule_sets():
+    """Each finding that a runner prints names its rule by the bold name and
+    the rule ID of a rule in the rule sets, as a review does, for the glyph,
+    reference, sentence, and glossary detectors."""
     shared = SCRIPTS.parent / 'shared'
     names = {}
-    for name in LAYERS:
+    for name in RULE_SETS:
         text = (shared / name).read_text(encoding='utf-8')
         rules = text[:SELF_CHECK_HEADING_RE.search(text).start()]
         for m in KEY_DEF_RE.finditer(rules):
@@ -5370,7 +5385,7 @@ def test_runner_rows_name_the_rules_of_the_layers():
         long = ' '.join(['word'] * 36)
         write(doc, PROSE_TEXT + f'\nThe widget fails. Both are slow. There is no output.\n\nThe {long} end.\n')
         _, _, err = run('scan_files.py', '--ste', f'--glossary={glossary}', str(doc))
-    found = re.findall(r': (?:issue|warning): (.+?) \(([GSLTE]\.[a-z0-9-]+)\): ', err)
+    found = re.findall(r': (?:error|warning): (.+?) \(([GSLTE]\.[a-z0-9-]+)\): ', err)
     assert {'G.em-dash-glyphs', 'G.ascii-glyphs', 'G.em-dashes', 'G.anchor-pronouns', 'G.one-term',
             'T.short-sentences'} <= {key for _, key in found}, found
     for rule, key in found:
@@ -5382,11 +5397,12 @@ CORE_TEXT = (PROSE_TEXT + '\nBoth fail. The fix has no effect. The file was writ
 
 
 def test_runners_apply_only_the_rules_of_the_core():
-    """Without --ste, each row of the runners of the scans names a rule of the core
-    that /ai-slop:install-global-writing-rules writes, also through the hooks after an edit in Claude Code,
-    Codex, and pi in this repository. With --ste, the same text gives rows of
-    the STE rule set, which the core does not list, so the text can fail the
-    test. The part with the hooks skips without jq or Node.js except in CI."""
+    """Without --ste, each finding of the runners names a rule of the core,
+    the export of write_global_writing_rules.py, also through the hooks after
+    an edit in Claude Code, Codex, and pi in this repository. With --ste, the
+    findings for the same text include rules of the STE rule set, which are
+    not in the core, so a wrong filter fails the test. The part with the
+    hooks skips without jq or Node.js except in CI."""
     import json
     with tempfile.TemporaryDirectory() as d:
         core = Path(d) / 'writing-rules.md'
@@ -5397,7 +5413,7 @@ def test_runners_apply_only_the_rules_of_the_core():
         write(doc, CORE_TEXT)
 
         def keys(*args):
-            return {row[2] for row in _rows(run('scan_files.py', *args, str(doc))[2])}
+            return {row[2] for row in _findings(run('scan_files.py', *args, str(doc))[2])}
 
         default = keys()
         assert len(default) >= 6 and default <= core_keys, sorted(default - core_keys)
@@ -5421,7 +5437,7 @@ def test_runners_apply_only_the_rules_of_the_core():
                       'tool_input': {'command': f'*** Begin Patch\n*** Add File: notes.md\n{lines}*** End Patch\n'}},
         }
         for client, event in events.items():
-            found = {row[2] for _, err in _run_hook_lines(project, client, event) for row in _rows(err)}
+            found = {row[2] for _, err in _run_hook_lines(project, client, event) for row in _findings(err)}
             assert len(found) >= 6 and found <= core_keys, (client, sorted(found - core_keys))
         write(Path(d) / 'driver.mjs', PI_DRIVER)
         steps = [{'on': 'tool_result', 'event': {'toolName': 'write', 'toolCallId': 'c1', 'isError': False,
@@ -5432,7 +5448,7 @@ def test_runners_apply_only_the_rules_of_the_core():
                              capture_output=True, text=True, env=HOOK_ENV)
         assert ran.returncode == 0, ran.stderr
         texts = '\n'.join(part['text'] for part in json.loads(ran.stdout)[0]['content'])
-        found = {row[2] for row in _rows(texts)}
+        found = {row[2] for row in _findings(texts)}
         assert len(found) >= 6 and found <= core_keys, ('pi', sorted(found - core_keys))
 
 
@@ -5496,20 +5512,22 @@ def _setup(script, project, *args):
                           capture_output=True, text=True, env=HOOK_ENV)
 
 
-def test_copy_scans_and_remove_scans():
-    """copy_scans.py copies the runners of the scans with the version into
-    .ai-slop/hooks/ and does not write a configuration of a client. The copy
-    runs every runner and option without the plugin, and a copy that fails
-    exits with 2, so that a hook command lets the action proceed. A warning
-    names a copy that Git ignores, and remove_scans.py removes the copy, and
-    .ai-slop/ only when nothing else is left in it."""
+def test_copy_runners_and_remove_runners():
+    """copy_runners.py copies the runners and the detectors with the version
+    into .ai-slop/hooks/ and does not write a configuration of an agentic
+    coding tool. Every runner of the copy works with every option without the
+    plugin, and a runner of the copy that an exception stops exits with 2, so
+    that a hook command lets the action proceed. A note names a copy that Git
+    ignores, and remove_runners.py removes the copy, and .ai-slop/ only when
+    nothing else is left in it."""
     import json
     with tempfile.TemporaryDirectory() as d:
         project = Path(d)
         _git(project, 'init', '-q')
-        result = _setup('copy_scans.py', project)
+        result = _setup('copy_runners.py', project)
         assert result.returncode == 0 and 'Git ignores' not in result.stderr, result.stderr
-        assert sorted(p.name for p in project.iterdir()) == ['.ai-slop', '.git'], 'no client configuration'
+        assert sorted(p.name for p in project.iterdir()) == ['.ai-slop', '.git'], \
+            'a configuration of an agentic coding tool'
         hooks = project / '.ai-slop' / 'hooks'
         version = json.loads((SCRIPTS.parent / '.claude-plugin' / 'plugin.json').read_text())['version']
         assert (hooks / 'VERSION').read_text().strip() == version
@@ -5538,19 +5556,19 @@ def test_copy_scans_and_remove_scans():
         (hooks / 'find_deprecated_terms.py').unlink()
         ran = subprocess.run(copy('scan_text.py') + ['--glossary=GLOSSARY.md'], input='A widget fails.\n',
                              capture_output=True, text=True, cwd=d, env=HOOK_ENV)
-        assert ran.returncode == 2 and 'the scan failed' in ran.stderr, ran.stderr
+        assert ran.returncode == 2 and 'an exception stopped the runner' in ran.stderr, ran.stderr
 
         write(project / '.gitignore', '.ai-slop/\n')
-        result = _setup('copy_scans.py', project)
+        result = _setup('copy_runners.py', project)
         assert result.returncode == 0 and 'Git ignores .ai-slop/hooks/' in result.stderr, result.stderr
         write(project / '.ai-slop' / 'notes.txt', 'x')
-        assert _setup('remove_scans.py', project).returncode == 0
+        assert _setup('remove_runners.py', project).returncode == 0
         assert not hooks.exists() and (project / '.ai-slop' / 'notes.txt').exists()
         (project / '.ai-slop' / 'notes.txt').unlink()
-        assert _setup('copy_scans.py', project).returncode == 0 and _setup('remove_scans.py', project).returncode == 0
+        assert _setup('copy_runners.py', project).returncode == 0 and _setup('remove_runners.py', project).returncode == 0
         assert not (project / '.ai-slop').exists()
-        assert _setup('remove_scans.py', project).returncode == 0, 'no copy to remove'
-        for script in ('copy_scans.py', 'remove_scans.py'):
+        assert _setup('remove_runners.py', project).returncode == 0, 'the project does not have a copy'
+        for script in ('copy_runners.py', 'remove_runners.py'):
             assert _setup(script, project, '--off').returncode == 2
             assert _setup(script, project, 'b').returncode == 2
             assert _setup(script, project / 'missing').returncode == 2
@@ -5769,7 +5787,7 @@ def test_changelog_structure_rejects_each_violation():
 def test_markdown_limits_usage_and_config_errors():
     """An entry without paths or a source, an unknown key, a sentence cap
     without after_release, or a token budget without chars_per_token is a
-    configuration error (exit 2), and so is a missing configuration."""
+    invalid configuration (exit 2), and so is a missing configuration."""
     with tempfile.TemporaryDirectory() as d:
         root = _limits_fixture(d)
         bad = {
@@ -5789,32 +5807,32 @@ def test_markdown_limits_usage_and_config_errors():
 
 
 TESTS = [
-    test_glyph_scans_count_every_occurrence,
+    test_glyph_detectors_count_every_occurrence,
     test_find_em_dash_glyphs_two_on_one_line_distinct_columns,
-    test_glyph_scans_clean_ascii_file,
+    test_glyph_detectors_clean_ascii_file,
     test_find_em_dashes_counts_hyphens_as_a_dash,
     test_find_em_dashes_skips_options_ranges_and_code,
-    test_glyph_scans_all_unreadable_exits_2,
-    test_glyph_scans_partial_read_exits_0,
+    test_glyph_detectors_all_unreadable_exits_2,
+    test_glyph_detectors_partial_read_exits_0,
     test_find_sentence_initial_pronouns_lists_unanchored_pronouns_only,
     test_find_sentence_initial_pronouns_skips_dummy_it_and_connectives,
     test_find_sentence_initial_pronouns_skips_latex_comments_and_verbatim,
     test_find_sentence_initial_pronouns_reads_any_s_verb_after_a_singular_demonstrative,
-    test_reference_scans_clean_file,
-    test_reference_scans_all_unreadable_exits_2,
-    test_reference_scans_partial_read_exits_0,
+    test_reference_detectors_clean_file,
+    test_reference_detectors_all_unreadable_exits_2,
+    test_reference_detectors_partial_read_exits_0,
     test_find_stand_ins_lists_stand_ins,
     test_find_quantifiers_used_as_pronouns_lists_sentence_initial_quantifiers,
     test_find_quantifiers_used_as_pronouns_lists_clause_final_quantifiers,
     test_find_no_plus_noun_phrases_lists_no_before_a_noun_phrase,
     test_find_no_plus_noun_phrases_lists_no_on_the_object_of_a_verb,
-    test_sentence_scans_count_long_sentences_and_similar_lengths,
+    test_sentence_detectors_count_long_sentences_and_similar_lengths,
     test_find_passive_verbs_and_find_nominalizations_list_their_patterns,
-    test_sentence_scans_skip_non_prose,
-    test_sentence_scans_read_table_cells,
-    test_sentence_scans_usage_and_unreadable_paths,
-    test_rule_keys_unique_and_resolvable,
-    test_every_rule_key_in_a_self_check_item,
+    test_sentence_detectors_skip_non_prose,
+    test_sentence_detectors_read_table_cells,
+    test_sentence_detectors_usage_and_unreadable_paths,
+    test_rule_ids_unique_and_resolvable,
+    test_every_rule_id_in_a_self_check_item,
     test_skills_serve_the_slash_commands,
     test_skill_commands_from_another_project,
     test_find_latex_root_empty,
@@ -5840,13 +5858,13 @@ TESTS = [
     test_check_bib_fields_summary_on_clean_input,
     test_check_bib_fields_all_unreadable_exits_2,
     test_check_bib_fields_partial_read_exits_0,
-    test_citation_scans_basic,
-    test_citation_scans_no_issues,
+    test_citation_detectors_basic,
+    test_citation_detectors_clean_file,
     test_find_ungrounded_citations_per_key_grounding_not_flagged,
     test_find_citations_of_three_or_more_works_optional_args,
-    test_citation_scans_truncate_respects_120_chars,
-    test_citation_scans_all_unreadable_exits_2,
-    test_citation_scans_partial_read_exits_0,
+    test_citation_detectors_truncate_respects_120_chars,
+    test_citation_detectors_all_unreadable_exits_2,
+    test_citation_detectors_partial_read_exits_0,
     test_lint_markdown_clean_file,
     test_lint_markdown_trailing_whitespace,
     test_lint_markdown_eof_newline_missing,
@@ -5854,12 +5872,12 @@ TESTS = [
     test_lint_markdown_heading_level_jump,
     test_lint_markdown_multiple_h1,
     test_lint_markdown_blanks_around_headings,
-    test_lint_markdown_issue_block_missing_label,
-    test_lint_markdown_issue_block_clean_passes,
+    test_lint_markdown_violation_block_missing_label,
+    test_lint_markdown_violation_block_clean_passes,
     test_lint_markdown_writing_md_second_h1,
     test_lint_markdown_writing_md_without_a_second_title,
     test_fix_markdown_normalizes,
-    test_fix_markdown_preserves_structural_issues,
+    test_fix_markdown_keeps_structural_findings,
     test_lint_markdown_unreadable_exits_2,
     test_version_strings_in_sync,
     test_pi_package_manifest,
@@ -5906,12 +5924,12 @@ TESTS = [
     test_find_deprecated_terms_reads_extract_repo_text_output_from_stdin,
     test_find_deprecated_terms_skips_terms_and_identifier_references,
     test_find_terms_listed_as_deprecated,
-    test_definition_scans_list_deficient_definitions,
-    test_term_check_scans_check_the_source_cells,
+    test_definition_detectors_list_deficient_definitions,
+    test_term_check_detectors_check_the_source_cells,
     test_glossary_scripts_exit_codes,
     test_glossary_format_example_parses,
-    test_rule_layers_exist,
-    test_rule_layers_lint_clean,
+    test_rule_sets_exist,
+    test_rule_sets_lint_clean,
     test_no_dangling_rules_md_references,
     test_verify_references_compares_an_entry_with_the_record_of_its_doi,
     test_verify_references_looks_up_a_title_without_a_doi,
@@ -5982,8 +6000,8 @@ TESTS = [
     test_find_repeated_sentences_lists_pasted_and_partial_copies,
     test_find_repeated_sentences_usage_and_unreadable_paths,
     test_find_unreferenced_figures_and_tables_resolves_labels_across_files,
-    test_cross_reference_scans_list_reference_wording,
-    test_cross_reference_scans_usage_and_unreadable_root,
+    test_cross_reference_detectors_list_reference_wording,
+    test_cross_reference_detectors_usage_and_unreadable_root,
     test_write_global_writing_rules_writes_the_core_by_default,
     test_write_global_writing_rules_core_keeps_rules_nested_and_skips_fences,
     test_write_global_writing_rules_writes_general_rule_set,
@@ -5999,18 +6017,18 @@ TESTS = [
     test_commit_checkers_usage_errors,
     test_commit_msg_hook_refuses_a_bad_message_and_skips_merges,
     test_lint_markdown_files_checks_an_edited_markdown_file,
-    test_client_hooks_of_the_repository_call_the_commands,
+    test_hooks_of_the_repository_call_the_commands,
     test_pi_extensions_of_the_repository_call_the_commands,
-    test_scan_files_sorts_rows_into_issues_and_warnings,
+    test_scan_files_sorts_findings_into_errors_and_warnings,
     test_scan_commit_message_skips_the_comments_and_the_diff,
     test_scan_text_and_scan_posted_texts_read_stdin,
     test_scan_files_scans_only_the_changed_lines,
     test_scan_inserted_text_scans_only_the_inserted_text,
-    test_scan_files_reads_latex_source_comments_and_the_optional_scans,
-    test_runner_rows_name_the_rules_of_the_layers,
+    test_scan_files_reads_latex_source_comments_and_the_optional_detectors,
+    test_runner_findings_name_the_rules_of_the_rule_sets,
     test_runners_apply_only_the_rules_of_the_core,
     test_parse_shell_command_reads_the_texts_that_a_command_posts,
-    test_copy_scans_and_remove_scans,
+    test_copy_runners_and_remove_runners,
     test_markdown_limits_hold_in_the_repository,
     test_markdown_limits_report_each_violation,
     test_changelog_structure_rejects_each_violation,

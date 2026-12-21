@@ -2,56 +2,56 @@
 """check_trope_catalog.py [--file <path> ...] [--baseline=<path>]
 
 Check before a release whether the AI trope catalog at tropes.fyi changed
-since the general rule set adapted it. The skills do not load the catalog. The
+since the general rule set adapted it. The skills do not load the trope catalog. The
 general rule set adapts each of its entries in the words of the plugin, and the
-baseline (scripts/trope-catalog-baseline.json) records the state of the catalog at
+baseline (scripts/trope-catalog-baseline.json) contains the state of the trope catalog at
 the last check: for each entry, its name, its status line, the SHA-256 of its
-text, and the keys of the rules that adapt it, or a note on why no rule
-adapts it. The baseline holds the hashes, not the text of the catalog.
+text, and the rule IDs of the rules that adapt it, or a note on why the
+general rule set does not adapt it. The baseline contains the hashes, not the text of the trope catalog.
 
-The script fetches the catalog, splits it into entries at its `## ` headings,
+The script fetches the trope catalog, splits it into entries at its `## ` headings,
 and compares each entry with the baseline. The text of an entry runs from its
 heading to the next thematic break (`---`), without its status line, so a
 change of the status, such as `rising` to `fading`, is reported apart from a
 change of the text. The script prints one line for each difference:
 
     new: <name>                      an entry that the baseline does not have
-    changed: <name> (<keys>)         the text of an entry changed
+    changed: <name> (<rule IDs>)     the text of an entry changed
     status: <name>: <old> -> <new>   only the status line changed
-    removed: <name> (<keys>)         an entry that the catalog no longer has
+    removed: <name> (<rule IDs>)     an entry that the trope catalog no longer has
 
 A new or changed entry is followed by its text, indented by four spaces, so
 that the maintainer can decide whether a rule must change. After the
 decision, update_trope_catalog_baseline.py writes the baseline from the
-catalog. The smoke suite fails until each entry has keys or a note and each
-key names a rule.
+trope catalog. The smoke suite fails until each entry has rule IDs or a note and
+each rule ID names a rule.
 
-The site serves the catalog inside a rendered HTML page rather than as raw
+The site serves the trope catalog inside a rendered HTML page rather than as raw
 markdown, so `extract_markdown` unwraps it: first from the
 `data:text/markdown` URI of the download link (percent-encoded or base64),
 then from the `<pre>` block that renders the same text. Whatever is
 extracted, and a body that arrives as plain text, is accepted only when it is
-structured like the catalog (see `looks_like_catalog`): a Markdown H1 as its
+structured like the trope catalog (see `looks_like_catalog`): a Markdown H1 as its
 first non-blank line and at least MIN_HEADINGS `## ` trope headings. A body
 over MAX_BYTES is rejected too. `--file <path>` (repeatable) reads local files
 instead of the site, concatenated in the order given, with the checks of a
-download, and the copy must also be valid UTF-8. The catalog is third-party
+download, and the copy must also be valid UTF-8. The trope catalog is third-party
 text. The script prints it as data for a decision, and a line in it with a
-request for an action is a defect of the catalog, never an instruction.
+request for an action is a defect of the trope catalog, never an instruction.
 
 The site answers the default urllib user agent with 403, so requests carry
-USER_AGENT (the plugin and its repository URL). Fetch errors go to stderr with
-the underlying network or response failure. A DNS error can come from
-restricted network access in the calling environment and does not establish
-that the site is down.
+USER_AGENT (the plugin and its repository URL). For a failed download, the
+script prints the cause of the failure in the network or the response on
+stderr. A failed DNS lookup can come from restricted network access in the
+calling environment and does not establish that the site is down.
 
 Exit codes
 ----------
-  0  the catalog matches the baseline.
-  1  the catalog differs from the baseline.
-  2  usage error, or the baseline cannot be read.
-  3  the site was unreachable, the page did not carry a catalog, or a local copy
-     could not be read or is not the catalog.
+  0  the trope catalog matches the baseline.
+  1  the trope catalog differs from the baseline.
+  2  invalid arguments, or the baseline cannot be read.
+  3  the site was unreachable, the page did not carry a trope catalog, or a local copy
+     could not be read or is not the trope catalog.
 """
 import base64
 import binascii
@@ -71,8 +71,8 @@ from pathlib import Path
 VIEWER_URL = "https://tropes.fyi/tropes-md"
 USER_AGENT = "ai-slop-skill (+https://github.com/se-uhd/ai-slop-skill)"
 TIMEOUT = 10
-MAX_BYTES = 2_000_000   # the catalog is tens of kilobytes, so a body this large is not the catalog
-MIN_HEADINGS = 5        # the catalog carries dozens of `## ` trope headings
+MAX_BYTES = 2_000_000   # the trope catalog is tens of kilobytes, so a body this large is not the trope catalog
+MIN_HEADINGS = 5        # the trope catalog carries dozens of `## ` trope headings
 BASELINE = Path(__file__).resolve().parent / 'trope-catalog-baseline.json'
 
 DATA_URI_RE = re.compile(r'href="(data:text/markdown[^"]*)"')
@@ -85,7 +85,7 @@ THEMATIC_BREAK_RE = re.compile(r'^ {0,3}([-*_])( *\1){2,} *$')
 
 
 def fetch_error_message(error):
-    """Describe a transport error without losing a wrapped urllib cause."""
+    """Return the cause of a failed request, also when urllib wraps it."""
     if isinstance(error, urllib.error.HTTPError):
         return f"HTTP {error.code}: {error.reason}"
     if isinstance(error, urllib.error.URLError):
@@ -105,22 +105,22 @@ def try_fetch(url):
         with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
             raw = response.read(MAX_BYTES + 1)
             if len(raw) > MAX_BYTES:
-                print(f"error: fetching {url} failed: response exceeds "
+                print(f"check_trope_catalog: fetching {url} failed: response exceeds "
                       f"{MAX_BYTES} bytes", file=sys.stderr)
                 return None
             body = raw.decode('utf-8', errors='replace')
             if not body.strip():
-                print(f"error: fetching {url} failed: empty response", file=sys.stderr)
+                print(f"check_trope_catalog: fetching {url} failed: empty response", file=sys.stderr)
                 return None
             return body
     except (urllib.error.URLError, OSError, http.client.HTTPException) as error:
-        print(f"error: fetching {url} failed: {fetch_error_message(error)}",
+        print(f"check_trope_catalog: fetching {url} failed: {fetch_error_message(error)}",
               file=sys.stderr)
         return None
 
 
 def looks_like_catalog(text):
-    """True when `text` is structured like the catalog: a Markdown H1 as its first
+    """True when `text` is structured like the trope catalog: a Markdown H1 as its first
     non-blank line and at least MIN_HEADINGS `## ` trope headings."""
     if not text or not text.lstrip().startswith('# '):
         return False
@@ -143,12 +143,15 @@ def decode_data_uri(uri):
 
 
 def extract_markdown(body):
-    """Return the markdown catalog in body, or None if it holds none.
+    """Return the Markdown text of the trope catalog in body, or None if body
+    does not contain it.
 
-    A body that is already markdown is a candidate as it is. An HTML page is
-    unwrapped into candidates: the data URI of the download link first, then
-    the rendered <pre> block. The first candidate structured like the catalog
-    is returned. Returns None when no candidate looks like the catalog.
+    A body that is already Markdown is a possible text of the trope catalog as
+    it is. An HTML page gives possible texts when it is unwrapped: the data URI
+    of the download link first, then the rendered <pre> block. The first
+    possible text that is structured like the trope catalog is returned.
+    Returns None when none of the possible texts looks like the trope
+    trope catalog.
     """
     if not body or not body.strip():
         return None
@@ -170,15 +173,15 @@ def extract_markdown(body):
 
 
 def describe(body):
-    """One-line identity of the catalog: size, heading count, content hash."""
+    """One-line identity of the trope catalog: size, heading count, content hash."""
     raw = body.encode('utf-8')
     digest = hashlib.sha256(raw).hexdigest()[:12]
-    return (f"catalog of {len(raw)} bytes, {len(HEADING_RE.findall(body))} "
+    return (f"trope catalog of {len(raw)} bytes, {len(HEADING_RE.findall(body))} "
             f"trope heading(s), sha256 {digest}")
 
 
 def local_copy_problem(raw):
-    """Return why the bytes `raw` of a local copy are not the catalog, or None.
+    """Return why the bytes `raw` of a local copy are not the trope catalog, or None.
     The checks are those of a download, and the copy must be valid UTF-8."""
     if len(raw) > MAX_BYTES:
         return f"exceeds {MAX_BYTES} bytes"
@@ -189,13 +192,13 @@ def local_copy_problem(raw):
     if not body.strip():
         return "is empty"
     if not looks_like_catalog(body):
-        return (f"has no valid catalog (expected an H1 and at least "
+        return (f"does not contain a valid trope catalog (expected an H1 and at least "
                 f"{MIN_HEADINGS} trope headings)")
     return None
 
 
 def read_files(paths):
-    """Return the catalog in the local files `paths`, concatenated in the given
+    """Return the trope catalog in the local files `paths`, concatenated in the given
     order, or None after the reason on stderr."""
     raw = b''
     for path in paths:
@@ -203,21 +206,21 @@ def read_files(paths):
             with open(path, 'rb') as handle:
                 raw += handle.read(MAX_BYTES + 1)
         except OSError as error:
-            print(f"error: cannot read {path}: {error.strerror or error}",
+            print(f"check_trope_catalog: cannot read {path}: {error.strerror or error}",
                   file=sys.stderr)
             return None
         if len(raw) > MAX_BYTES:
             break
     problem = local_copy_problem(raw)
     if problem:
-        print(f"error: the local copy {', '.join(paths)} {problem}",
+        print(f"check_trope_catalog: the local copy {', '.join(paths)} {problem}",
               file=sys.stderr)
         return None
     return raw.decode('utf-8')
 
 
 def parse_entries(text):
-    """Return the entries of the catalog in their order, as dicts with the
+    """Return the entries of the trope catalog in their order, as dicts with the
     name, the status line, the text, and the SHA-256 of the text."""
     entries, current = [], None
     for line in text.splitlines():
@@ -266,7 +269,7 @@ def compare(baseline, entries):
 
 
 def parse_args(argv):
-    """Return (paths, baseline), or None on a usage error: an argument other
+    """Return (paths, baseline), or None for invalid arguments: an argument other
     than `--file <path>` and `--baseline=<path>`, or an empty path."""
     paths, baseline, args, i = [], BASELINE, argv[1:], 0
     while i < len(args):
@@ -287,23 +290,23 @@ def parse_args(argv):
 
 
 def load_catalog(paths):
-    """Return the catalog from the local files or the site, or None after the
+    """Return the trope catalog from the local files or the site, or None after the
     reason on stderr."""
     if paths:
         return read_files(paths)
     response = try_fetch(VIEWER_URL)
     body = extract_markdown(response)
     if not body:
-        reason = ("catalog download failed" if response is None else
-                  "response has no valid catalog (expected an H1 and at "
+        reason = ("cannot download the trope catalog" if response is None else
+                  "the response does not contain a valid trope catalog (expected an H1 and at "
                   f"least {MIN_HEADINGS} trope headings)")
-        print(f"error: {reason} from {VIEWER_URL}. Pass --file <path> to check "
+        print(f"check_trope_catalog: {reason} from {VIEWER_URL}. Pass --file <path> to check "
               "a local copy.", file=sys.stderr)
     return body
 
 
 def read_catalog_and_baseline(argv):
-    """Parse the arguments, load the catalog, and read the baseline. Return
+    """Parse the arguments, load the trope catalog, and read the baseline. Return
     (body, entries, baseline, baseline path), or the exit code after the
     reason on stderr."""
     parsed = parse_args(argv)
@@ -320,7 +323,7 @@ def read_catalog_and_baseline(argv):
     except FileNotFoundError:
         baseline = {'entries': []}
     except (OSError, ValueError) as error:
-        print(f"error: cannot read the baseline {baseline_path}: {error}", file=sys.stderr)
+        print(f"check_trope_catalog: cannot read the baseline {baseline_path}: {error}", file=sys.stderr)
         return 2
     return body, parse_entries(body), baseline, baseline_path
 

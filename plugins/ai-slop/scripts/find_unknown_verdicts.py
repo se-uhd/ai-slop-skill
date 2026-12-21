@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
 """find_unknown_verdicts.py <glossary>
 
-Recall aid for the term check of shared/glossary-format.md. This scan lists
-each Source cell whose label "Term check:" holds a word other than
+Recall aid for the term check of shared/glossary-format.md. This detector
+lists each Source cell with a word after the label "Term check:" other than
 established, narrower, broader, not established, or unchecked. Its summary
 counts the cells of each verdict.
 
 The verdict of the term check follows the label "Term check:" in the Source
-cell of a row of a concept table, a table whose first header is Term
+cell of a row of a concept table, a table with Term as its first header
 (shared/glossary-format.md, section Term check), and ends at a comma, a
 period, a semicolon, or the end of the cell. A cell without the label counts
-as unchecked. The scan prints one row per cell, in the format of
+as unchecked. The detector prints one finding per cell, in the format of
 print_rows.scan_glossary_tables:
 
     <glossary>:<line>\\tunknown-verdict\\t<term>\\t<source cell>
 
-This scan lists WARNINGS, not verdicts. The caller must correct each cell.
+This detector lists WARNINGS, not verdicts. The caller must correct each
+cell.
 """
 import sys
 from pathlib import Path
@@ -28,7 +29,7 @@ KINDS = ('unknown-verdict',)
 
 
 def find(text):
-    """Return the rows of the Source cells with an unknown verdict."""
+    """Return the findings of the Source cells with an unknown verdict."""
     cells = source_cells(text)
     found = ', '.join(f'{v} {sum(c[2] == v for c in cells)}' for v in VERDICTS)
     rows = [(line, KINDS[0], names[0] if names else '', truncate(cell, CONTEXT_CAP))

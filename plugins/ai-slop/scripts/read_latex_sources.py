@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-r"""read_latex_sources.py: the LaTeX sources of a paper, for the cross-reference scans.
+r"""read_latex_sources.py: the LaTeX sources of a paper, for the
+cross-reference detectors.
 
 `read_roots(argv)` follows \input and \include from each root of the command
 line and returns the files of the run as `Source` objects, with the `%`
@@ -11,7 +12,7 @@ URLs in the arguments of labels, references, citations, and \url, so a key
 such as `TABLE 1: Demographics` is not read as a hard-coded number. The root
 is named by the path as given, and an included file by its resolved path.
 
-A reference is any command whose name ends in `ref` (\ref, \autoref, \cref,
+A reference is any command with a name that ends in `ref` (\ref, \autoref, \cref,
 \Cref, \vref, \pageref, \nameref, \subref, \eqref, \zcref, and custom macros
 such as \figref), with comma-separated keys in its brace argument, plus
 \crefrange and \Crefrange with both keys and \hyperref[<label>]{...}. \href
@@ -21,7 +22,7 @@ Known limitations:
   - A file that no root reaches through \input or \include (e.g.,
     \includestandalone or a subfiles chapter that is passed as no root) is not
     read.
-  - A reference macro whose name does not end in `ref` is not recognized.
+  - A reference macro with a name that does not end in `ref` is not recognized.
   - Labels and references resolve across every file of the run. Two papers
     passed in one run can satisfy each other's references.
 """
@@ -212,8 +213,8 @@ def labels_with_inputs(path, by_path, seen):
 
 def read_roots(argv):
     """Return the sources of the roots in `argv[1:]` and of the files that
-    they pull in, or None after the message of a usage error: no arguments, or
-    none of the roots could be read."""
+    they pull in, or None after a message when `argv[1:]` is empty or none
+    of the roots can be read."""
     if len(argv) < 2:
         print(f"usage: {Path(argv[0]).name} <root.tex> [<root.tex> ...]", file=sys.stderr)
         return None
@@ -227,7 +228,7 @@ def read_roots(argv):
             shown = path if rp == given.resolve() else str(rp)
             sources.append(Source(shown, rp, base, text))
     if not sources:
-        print(f"error: none of the {len(paths)} root(s) given could be read; nothing was scanned",
-              file=sys.stderr)
+        print(f"read_latex_sources: cannot read any of the {len(paths)} root(s), "
+              "so the script did not find a label or a reference", file=sys.stderr)
         return None
     return sources

@@ -2,9 +2,9 @@
 """find_ungrounded_citations.py <texfile> [<texfile> ...]
 
 Recall aid for the grounding of citations (`S.ground-claims`) of the
-scientific rule set. This scan reads one or more LaTeX files, plus every file
-that they pull in with \\input / \\include, and prints one row per \\cite-style
-call without a grounding comment, in the format of
+scientific rule set. This detector reads one or more LaTeX files, plus every
+file that they pull in with \\input / \\include, and prints one finding per
+\\cite-style call without a grounding comment, in the format of
 parse_citations.scan_citation_calls:
 
     <file>:<line>\\tungrounded-citation\\t<keys>\\t<context>
@@ -37,14 +37,14 @@ Other commands are not flagged. The recognized list is an allowlist.
 
 Comment handling: only the code portion of each line (before the first
 unescaped `%`) is scanned, so \\cite-style calls inside comments do not count.
-The scan runs over the lines joined, which finds a call with a key list that
-spans lines and reports it at the line it starts on. Its grounding comment is
-looked for below the line it ends on, where a comment under the citation is
-placed. The scanner and the \\input walker are shared with extract_cites.py
+The detector runs over the lines joined, which finds a call with a key list
+that spans lines and reports it at the line it starts on. Its grounding comment
+is looked for below the line it ends on, where a comment under the citation is
+placed. The parser and the \\input walker are shared with extract_cites.py
 (parse_citations.py), so the two tools see the same files and the same calls.
 
 A one-line summary is always printed to stderr, as in `considered 41 cite
-call(s) across 1 file(s); 41 row(s) [ungrounded-citation=41]`. "Considered"
+call(s) across 1 file(s); 41 finding(s) [ungrounded-citation=41]`. "Considered"
 counts the calls of the recognized commands that resolved to at least one key.
 
 Known limitations:

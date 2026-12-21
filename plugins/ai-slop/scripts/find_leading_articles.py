@@ -4,18 +4,18 @@
 Recall aid for the form of a definition in shared/glossary-format.md, which
 follows ISO 704 (Terminology work: Principles and methods). A definition
 starts with its superordinate concept, and the article is implied (ISO
-704:2009, 6.3.2). This scan lists each definition that starts with "a", "an",
-or "the", in any case.
+704:2009, 6.3.2). This detector lists each definition that starts with "a",
+"an", or "the", in any case.
 
 The definition is the Definition cell of a concept table, or the text after
 the term of a list entry `- **term**: ...` up to a line that starts with API:,
-Code:, Avoid:, or Source:. The scan reads the part of the definition before the
-first "Note:", without code spans. It prints one row per definition, in the
-format of print_rows.scan_glossary_tables:
+Code:, Avoid:, or Source:. The detector reads the part of the definition
+before the first "Note:", without code spans. It prints one finding per definition,
+in the format of print_rows.scan_glossary_tables:
 
     <glossary>:<line>\\tleading-article\\t<term>\\t<definition>
 
-This scan lists WARNINGS, not verdicts. The caller must judge each row.
+This detector lists WARNINGS, not verdicts. The caller must decide for each finding whether it is a violation.
 """
 import re
 import sys
@@ -31,7 +31,7 @@ ARTICLE_RE = re.compile(r'^(?:a|an|the)\s', re.IGNORECASE)
 
 
 def find(text):
-    """Return the rows of the definitions that start with an article."""
+    """Return the findings of the definitions that start with an article."""
     definitions = read_definitions(text)
     rows = [(line, KINDS[0], terms[0] if terms else '', truncate(definition, CONTEXT_CAP))
             for line, terms, definition in definitions if ARTICLE_RE.match(statement(definition)[1])]

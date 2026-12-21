@@ -1,6 +1,6 @@
 # Report template
 
-The report must keep this schema so that `/ai-slop:apply-review-report` can parse it. Each issue must have `Rule`, `Location`, `Quote`, and `Suggested change`. `/ai-slop:apply-review-report` locates the `Quote` in the paper and replaces it with `Suggested change`.
+The review report must follow this schema so that `/ai-slop:apply-review-report` can parse it. Each violation must have `Rule`, `Location`, `Quote`, and `Suggested change`. `/ai-slop:apply-review-report` locates the `Quote` in the paper and replaces it with `Suggested change`.
 
 ````markdown
 # AI Slop Review
@@ -11,25 +11,25 @@ The report must keep this schema so that `/ai-slop:apply-review-report` can pars
 
 > This report applies the writing rules at
 > <https://github.com/se-uhd/ai-slop-skill> as a self-check.
-> Issues are revision suggestions. Nothing is grounds for rejection.
+> Each violation is a suggestion for revision, not grounds for rejection.
 
 ## Summary
 
 <What reads well, what needs revision, and the main counts, in one short paragraph.>
 
-## Issues by section
+## Violations by section
 
 ### <Section name, e.g., Abstract>
 
-#### Issue <N>
+#### Violation <N>
 
-- **Rule:** <rule name and key from a rule set, e.g. Default to a period instead of a semicolon (G.semicolons)>
+- **Rule:** <rule name and rule ID from a rule set, e.g. Default to a period instead of a semicolon (G.semicolons)>
 - **Location:** `<file:line>` or `Section: <name>` if line not available
 - **Quote:** `<verbatim quote of the offending text, with enough surrounding context to be unique>`
 - **Suggested change:** `<concrete replacement text>`
 - **Reason:** <problem in context and benefit of the replacement, or the explicit convention being corrected>
 
-<Repeat per issue within the section.>
+<Repeat per violation within the section.>
 
 ### <Next section>
 ...
@@ -78,7 +78,7 @@ The report must keep this schema so that `/ai-slop:apply-review-report` can pars
 - Spelled-out author names that should use `\citeauthor{}`: <list>
 
 ### Grounding to-do
-- `\cite{}` calls with no grounding comment (always listed, with `% GROUNDING <key>:` counted as grounded): <file:line, keys>
+- `\cite{}` calls without a grounding comment (always listed, with `% GROUNDING <key>:` counted as grounded): <file:line, keys>
 
 ### BibTeX (if applicable)
 - Entries with missing or unverifiable required fields: <list>
@@ -90,7 +90,7 @@ The report must keep this schema so that `/ai-slop:apply-review-report` can pars
 
 ### STE metrics (STE mode only)
 - Sentences over 35 words: <N>, at <list>
-- Sentences of 26 to 35 words that fail the clause test: <list>
+- Sentences of 26 to 35 words that fail the criterion on clauses: <list>
 - Runs of three or more sentences within 5 words of each other in length: <list>
 - Passive verbs with a known actor: <list>
 - Light verb + action noun: <list>
@@ -98,7 +98,7 @@ The report must keep this schema so that `/ai-slop:apply-review-report` can pars
 
 ## Items requiring author judgment
 
-<Issues that the skill cannot resolve automatically: terminology choices, threats-to-validity specificity,
+<Items that the skill cannot resolve automatically: terminology choices, threats-to-validity specificity,
 gap statements in related work, hedging that depends on evidence that the skill has not assessed,
 and, in STE mode, sentences that an STE rewrite would weaken, each with the rule and the reason.
 Phrase each as a suggestion, not a command. `/ai-slop:apply-review-report` will not act on these.>

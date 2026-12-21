@@ -5,11 +5,11 @@ Lists each term of a glossary that the glossary also lists as deprecated. A
 term of the concept tables is never also a deprecated term, not even in one
 sense. When readers use a term for a neighboring concept, such as "rating"
 for the score of a rating, a note of the term states the distinction
-(shared/glossary-format.md). The scan reads the glossary with
+(shared/glossary-format.md). The detector reads the glossary with
 parse_glossary.py and lists each deprecated term that matches a term or a
 variant of one in full, such as "rating" for the terms "rating" and
 "ratings". A term deprecated only in lowercase does not match a term in
-capitals, such as "system" and "SYSTEM". It prints one row per deprecated
+capitals, such as "system" and "SYSTEM". It prints one finding per deprecated
 term, at the line that lists it, in the format of
 print_rows.scan_glossary_tables:
 
@@ -18,7 +18,7 @@ print_rows.scan_glossary_tables:
 `<terms>` names the terms of the concept tables that the deprecated term
 matches, and the scope of the deprecated term when the glossary gives one.
 
-Each row is a defect, since a glossary must never list a term as deprecated.
+Each finding is a defect, since a glossary must never list a term as deprecated.
 Remove the deprecated term from the table of deprecated terms and state the
 distinction in a note of the term.
 """

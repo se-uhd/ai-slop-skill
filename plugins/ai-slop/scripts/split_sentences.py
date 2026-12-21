@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """split_sentences.py: the paragraphs and sentences of a text, with word counts.
 
-The STE scans and find_repeated_sentences.py read a text through
+The STE detectors and find_repeated_sentences.py read a text through
 `read_paragraphs(path, text)`, which returns its paragraphs as `Paragraph`
 objects with their sentences and word counts.
 
@@ -469,7 +469,7 @@ class Paragraph:
         return line_idx + 1, col + offset - self.starts[i] + 1
 
     def context(self, label, s, e):
-        """Return the context of a row: the label, ` | `, and the sentence."""
+        """Return the context of a finding: the label, ` | `, and the sentence."""
         return truncate(f"{label} | {self.text[s:e]}")
 
 

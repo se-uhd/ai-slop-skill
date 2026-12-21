@@ -3,9 +3,9 @@ r"""find_hard_coded_cross_references.py <root.tex> [<root.tex> ...]
 
 Recall aid for **Use cross-reference macros** (`L.cross-reference-macros`) of
 the LaTeX rule set. A review that reads a paper section by section overlooks a
-typed "Table 2" among a few hundred references. This scan reads the sources
-of each root with read_latex_sources.py and prints one row per name (section,
-figure, fig., table, tab., chapter, appendix, equation, eq., listing,
+typed "Table 2" among a few hundred references. This detector reads the
+sources of each root with read_latex_sources.py and prints one finding per name
+(section, figure, fig., table, tab., chapter, appendix, equation, eq., listing,
 algorithm, and their plurals, in any case) that a macro should print, in the
 format of print_rows.py:
 
@@ -24,10 +24,11 @@ Kinds:
                    3.1") or, for an appendix, a letter ("Appendix A"),
                    instead of a reference.
 
-This scan lists WARNINGS, not verdicts. A confirmed typed-name row is an issue
-with the doubled name removed. A typed-number row is an issue when the label
-that it stands for is identifiable, and a reference to the section or table of
-another paper ("Table 2 of \citet{...}") is not an issue.
+This detector lists WARNINGS, not verdicts. A confirmed typed-name finding is a
+violation with the doubled name removed. A typed-number finding is a violation
+when the label that it stands for is identifiable, and a reference to the
+section or table of another paper ("Table 2 of \citet{...}") is not a
+violation.
 """
 import re
 import sys
@@ -46,7 +47,7 @@ HARD_CODED_RE = re.compile(
 
 
 def find(src):
-    """Return the rows of the typed names and numbers in `src`."""
+    """Return the findings of the typed names and numbers in `src`."""
     found = []
     for m in NAME_BEFORE_REF_RE.finditer(src.text):
         cmd = m.group('cmd')

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """scan_posted_texts.py [--ste] [--glossary=<file>] < <command>
 
-Runs the scans of run_scans.py on the titles, bodies, and comments that a
-shell command on stdin posts with gh, glab, or `git push`
-(parse_shell_command.py), without running the command, and prints their rows
-as issues and warnings on stderr, with the label of each text as the name of
-the file. A command that posts nothing does not give a row, and a text that
-the command reads from a file that cannot be read is named in a note. The
+Scans the titles, bodies, and comments that a shell command on stdin posts
+with gh, glab, or `git push` (parse_shell_command.py) with the detectors of
+run_scans.py, without running the command, and prints the findings as errors
+and warnings on stderr, with the label of each text as the name of the file. A
+command that posts nothing does not give a finding. When the command reads a
+text from a file that the runner cannot read, a note names the file. The
 options and the exit codes are those of run_scans.py.
 """
 import os
@@ -32,7 +32,7 @@ def main(argv):
     results = [(label, scan_text(text, '.md', options['ste'], options['glossary'])) for label, text in found.texts]
     notes = [f'scan_posted_texts: not scanned: {reason}' for reason in found.unreadable]
     return report('scan_posted_texts', results, notes,
-                  'Fix each issue in the texts that the command posts, and run the command again.')
+                  'Fix each error in the texts that the command posts, and run the command again.')
 
 
 if __name__ == '__main__':

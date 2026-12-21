@@ -44,7 +44,7 @@ Options:
   --limit N     stop after N publications (a quick test build)
 
 Exit codes: 0 when the database is in place (built now or already there), 1
-when the download or the build failed, 2 on a usage error.
+when the download or the build failed, 2 on invalid arguments.
 """
 import argparse
 import datetime as dt
@@ -138,8 +138,8 @@ def newest_snapshot(today, published=_published):
 
 def download(dump):
     """Download the newest dump to `dump`. Returns '' on success, else
-    the reason for the failure. `dump` is replaced only by a download whose
-    checksum matches and that starts with the gzip header."""
+    the reason for the failure. `dump` is replaced only by a download with a
+    matching checksum and the gzip header at its start."""
     url = newest_snapshot(dt.date.today())
     if url is None:
         return (f"no dump published in the last {LOOKBACK_MONTHS} months under "
@@ -327,7 +327,7 @@ def build_database(dump, out, limit=None):
         failure = f"{type(e).__name__}: {e}"
     if failure:
         part.unlink(missing_ok=True)
-        print(f"error: {failure}. {out} was not changed.", file=sys.stderr)
+        print(f"build_dblp_database: {failure}. {out} was not changed.", file=sys.stderr)
         return 1
     part.replace(out)
     print(f"the DBLP database is ready at {out}")
@@ -339,7 +339,7 @@ def download_dump(dump):
     the reason on stderr."""
     failure = download(dump)
     if failure:
-        print(f"error: {failure}. Nothing was changed.", file=sys.stderr)
+        print(f"build_dblp_database: {failure}. Nothing was changed.", file=sys.stderr)
         return False
     return True
 
@@ -358,7 +358,7 @@ def main(argv):
     if args.dump:
         dump = Path(args.dump).expanduser()
         if not dump.is_file():
-            print(f"error: no dump at {dump}", file=sys.stderr)
+            print(f"build_dblp_database: no dump at {dump}", file=sys.stderr)
             return 2
     else:
         dump = out.parent / 'dblp.xml.gz'

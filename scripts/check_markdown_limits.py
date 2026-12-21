@@ -32,7 +32,7 @@ entries that match one of them, so an edit of CLAUDE.md checks AGENTS.md and
 CLAUDE.md together. A file that no entry matches has no limits.
 
 Exits 0 when every limit holds, 1 with each violation on stderr when a limit
-breaks, and 2 on a usage error or an invalid configuration.
+breaks, and 2 on invalid arguments or an invalid configuration.
 """
 import argparse
 import math
@@ -240,8 +240,8 @@ def check_limit(limit, files, root, config):
             if tokens > limit['max_body_tokens']:
                 violations.append(
                     f"{name}: the body has about {tokens} tokens, more than {limit['max_body_tokens']} "
-                    f"({limit['source']}). Move reference material into files that the SKILL.md "
-                    'names at the step that needs them')
+                    f"({limit['source']}). Condense the body without changing its meaning, or move "
+                    'peripheral reference material into a file that the SKILL.md names at the step that needs it')
         if 'changelog_headings' in limit:
             violations += check_changelog(name, lines, limit)
         if 'max_bullet_sentences' in limit:
