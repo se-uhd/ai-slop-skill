@@ -34,7 +34,7 @@ Fifteen slash commands become available:
 | `/ai-slop:review-document` | Reviews one document against the rules and writes `ai-slop-report.md`. |
 | `/ai-slop:review-diff` | Reviews only the lines that changed against a git base (default `HEAD`). |
 | `/ai-slop:review-repo` | Reviews the files, code comments, user-facing strings, and commit messages of a whole repository. |
-| `/ai-slop:apply-review-report` | Applies the suggested changes of a report to the source. |
+| `/ai-slop:apply-review-report` | Applies the suggested changes of a review report or a terminology report to the source and the glossary. |
 | `/ai-slop:ground-citations` | Fills the missing `% GROUNDING` comments of a LaTeX paper with quotes from the cited sources. |
 | `/ai-slop:write-glossary` | Writes or updates `GLOSSARY.md` for one document, checks each term against the literature of its field, and checks the document for competing terms. |
 | `/ai-slop:check-glossary` | Checks one document and its glossary against each other without changing either. |

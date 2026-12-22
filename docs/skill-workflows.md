@@ -126,7 +126,8 @@ sense that the repository uses, is a violation in `GLOSSARY.md` with a suggested
 change. A proposed definition is written in full, so that the authors can
 confirm it as written. An identifier that uses another name is listed for
 author judgment rather than renamed. `/ai-slop:apply-review-report ai-slop-report.md <file>`
-applies the suggested changes for one file.
+applies the suggested changes for one file, and without `<file>`, it applies
+them to each file in turn and to the glossary after the user agrees.
 
 ```text
 /ai-slop:write-repo-glossary
@@ -178,6 +179,8 @@ Given a previously generated report and the source of the document (LaTeX, Markd
 5. **Skips violations** with a `Quote` that cannot be located uniquely or a suggestion that would break the markup (e.g., LaTeX), with reasons logged in the summary.
 6. **Skips items in "Items requiring author judgment"** (the author decides them).
 7. **Prints a summary** of the applied violations, the skipped violations, and the items for author judgment.
+
+A terminology report of `/ai-slop:check-repo-glossary` has the header line `**Glossary:**`. The skill applies its violations one file at a time. Without a file argument, it first shows the files and the decisions to the user and waits for an answer. For a changed string literal, the skill also updates each test and document that quotes it. After an edit of code, it runs the build. The skill corrects the defects of `GLOSSARY.md` that the report names, keeps each entry valid under `shared/glossary-format.md`, and runs the glossary detectors after each change. A proposed entry, a proposed term, or the rename of an identifier changes a file only when the user decides it, and the term check stays with `/ai-slop:write-repo-glossary`.
 
 `/ai-slop:apply-review-report` does not regenerate the report and does not commit. The user runs `git diff` to inspect and `git commit` to keep the changes.
 

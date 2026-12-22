@@ -47,4 +47,5 @@ on each written output and correct each finding of the linter. Read the outputs
 back, then give the user their paths, the main terminology decisions, and the
 open questions. Stop after the outputs, without committing or applying
 changes. `/ai-slop:apply-review-report ai-slop-report.md <file>` applies the
-suggested changes for one file.
+suggested changes for one file, and without `<file>`, it applies them to each
+file in turn and to the glossary after the user agrees.

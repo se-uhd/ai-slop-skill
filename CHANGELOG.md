@@ -19,6 +19,7 @@ Notable changes to the ai-slop plugin. The plugin uses CalVer and numbers the re
 - `/ai-slop:install-lint-hooks` also copies `check_commit_range.py` into `.ai-slop/`. The skill then proposes a step for the CI of the project that runs the copy on the commits of a pull request.
 - `/ai-slop:remove-lint-hooks` also deletes `.ai-slop/check_commit_range.py`. The skill names each file that still calls the copy, such as a CI workflow.
 - `scripts/check_commit_range.py` of this repository now uses the functions of the plugin version, so it also skips the commits by other GitHub bots. The script adds only the skip of the commits up to the tag `2026-11_rev9` and the skills as scopes.
+- `/ai-slop:apply-review-report` also applies a terminology report of `/ai-slop:check-repo-glossary`, which has the header line `**Glossary:**`. The skill edits one file at a time. It also corrects the defects of `GLOSSARY.md` that the report names, runs the glossary detectors after each change of the glossary, and undoes a change that adds a finding. A proposed entry, a proposed term, or the rename of an identifier changes a file only when the user decides it.
 
 ### Fixed
 

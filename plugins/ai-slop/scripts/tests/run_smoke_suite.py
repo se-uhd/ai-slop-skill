@@ -2022,6 +2022,30 @@ def test_glossary_format_example_parses():
     assert rc == 0, f"glossary-format.md: lint rc={rc} out={out!r} err={err!r}"
 
 
+def test_apply_review_report_applies_a_terminology_report():
+    """/ai-slop:apply-review-report recognizes a terminology report by the
+    header line that the repository glossary skills write, and after a change
+    of the glossary it runs each glossary detector of
+    /ai-slop:check-repo-glossary."""
+    skills = SCRIPTS.parent / 'skills'
+    skill = (skills / 'apply-review-report' / 'SKILL.md').read_text(encoding='utf-8')
+    steps = skills / 'apply-review-report' / 'references' / 'apply-a-terminology-report.md'
+    assert 'references/apply-a-terminology-report.md' in skill and steps.is_file(), "no steps for a terminology report"
+    steps = steps.read_text(encoding='utf-8')
+    report = (skills / 'write-repo-glossary' / 'references' / 'write-the-report.md').read_text(encoding='utf-8')
+    header = re.search(r'^(\*\*Glossary:\*\*) <path>, ', report, re.M).group(1)
+    assert f'`{header} <path>, <status>`' in skill and header in steps, header
+    check = (skills / 'check-repo-glossary' / 'SKILL.md').read_text(encoding='utf-8')
+    detectors = set(re.findall(r'[`/](find_[a-z_]+\.py)[`"]', check))
+    assert detectors >= {'find_terms_listed_as_deprecated.py', *DEFINITION_DETECTORS, *TERM_CHECK_DETECTORS}, detectors
+    missing = sorted(name for name in detectors if f'`{name}`' not in steps and f'/{name}"' not in steps)
+    assert not missing, f"apply-a-terminology-report.md does not run {missing}"
+    assert '../../shared/glossary-format.md' in steps and 'lint_markdown.py' in steps
+    rc, out, err = run('lint_markdown.py', str(skills / 'apply-review-report' / 'references' /
+                                              'apply-a-terminology-report.md'))
+    assert rc == 0, f"apply-a-terminology-report.md: lint rc={rc} out={out!r} err={err!r}"
+
+
 # ---------- verify_references.py ----------
 
 sys.path.insert(0, str(SCRIPTS))
@@ -5782,6 +5806,7 @@ TESTS = [
     test_term_check_detectors_check_the_source_cells,
     test_glossary_scripts_exit_codes,
     test_glossary_format_example_parses,
+    test_apply_review_report_applies_a_terminology_report,
     test_rule_sets_exist,
     test_rule_sets_lint_clean,
     test_no_dangling_rules_md_references,
