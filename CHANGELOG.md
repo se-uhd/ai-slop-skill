@@ -2,6 +2,24 @@
 
 Notable changes to the ai-slop plugin. The plugin uses CalVer and numbers the releases of a month (`YYYY-0M_revN`), as the README section "Versioning" describes. Every release is also a git tag. Only the git tags record the releases before `2026-06_rev13`.
 
+## [Unreleased]
+
+### Added
+
+- The new key `bullets.maxWords` of `.ai-slop/commit-format.json` sets the maximum number of words in a bullet. `check_commit_format.py` splits all the lines of a bullet at whitespace to count its words. The hyphen at the start of the bullet is not a word. Without the key, a bullet can have any number of words.
+- With the new key `summary` of `.ai-slop/commit-format.json`, a commit summary can come before the bullets. A commit summary is one sentence that describes the whole change, ends with a period, and has a blank line after it. By default, the commit summary has at most 25 words on at most 2 lines, and `"summary": {"maxWords": 30}` changes one of these limits. Without the key, the bullets must follow the blank line after the subject, as before.
+- `GLOSSARY.md` defines the term *commit summary* for the sentence before the bullets of a commit message.
+- In `bullets`, the value `null` for `max` or `maxLines` now removes the limit, the same as for `maxWords`. Before, the script stopped with a Python traceback on such a value.
+
+### Changed
+
+- `check_commit_format.py` accepts a message with a subject that Git writes for a revert, such as `Revert "feat: add a cache"`, and does not check the rest of the message. The Git hook also accepts a subject for a fixup, a squash, or an amend, such as `fixup! feat: add a cache`. A range check rejects such a subject, because the author must squash the commit before a merge. Before, the script rejected each of these subjects.
+- A trailer can now also start with `BREAKING CHANGE`, and `#` can follow its token, as in `Refs #12`. Conventional Commits 1.0.0 defines both forms for a footer. Before, the script reported such a line in the last paragraph as a line of the body.
+
+### Fixed
+
+- `check_commit_format.py` now uses the default of each key that an object in `bullets` does not have, such as `"maxLines": 2` for `{"max": 3}`. Before, the script stopped with a Python traceback when it read the missing key. A value of `bullets` or `summary` that is neither an object nor `null` now gives exit code 2 and a message.
+
 ## [2026-12_rev18] - 2026-12-22
 
 ### Added

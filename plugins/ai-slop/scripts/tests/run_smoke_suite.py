@@ -4689,6 +4689,12 @@ def test_check_commit_format_accepts_the_format():
         'five bullets': 'chore: tidy\n\n- a\n- b\n- c\n- d\n- e\n',
         '72 characters': f'docs: {x66}\n\n- a\n',
         'umlauts count as one character': f'docs: {a66}\n\n- a\n',
+        'trailers of a breaking change and an issue': VALID_MESSAGE + '\nBREAKING CHANGE: the hook needs Python 3\n'
+                                                      'Refs #12\n',
+        'revert by Git': 'Revert "feat: add a cache"\n\nThis reverts commit 4f82dfe.\n',
+        'fixup by Git': 'fixup! feat: add a cache\n',
+        'squash by Git': 'squash! feat: add a cache\n\nA note for the squash.\n',
+        'amend by Git': 'amend! feat: add a cache\n\nfeat: add a cache\n\n- a\n',
     }
     for name, message in cases.items():
         rc, err = _check_commit_format(message)
@@ -4717,6 +4723,9 @@ def test_check_commit_format_rejects_violations():
         'blank line between bullets': ('chore: tidy\n\n- a\n\n- b\n', 'neither a bullet'),
         'continuation without a bullet': ('chore: tidy\n\n  a\n', 'neither a bullet'),
         'empty': ('# only a comment\n', 'empty'),
+        'revert without the subject of Git': ('Revert the cache\n\n- a\n', 'does not have the form'),
+        'fixup without a space': ('fixup!feat: add a cache\n\n- a\n', 'does not have the form'),
+        'issue reference without a space': ('chore: tidy\n\n- a\n\nRefs#12\n', 'neither a bullet'),
     }
     for name, (message, expected) in cases.items():
         rc, err = _check_commit_format(message)
@@ -4743,6 +4752,7 @@ def test_check_commit_range_skips_released_merged_and_dependabot_commits():
         _git(d, 'commit', '-q', '--allow-empty', '-m', 'test: cover a case\n\n- a')
         _git(d, 'checkout', '-q', '-')
         _git(d, 'merge', '-q', '--no-ff', '--no-edit', 'side')
+        _git(d, 'commit', '-q', '--allow-empty', '-m', 'Revert "docs: add a note"\n\nThis reverts commit 4f82dfe.')
         result = check(d, 'HEAD')
         assert result.returncode == 0, f"valid range: {result.stderr!r}"
 
@@ -4751,6 +4761,12 @@ def test_check_commit_range_skips_released_merged_and_dependabot_commits():
         result = check(d, 'HEAD~1..HEAD')
         assert result.returncode == 1 and f'commit {sha}: ' in result.stderr, result.stderr
         assert "'# a kept line'" in result.stderr, f"a committed # line is skipped: {result.stderr!r}"
+
+        _git(d, 'commit', '-q', '--allow-empty', '-m', 'fixup! docs: add a note')
+        sha = _git(d, 'rev-parse', '--short', 'HEAD').stdout.strip()
+        result = check(d, 'HEAD~1..HEAD')
+        assert result.returncode == 1 and f"commit {sha}: squash the commit 'fixup! docs: add a note'" \
+            in result.stderr, f"a fixup passes the range check: {result.stderr!r}"
 
         _git(d, 'tag', '-d', '2026-11_rev9')
         result = check(d, 'HEAD')
@@ -4817,6 +4833,166 @@ def test_check_commit_format_reads_the_settings_of_a_project():
         assert rc == 0, err
         rc, err = _check_commit_format('feat: add it\n\nfree text\n', config)
         assert rc == 1 and 'neither a bullet' in err, err
+
+
+def test_check_commit_format_keeps_the_format_without_the_new_keys():
+    """Without `summary`, the bullets follow the blank line after the subject,
+    and without `bullets.maxWords`, a bullet may have any number of words."""
+    summary = 'docs: fix a typo\n\nThe README named the wrong task.\n\n- a\n'
+    thirty_words = ' '.join(['w'] * 30)
+    sixty_words = f'docs: fix a typo\n\n- {thirty_words}\n  {thirty_words}\n'
+    with tempfile.TemporaryDirectory() as d:
+        configs = [COMMIT_FORMAT]
+        for number, settings in enumerate(('{}\n', '{"summary": null, "bullets": {"maxWords": null}}\n')):
+            configs.append(Path(d) / f'commit-format-{number}.json')
+            write(configs[-1], settings)
+        for config in configs:
+            rc, err = _check_commit_format(summary, config)
+            assert rc == 1 and "line 3 is neither a bullet" in err, (config.name, err)
+            rc, err = _check_commit_format(sixty_words, config)
+            assert rc == 0, (config.name, err)
+
+
+def test_check_commit_format_limits_the_words_of_a_bullet():
+    """With `bullets.maxWords`, a bullet has at most that many words on all
+    its lines, counted at whitespace without the `- `. The other keys of
+    `bullets` keep their defaults."""
+    with tempfile.TemporaryDirectory() as d:
+        config = Path(d) / 'commit-format.json'
+        write(config, '{"bullets": {"maxWords": 5}}\n')
+        for message in ('feat: add it\n\n- one two three\n  four five\n- a\n',
+                        'feat: add it\n\n- one\ttwo  three four five\n'):
+            rc, err = _check_commit_format(message, config)
+            assert rc == 0, (message, err)
+        rc, err = _check_commit_format('feat: add it\n\n- a\n- one two three\n  four five six\n', config)
+        assert rc == 1 and 'bullet 2 has 6 words, more than 5' in err, err
+        assert err.count('words, more than') == 1, err
+        for message, expected in (('chore: tidy\n\n- a\n  b\n  c\n', 'more than 2 lines'),
+                                  ('chore: tidy\n\n- a\n- b\n- c\n- d\n- e\n- f\n', '6 bullets')):
+            rc, err = _check_commit_format(message, config)
+            assert rc == 1 and expected in err, (message, err)
+
+
+SUMMARY_W25 = ' '.join(f'w{n}' for n in range(1, 14)) + '\n' + ' '.join(f'w{n}' for n in range(14, 26))
+
+
+def test_check_commit_format_reads_null_as_no_limit():
+    """`"max": null` and `"maxLines": null` in `bullets` do not set a limit,
+    as `"maxWords": null` does."""
+    seven_bullets = 'chore: tidy\n\n- a\n  b\n  c\n  d\n- e\n- f\n- g\n- h\n- i\n- j\n'
+    with tempfile.TemporaryDirectory() as d:
+        config = Path(d) / 'commit-format.json'
+        write(config, '{"bullets": {"max": null, "maxLines": null}}\n')
+        rc, err = _check_commit_format(seven_bullets, config)
+        assert rc == 0, err
+        write(config, '{"bullets": {"max": null}}\n')
+        rc, err = _check_commit_format(seven_bullets, config)
+        assert rc == 1 and 'bullet 1 has more than 2 lines' in err and 'bullets, more than' not in err, err
+
+
+def test_check_commit_format_allows_a_commit_summary_before_the_bullets():
+    """With `summary`, a paragraph of at most `maxLines` lines and `maxWords`
+    words may open a body of bullets, 2 and 25 by default. A blank line
+    separates it from the bullets, and a body without a commit summary still passes."""
+    w25 = SUMMARY_W25
+    trailer = '\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n'
+    valid = {
+        'summary of one line': 'docs: fix a typo\n\nThe README named the wrong task.\n\n- a\n',
+        'summary of 25 words on 2 lines and trailers': f'docs: fix a typo\n\n{w25}.\n\n- a{trailer}',
+        'no summary': VALID_MESSAGE,
+    }
+    invalid = {
+        'summary of 26 words': (f'docs: fix a typo\n\n{w25} w26.\n\n- a\n', 'the commit summary has 26 words, more than 25'),
+        'summary of 3 lines': ('docs: fix a typo\n\nThe README\nnamed the\nwrong task.\n\n- a\n',
+                               'the commit summary has 3 lines, more than 2'),
+        'summary without bullets': ('docs: fix a typo\n\nThe README named the wrong task.\n',
+                                    'at least one bullet must follow the commit summary'),
+        'summary and trailers without bullets': (f'docs: fix a typo\n\nThe README named the wrong task.{trailer}',
+                                                 'at least one bullet must follow the commit summary'),
+        'summary without the blank line': ('docs: fix a typo\n\nThe README named the wrong task.\n- a\n',
+                                           'a blank line must separate the commit summary from the bullets'),
+        'summary line of 73 characters': (f'docs: fix a typo\n\nThe README named\n{"x" * 72}.\n\n- a\n',
+                                          'line 4 has 73 characters'),
+        'blank line between the bullets': ('chore: tidy\n\nThe build was slow.\n\n- a\n\n- b\n',
+                                           'line 6 is neither a bullet'),
+        'asterisk bullet': ('chore: tidy\n\n* a\n', 'line 3 is neither a bullet'),
+    }
+    with tempfile.TemporaryDirectory() as d:
+        config = Path(d) / 'commit-format.json'
+        for settings in ('{"summary": {}}\n', '{"summary": {"maxWords": 25, "maxLines": 2}}\n'):
+            write(config, settings)
+            for name, message in valid.items():
+                rc, err = _check_commit_format(message, config)
+                assert rc == 0, f"{settings} {name}: {err!r}"
+            for name, (message, expected) in invalid.items():
+                rc, err = _check_commit_format(message, config)
+                assert rc == 1 and expected in err, f"{settings} {name}: rc={rc} err={err!r}"
+
+        write(config, '{"summary": {"maxWords": null, "maxLines": null}}\n')
+        rc, err = _check_commit_format(f'docs: fix a typo\n\n{w25}\nw26 w27 w28.\n\n- a\n', config)
+        assert rc == 0, f"a commit summary without limits: {err!r}"
+        write(config, '{"bullets": null, "summary": {"maxLines": 1}}\n')
+        rc, err = _check_commit_format('docs: fix a typo\n\nA body\nof free text.\n', config)
+        assert rc == 0, f"a free-text body has no commit summary: {err!r}"
+        for settings in ('{"summary": 25}\n', '{"bullets": true}\n'):
+            write(config, settings)
+            rc, err = _check_commit_format(VALID_MESSAGE, config)
+            assert rc == 2 and 'neither an object nor null' in err, (settings, rc, err)
+
+
+def test_check_commit_format_requires_one_sentence_in_the_commit_summary():
+    """The commit summary is one sentence that ends with a period. An
+    abbreviation, a capital initial, a decimal number, a version, or a period
+    in a code span does not end the sentence."""
+    valid = {
+        'abbreviation': 'The hooks run a check, e.g. Gradle on each commit.',
+        'abbreviation before a line break': 'The hooks run a check, i.e.\nGradle on each commit.',
+        'initial': 'The fix follows the advice of J. Smith on hooks.',
+        'decimal number and version': 'The check takes 2.5 s with version 1.6.0 of the jar.',
+        'code span': 'The hook runs `make test. Then lint` on each commit.',
+    }
+    invalid = {
+        'two sentences': ('The README named the wrong task. It is fixed.', 'the commit summary has 2 sentences, more than 1'),
+        'two sentences on two lines': ('The README named the wrong task.\nIt is fixed.',
+                                       'the commit summary has 2 sentences, more than 1'),
+        'question and answer': ('Why was the build slow? The cache was off.', 'the commit summary has 2 sentences'),
+        'period after a code span': ('The hook runs `make test`. Lint runs next.', 'the commit summary has 2 sentences'),
+        'no period': ('The README named the wrong task', 'the commit summary does not end with a period'),
+        'question mark': ('Why was the build slow?', 'the commit summary does not end with a period'),
+    }
+    with tempfile.TemporaryDirectory() as d:
+        config = Path(d) / 'commit-format.json'
+        write(config, '{"summary": {}}\n')
+        for name, summary in valid.items():
+            rc, err = _check_commit_format(f'docs: fix a typo\n\n{summary}\n\n- a\n', config)
+            assert rc == 0, f"{name}: {err!r}"
+        for name, (summary, expected) in invalid.items():
+            rc, err = _check_commit_format(f'docs: fix a typo\n\n{summary}\n\n- a\n', config)
+            assert rc == 1 and expected in err, f"{name}: rc={rc} err={err!r}"
+
+
+def test_check_commit_format_has_the_sentence_rules_of_split_sentences():
+    """The copy of check_commit_format.py in .ai-slop/ cannot import
+    split_sentences.py, so it repeats its sentence rules, and they must stay
+    equal."""
+    import importlib.util
+
+    def load(name):
+        spec = importlib.util.spec_from_file_location(f'_smoke_{name}', SCRIPTS / f'{name}.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    commit_format, sentences = load('check_commit_format'), load('split_sentences')
+    assert commit_format.SENTENCE_END.pattern == sentences.BOUNDARY_RE.pattern
+    assert commit_format.WORD_BEFORE.pattern == sentences.WORD_BEFORE_RE.pattern
+    assert commit_format.ABBREVIATIONS == sentences.ABBREVIATIONS
+    assert commit_format.CODE_SPAN.pattern == sentences.MD_CODE_RE.pattern
+    for text in ('The hooks run a check, e.g. Gradle on each commit.', 'J. Smith wrote it. It works.',
+                 'It takes 2.5 s with version 1.6.0 of the jar.', 'Run `make test. Then lint` now.',
+                 'Run `make test`. Lint runs next.', 'Why was it slow? The cache was off!'):
+        expected = len(list(sentences.split_sentences(sentences.normalize(text, False))))
+        assert commit_format.count_sentences(text) == expected, text
 
 
 def test_commit_scopes_name_every_skill():
@@ -5639,6 +5815,12 @@ TESTS = [
     test_commit_msg_hook_refuses_a_bad_message_and_skips_merges,
     test_lint_markdown_files_checks_an_edited_markdown_file,
     test_check_commit_format_reads_the_settings_of_a_project,
+    test_check_commit_format_keeps_the_format_without_the_new_keys,
+    test_check_commit_format_limits_the_words_of_a_bullet,
+    test_check_commit_format_reads_null_as_no_limit,
+    test_check_commit_format_allows_a_commit_summary_before_the_bullets,
+    test_check_commit_format_requires_one_sentence_in_the_commit_summary,
+    test_check_commit_format_has_the_sentence_rules_of_split_sentences,
     test_commit_scopes_name_every_skill,
     test_hooks_of_the_repository_call_the_commands,
     test_pi_extension_of_the_repository_calls_the_markdown_checks,

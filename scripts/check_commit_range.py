@@ -8,8 +8,10 @@ plugins/ai-slop/scripts/check_commit_format.py with the settings in
 the commits up to the tag LAST_RELEASE_BEFORE_FORMAT, which were released
 before the format applied. A scope may also name a skill in the tree of its
 own commit, so a released commit keeps the scopes of its release when a later
-release renames a skill. The workflow check-commit-messages.yml runs the
-script on the commits of a pull request and of a push to main.
+release renames a skill. A fixup, squash, or amend subject fails, because
+the author must squash the commit before a merge. The workflow
+check-commit-messages.yml runs the script on the commits of a pull request
+and of a push to main.
 
 Exits 0 when every message follows the format, 1 with each violation on
 stderr when a message breaks it, and 2 on invalid arguments or a failed git
@@ -74,7 +76,8 @@ def main(argv):
     config_path = ROOT / CONFIG
     config = load_config(config_path)
     try:
-        results = [(f'commit {sha}', check_message(message, {**config, 'scopes': scopes_of(sha, config['scopes'])}))
+        results = [(f'commit {sha}', check_message(message, {**config, 'scopes': scopes_of(sha, config['scopes'])},
+                                                   autosquash=False))
                    for sha, message in commits(argv[1])]
     except GitError as error:
         print(f'check_commit_range.py: {error}', file=sys.stderr)
