@@ -222,8 +222,9 @@ SKIP_NAMES = {
 
 # Directories skipped in both modes: pruned from the walk of a non-git tree and
 # filtered out of the `git ls-files` list (see in_denylisted_dir). `.ai-slop`
-# holds the settings of the hooks of ai-slop and the vendored copy of
-# check_commit_format.py that /ai-slop:install-lint-hooks writes.
+# holds the settings of the hooks of ai-slop and the vendored copies of
+# check_commit_format.py and check_commit_range.py that
+# /ai-slop:install-lint-hooks writes.
 DENY_DIRS = {
     '.git', 'node_modules', 'build', 'dist', 'out', 'target', '.gradle', '.idea',
     '.vscode', 'vendor', '__pycache__', '.venv', 'venv', '.next', '.angular',

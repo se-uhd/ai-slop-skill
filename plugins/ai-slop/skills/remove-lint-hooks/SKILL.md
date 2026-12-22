@@ -28,7 +28,7 @@ In Claude Code, invoke `/ai-slop:remove-lint-hooks`. In Codex, select the `ai-sl
 
 2. **Markdown linter.** Delete `.ai-slop/markdown-lint.json`.
 
-3. **Commit format.** Remove the line that calls `.ai-slop/check_commit_format.py` from the hook `commit-msg` in the directory that `git config core.hooksPath` names, and delete the hook when no other command is left in it. Then delete `.ai-slop/check_commit_format.py` and `.ai-slop/commit-format.json`. Tell the user when `core.hooksPath` names a directory that is then empty.
+3. **Commit format.** Remove the line that calls `.ai-slop/check_commit_format.py` from the hook `commit-msg` in the directory that `git config core.hooksPath` names, and delete the hook when no other command is left in it. Then delete `.ai-slop/check_commit_format.py`, `.ai-slop/check_commit_range.py`, and `.ai-slop/commit-format.json`. Tell the user when `core.hooksPath` names a directory that is then empty. Also name each file that still calls `.ai-slop/check_commit_range.py`, such as a CI workflow, which `git grep -l -F .ai-slop/check_commit_range.py` lists.
 
 4. **Clean up.** Delete `.ai-slop/` when no file is left in it. Tell the user which files the skill changed or deleted.
 

@@ -10,11 +10,15 @@ Notable changes to the ai-slop plugin. The plugin uses CalVer and numbers the re
 - With the new key `summary` of `.ai-slop/commit-format.json`, a commit summary can come before the bullets. A commit summary is one sentence that describes the whole change, ends with a period, and has a blank line after it. By default, the commit summary has at most 25 words on at most 2 lines, and `"summary": {"maxWords": 30}` changes one of these limits. Without the key, the bullets must follow the blank line after the subject, as before.
 - `GLOSSARY.md` defines the term *commit summary* for the sentence before the bullets of a commit message.
 - In `bullets`, the value `null` for `max` or `maxLines` now removes the limit, the same as for `maxWords`. Before, the script stopped with a Python traceback on such a value.
+- The new helper script `check_commit_range.py` checks the commit messages of a revision range, such as `origin/main..HEAD`, in the format of `check_commit_format.py`. The script reads `.ai-slop/commit-format.json` at the root of the repository or the file that `--config` names. It skips merges and the commits by Dependabot and other GitHub bots, and it rejects a subject for a fixup, a squash, or an amend. The CI of a project can run the script on the commits of a pull request.
 
 ### Changed
 
 - `check_commit_format.py` accepts a message with a subject that Git writes for a revert, such as `Revert "feat: add a cache"`, and does not check the rest of the message. The Git hook also accepts a subject for a fixup, a squash, or an amend, such as `fixup! feat: add a cache`. A range check rejects such a subject, because the author must squash the commit before a merge. Before, the script rejected each of these subjects.
 - A trailer can now also start with `BREAKING CHANGE`, and `#` can follow its token, as in `Refs #12`. Conventional Commits 1.0.0 defines both forms for a footer. Before, the script reported such a line in the last paragraph as a line of the body.
+- `/ai-slop:install-lint-hooks` also copies `check_commit_range.py` into `.ai-slop/`. The skill then proposes a step for the CI of the project that runs the copy on the commits of a pull request.
+- `/ai-slop:remove-lint-hooks` also deletes `.ai-slop/check_commit_range.py`. The skill names each file that still calls the copy, such as a CI workflow.
+- `scripts/check_commit_range.py` of this repository now uses the functions of the plugin version, so it also skips the commits by other GitHub bots. The script adds only the skip of the commits up to the tag `2026-11_rev9` and the skills as scopes.
 
 ### Fixed
 

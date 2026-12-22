@@ -4644,6 +4644,7 @@ REPO = SCRIPTS.parent.parent.parent
 COMMIT_CHECKER = SCRIPTS / 'check_commit_format.py'
 COMMIT_FORMAT = REPO / '.ai-slop' / 'commit-format.json'
 COMMIT_RANGE_CHECKER = REPO / 'scripts' / 'check_commit_range.py'
+PLUGIN_COMMIT_RANGE_CHECKER = SCRIPTS / 'check_commit_range.py'
 VALID_MESSAGE = ('fix(scripts): name the cause of a failed catalog download\n\n'
                  '- fetch_tropes.py printed "no catalog" after a DNS or TLS\n'
                  '  error.\n'
@@ -4805,9 +4806,65 @@ def test_check_commit_range_reads_the_skills_of_each_commit():
             _git(d, 'reset', '-q', '--hard', 'HEAD~1')
 
 
+def test_plugin_check_commit_range_checks_the_range_of_a_project():
+    """The plugin version runs from its copy in .ai-slop/ of a project, with
+    the settings at the root of the repository or the file of --config. It
+    needs no release tag, adds no skills as scopes, skips merges and the
+    commits of bots, and rejects a fixup that the Git hook accepts."""
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        _git(d, 'init', '-q')
+        (root / '.ai-slop').mkdir()
+        for name in ('check_commit_format.py', 'check_commit_range.py'):
+            shutil.copy(SCRIPTS / name, root / '.ai-slop' / name)
+        write(root / '.ai-slop' / 'commit-format.json', '{"scopes": ["api"], "summary": {}}\n')
+        skill = root / 'plugins' / 'ai-slop' / 'skills' / 'review'
+        skill.mkdir(parents=True)
+        write(skill / 'SKILL.md', '---\nname: review\n---\n')
+        _git(d, 'add', '-A')
+        _git(d, 'commit', '-q', '-m', 'feat(api): add the endpoint\n\nThe endpoint lists the users.\n\n- a')
+        _git(d, 'commit', '-q', '--allow-empty', '-m', 'Bump actions/checkout from 4 to 5',
+             email='49699333+dependabot[bot]@users.noreply.github.com')
+        _git(d, 'commit', '-q', '--allow-empty', '-m', 'Update the lock file',
+             email='29139614+renovate[bot]@users.noreply.github.com')
+        _git(d, 'commit', '-q', '--allow-empty', '-m', 'Revert "feat(api): add the endpoint"\n\nThis reverts it.')
+        _git(d, 'checkout', '-q', '-b', 'side')
+        _git(d, 'commit', '-q', '--allow-empty', '-m', 'test(api): cover a case\n\n- a')
+        _git(d, 'checkout', '-q', '-')
+        _git(d, 'merge', '-q', '--no-ff', '--no-edit', 'side')
+        (root / 'sub').mkdir()
+
+        def check(*args):
+            return subprocess.run([PYTHON, '-I', str(root / '.ai-slop' / 'check_commit_range.py'), *args],
+                                  cwd=root / 'sub', capture_output=True, text=True)
+
+        result = check('HEAD')
+        assert result.returncode == 0, f"valid range: {result.stderr!r}"
+
+        _git(d, 'commit', '-q', '--allow-empty', '-m', 'fix(review): fix a step\n\n- a')
+        sha = _git(d, 'rev-parse', '--short', 'HEAD').stdout.strip()
+        result = check('HEAD~1..HEAD')
+        assert result.returncode == 1 and f"commit {sha}: the scope 'review'" in result.stderr, result.stderr
+        assert 'commit-format.json' in result.stderr, result.stderr
+
+        write(root / 'any-scope.json', '{"scopes": null}\n')
+        result = check('--config', str(root / 'any-scope.json'), 'HEAD~1..HEAD')
+        assert result.returncode == 0, f"settings of --config: {result.stderr!r}"
+        for args in (('--config', str(root / 'missing.json'), 'HEAD'), ('no-such-revision',)):
+            result = check(*args)
+            assert result.returncode == 2 and 'check_commit_range.py: ' in result.stderr, (args, result.stderr)
+
+        _git(d, 'commit', '-q', '--allow-empty', '-m', 'fixup! feat(api): add the endpoint')
+        sha = _git(d, 'rev-parse', '--short', 'HEAD').stdout.strip()
+        result = check('HEAD~1..HEAD')
+        assert result.returncode == 1 and f"commit {sha}: squash the commit" in result.stderr, result.stderr
+
+
 def test_commit_checkers_usage_errors():
     for checker, cases in ((COMMIT_CHECKER, ([], ['--range', 'HEAD'], ['a', 'b'], ['/nonexistent/COMMIT_EDITMSG'])),
-                           (COMMIT_RANGE_CHECKER, ([], ['--range', 'HEAD'], ['--all'], ['a', 'b']))):
+                           (COMMIT_RANGE_CHECKER, ([], ['--range', 'HEAD'], ['--all'], ['a', 'b'])),
+                           (PLUGIN_COMMIT_RANGE_CHECKER, ([], ['--range', 'HEAD'], ['--config', 'x'], ['a', 'b'],
+                                                          ['--config', 'x', 'a', 'b']))):
         for args in cases:
             result = subprocess.run([PYTHON, str(checker), *args], capture_output=True, text=True)
             assert result.returncode == 2, f"{checker.name} {args}: rc={result.returncode} err={result.stderr!r}"
@@ -5811,6 +5868,7 @@ TESTS = [
     test_check_commit_format_rejects_violations,
     test_check_commit_range_skips_released_merged_and_dependabot_commits,
     test_check_commit_range_reads_the_skills_of_each_commit,
+    test_plugin_check_commit_range_checks_the_range_of_a_project,
     test_commit_checkers_usage_errors,
     test_commit_msg_hook_refuses_a_bad_message_and_skips_merges,
     test_lint_markdown_files_checks_an_edited_markdown_file,

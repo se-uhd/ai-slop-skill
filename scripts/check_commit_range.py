@@ -2,42 +2,31 @@
 """check_commit_range.py <revision range>
 
 Check the message of each commit of a revision range, such as
-origin/main..HEAD, in the current repository against the format of
-plugins/ai-slop/scripts/check_commit_format.py with the settings in
-.ai-slop/commit-format.json. The script skips merges, commits by Dependabot, and
-the commits up to the tag LAST_RELEASE_BEFORE_FORMAT, which were released
-before the format applied. A scope may also name a skill in the tree of its
-own commit, so a released commit keeps the scopes of its release when a later
-release renames a skill. A fixup, squash, or amend subject fails, because
-the author must squash the commit before a merge. The workflow
-check-commit-messages.yml runs the script on the commits of a pull request
-and of a push to main.
+origin/main..HEAD, with the plugin version
+plugins/ai-slop/scripts/check_commit_range.py and the settings in
+.ai-slop/commit-format.json of this repository. The script adds two
+behaviors of this repository. First, the script skips the commits up to the
+tag LAST_RELEASE_BEFORE_FORMAT, which were released before the format
+applied. Second, a scope may also name a skill in the tree of its own commit,
+so a released commit keeps the scopes of its release when a later release
+renames a skill. A fixup, squash, or amend subject fails, as in the plugin
+version. The workflow check-commit-messages.yml runs the script on the
+commits of a pull request and of a push to main.
 
 Exits 0 when every message follows the format, 1 with each violation on
 stderr when a message breaks it, and 2 on invalid arguments or a failed git
 command.
 """
-import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'plugins' / 'ai-slop' / 'scripts'))
 from check_commit_format import CONFIG, check_message, load_config, report  # noqa: E402
+from check_commit_range import GitError, commits, git  # noqa: E402  (the plugin version)
 
 LAST_RELEASE_BEFORE_FORMAT = '2026-11_rev9'
 SKILLS_PATH = 'plugins/ai-slop/skills/'
-
-
-class GitError(Exception):
-    pass
-
-
-def git(*args):
-    result = subprocess.run(['git', *args], capture_output=True)
-    if result.returncode:
-        raise GitError(result.stderr.decode('utf-8', 'replace').strip())
-    return result.stdout.decode('utf-8', 'replace')
 
 
 def scopes_of(sha, scopes):
@@ -52,21 +41,16 @@ def scopes_of(sha, scopes):
     return sorted(skills | set(scopes))
 
 
-def commits(revision_range):
-    """Yield the abbreviated hash and the message of each commit in the range
-    that the format applies to."""
+def last_release_before_format():
+    """Return the ref of the tag LAST_RELEASE_BEFORE_FORMAT, which must
+    exist."""
     tag = f'refs/tags/{LAST_RELEASE_BEFORE_FORMAT}'
     try:
         git('rev-parse', '-q', '--verify', tag)
     except GitError:
         raise GitError(f'the tag {LAST_RELEASE_BEFORE_FORMAT} is missing, so the commits '
                        'before the format cannot be skipped. Fetch it with git fetch --tags.') from None
-    log = git('log', '-z', '--no-merges', '--format=%h%x1f%ae%x1f%B',
-              revision_range, f'^{tag}', '--')
-    for record in filter(None, log.split('\0')):
-        sha, email, message = record.split('\x1f', 2)
-        if 'dependabot' not in email:
-            yield sha, message
+    return tag
 
 
 def main(argv):
@@ -76,9 +60,10 @@ def main(argv):
     config_path = ROOT / CONFIG
     config = load_config(config_path)
     try:
+        excluded = f'^{last_release_before_format()}'
         results = [(f'commit {sha}', check_message(message, {**config, 'scopes': scopes_of(sha, config['scopes'])},
                                                    autosquash=False))
-                   for sha, message in commits(argv[1])]
+                   for sha, message in commits(argv[1], excluded)]
     except GitError as error:
         print(f'check_commit_range.py: {error}', file=sys.stderr)
         return 2

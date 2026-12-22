@@ -33,7 +33,7 @@ A lint hook is a hook that checks a text against rules that a program can test, 
 
 The Markdown linter runs after each edit of a Markdown file in a project with the file `.ai-slop/markdown-lint.json` ([ADR-007](adr/007-markdown-linter-in-a-project.md)). The file is the configuration of PyMarkdown, such as `{}` for its defaults. `scripts/lint_markdown_after_edit.py` runs `lint_markdown.py` with this configuration in Claude Code and Codex, and the pi extension does the same. On a finding, the hook shows the findings to the agent, which then fixes the file.
 
-The Git hook `commit-msg` checks the format of each commit message with the copy `.ai-slop/check_commit_format.py` and the settings in `.ai-slop/commit-format.json` ([ADR-008](adr/008-commit-format-in-a-project.md)). The docstring of `check_commit_format.py` lists the settings and their defaults. The Git hook checks the commits of agents and of people, and Git keeps a rejected message in `.git/COMMIT_EDITMSG` for the next attempt.
+The Git hook `commit-msg` checks the format of each commit message with the copy `.ai-slop/check_commit_format.py` and the settings in `.ai-slop/commit-format.json` ([ADR-008](adr/008-commit-format-in-a-project.md)). The docstring of `check_commit_format.py` lists the settings and their defaults. The Git hook checks the commits of agents and of people, and Git keeps a rejected message in `.git/COMMIT_EDITMSG` for the next attempt. The copy `.ai-slop/check_commit_range.py` checks the messages of a revision range with the same settings. The CI of a project can run it on the commits of a pull request.
 
 ## Hooks of this repository
 
