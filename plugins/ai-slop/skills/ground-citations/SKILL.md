@@ -3,7 +3,7 @@ name: ground-citations
 description: Fill the grounding comments that review only flags as missing. For each `\cite{}` in a LaTeX paper that does not have a quote-backed grounding comment, whether the citation lacks a comment or has a TODO stub left by `/ai-slop:apply-review-report` or an earlier run, fetch the cited source, extract a verbatim quote that supports the claim, and write a `% GROUNDING` comment carrying that quote into the source, or a TODO stub with a reason when the source cannot be retrieved. Use when the user asks to ground citations, fill grounding comments, or close the grounding to-do from a review. LaTeX source only.
 license: CC-BY-4.0
 metadata:
-  version: "2026-12_rev18"
+  version: "2026-12_rev19"
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 

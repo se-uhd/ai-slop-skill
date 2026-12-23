@@ -3,7 +3,7 @@ name: check-repo-glossary
 description: Check a whole repository and its existing GLOSSARY.md against each other without changing either. Use when the user asks for a check that the documentation, code comments, user-facing messages, and LaTeX or Markdown files of a repository use one term for each concept, or for a check of a repository glossary that already exists. Reads every text file of the repository through the text extraction of the plugin. Flags competing names, conflicting meanings, undefined terms, uses of deprecated terms, newly invented labels for existing concepts, deficient definitions, and Source cells that the term check left incomplete. Writes a terminology report grouped by file. --ste adds the Simplified Technical English rule set. To create or update the glossary, use write-repo-glossary. For one document, use check-glossary.
 license: CC-BY-4.0
 metadata:
-  version: "2026-12_rev18"
+  version: "2026-12_rev19"
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 

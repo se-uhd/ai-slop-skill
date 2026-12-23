@@ -3,7 +3,7 @@ name: check-glossary
 description: Check a document and its existing GLOSSARY.md against each other without changing either. Use when the user asks for a synonym audit, a check that a paper or document uses one term for each concept, or a check of a glossary that already exists. Flags competing names, conflicting meanings, undefined terms, uses of deprecated terms, newly invented labels for existing concepts, deficient definitions, and Source cells that the term check left incomplete. Supports LaTeX, PDF, Markdown, and plain text, and finds the main document when no filename is supplied. Writes a terminology report. --ste adds the Simplified Technical English rule set. To create or update the glossary, use write-glossary. For the text of a whole repository, use check-repo-glossary.
 license: CC-BY-4.0
 metadata:
-  version: "2026-12_rev18"
+  version: "2026-12_rev19"
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 

@@ -47,6 +47,6 @@ claude plugin validate .claude-plugin/marketplace.json
 
 To check the pi manifest, run `pi -e .` from the repository root. Pi lists the fifteen skills at startup and reports any skill warnings.
 
-The root `package.json` is the pi package manifest, and it has no `version` field on purpose. Pi pins a git install to a release tag, so the tag carries the version, and the version strings stay at eighteen. The manifest lists `./plugins/ai-slop/skills` under `pi.skills`, so pi finds a new skill directory without a change of the manifest. `test_pi_package_manifest` in the smoke suite enforces both.
+The root `package.json` is the pi package manifest, and it has no `version` field on purpose. Pi pins a git install to a release tag, so the tag carries the version, and the version strings stay at nineteen. The manifest lists `./plugins/ai-slop/skills` under `pi.skills`, so pi finds a new skill directory without a change of the manifest. `test_pi_package_manifest` in the smoke suite enforces both.
 
 If a user reports `Failed to install: This plugin uses a source type your Claude Code version does not support`, do not assume that the problem is the `source` field. Claude Code emits that same message for any unrecognized key in either manifest. Run `claude plugin validate` first. The validator reports the actual cause.

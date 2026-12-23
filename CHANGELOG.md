@@ -2,7 +2,7 @@
 
 Notable changes to the ai-slop plugin. The plugin uses CalVer and numbers the releases of a month (`YYYY-0M_revN`), as the README section "Versioning" describes. Every release is also a git tag. Only the git tags record the releases before `2026-06_rev13`.
 
-## [Unreleased]
+## [2026-12_rev19] - 2026-12-23
 
 ### Added
 
@@ -33,6 +33,7 @@ Notable changes to the ai-slop plugin. The plugin uses CalVer and numbers the re
 
 - `check_commit_format.py` now uses the default of each key that an object in `bullets` does not have, such as `"maxLines": 2` for `{"max": 3}`. Before, the script stopped with a Python traceback when it read the missing key. A value of `bullets` or `summary` that is neither an object nor `null` now gives exit code 2 and a message.
 - In `GLOSSARY.md`, the note of *release tag* says that the release tags from 2026-12_rev17 on are annotated and not signed. Before, the note said that the release tags of ai-slop are signed.
+- The README section "Versioning" and `docs/maintainer-notes.md` give nineteen places of the version string, and the README names `plugins/ai-slop/.codex-plugin/plugin.json` among them. Before, both gave eighteen places, and the README did not name the manifest for Codex.
 
 ## [2026-12_rev18] - 2026-12-22
 

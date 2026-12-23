@@ -3,7 +3,7 @@ name: apply-review-report
 description: Apply the suggested changes of a review report of `/ai-slop:review-document` to the source, replacing each flagged quote with its suggested change and inserting `% GROUNDING` TODO stubs for ungrounded citations. Also applies a terminology report of `/ai-slop:check-repo-glossary` to the files of a repository, one file at a time after the user agrees, updates every place that quotes a changed string literal, and runs the build after an edit of code. For GLOSSARY.md, the skill corrects the defects that the report names, keeps each entry valid under the glossary format, and runs the glossary detectors after each change. Proposed entries and renames of identifiers change a file only when the user decides them. Use when the user has a generated `ai-slop-report.md` (or equivalent) and wants the suggestions applied to the paper or the repository.
 license: CC-BY-4.0
 metadata:
-  version: "2026-12_rev18"
+  version: "2026-12_rev19"
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 

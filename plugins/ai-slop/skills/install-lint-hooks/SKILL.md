@@ -3,7 +3,7 @@ name: install-lint-hooks
 description: Turn on the two lint hooks of ai-slop in one project. The Markdown linter checks each Markdown file that an agent edits, and a Git hook checks the format of each commit message. Use when the user asks for Markdown linting or a commit format check in a project, or runs `/ai-slop:install-lint-hooks`. Writes only `.ai-slop/` and the Git hook `commit-msg` of the project. The hooks that remind the agent of the writing rules come with the plugin and turn on with the writing rules, so they do not need this skill.
 license: CC-BY-4.0
 metadata:
-  version: "2026-12_rev18"
+  version: "2026-12_rev19"
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 

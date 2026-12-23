@@ -3,7 +3,7 @@ name: remove-lint-hooks
 description: Turn off the lint hooks of ai-slop for the Markdown linter and the commit format that install-lint-hooks turned on in one project, and remove the hook commands and the copy of the runners that releases up to 2026-12_rev17 wrote into `.ai-slop/hooks/`. Use when the user asks to remove or turn off the lint hooks of ai-slop or the hooks of a release up to 2026-12_rev17 in a project, or runs `/ai-slop:remove-lint-hooks`. Keeps every other entry of the hook configuration.
 license: CC-BY-4.0
 metadata:
-  version: "2026-12_rev18"
+  version: "2026-12_rev19"
   homepage: https://github.com/se-uhd/ai-slop-skill
 ---
 
