@@ -20,10 +20,19 @@ Notable changes to the ai-slop plugin. The plugin uses CalVer and numbers the re
 - `/ai-slop:remove-lint-hooks` also deletes `.ai-slop/check_commit_range.py`. The skill names each file that still calls the copy, such as a CI workflow.
 - `scripts/check_commit_range.py` of this repository now uses the functions of the plugin version, so it also skips the commits by other GitHub bots. The script adds only the skip of the commits up to the tag `2026-11_rev9` and the skills as scopes.
 - `/ai-slop:apply-review-report` also fixes the findings of `/ai-slop:check-repo-glossary`, whose report has the header line `**Glossary:**`. The skill edits one file at a time. It also corrects the defects of `GLOSSARY.md` that the report names, runs the glossary detectors after each change of the glossary, and undoes a change that adds a finding. A proposed entry, a proposed term, or the rename of an identifier changes a file only when the user decides it.
+- In `GLOSSARY.md`, the Code and Source cells name the parts of code-slop 2026-12_rev7. For example, the entry for *vendored copy* names `install-vendored-copy` and not `vendor`, and the entry for *baseline* names `code-slop-baseline.csv`. code-slop 2026-12_rev7 does not check prose or the format of commit messages. Thus the entries for *writing rule*, *genre*, *message*, *passage*, *trope catalog*, and *commit summary* do not name a part of code-slop.
+- The scope paragraph of `GLOSSARY.md` does not name the copy of the rules of ai-slop in `plugins/code-slop/rules/ai-slop/`. code-slop 2026-12_rev7 does not contain this copy.
+- In `GLOSSARY.md`, the definitions of *push guard*, *launcher*, *wrapper script*, *hook command*, *suppression comment*, and *rule ID* describe the parts of code-slop 2026-12_rev7. For example, the push guard refuses a call and does not ask the user, and the reason of a suppression comment must contain a letter.
+- In `GLOSSARY.md`, the term *follow-up* replaces "verification pass" for the review of a round of fixes, and the table of deprecated terms lists "verification pass". Wiegers (1995) names this step of an inspection a follow-up, and code-slop names the review type `follow-up`. Neither repository uses "verification pass" now.
+
+### Removed
+
+- `GLOSSARY.md` does not define *hook dispatcher*, *Stop guard*, *run ID*, and *deferred work*. code-slop 2026-12_rev7 removes these parts, and neither repository uses the terms. The deprecated term "work for later" stays in the table of deprecated terms.
 
 ### Fixed
 
 - `check_commit_format.py` now uses the default of each key that an object in `bullets` does not have, such as `"maxLines": 2` for `{"max": 3}`. Before, the script stopped with a Python traceback when it read the missing key. A value of `bullets` or `summary` that is neither an object nor `null` now gives exit code 2 and a message.
+- In `GLOSSARY.md`, the note of *release tag* says that the release tags from 2026-12_rev17 on are annotated and not signed. Before, the note said that the release tags of ai-slop are signed.
 
 ## [2026-12_rev18] - 2026-12-22
 
